@@ -4,6 +4,12 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
+### Phát hành
+
+- Dev cài Utils 4.1.0, Bootstrapper 1.0.0 và Debug 1.0.0 từ registry RiseOn, không cần đường dẫn dependency local.
+
 ### Thêm
 
 - Khai key/text/font/sprite trong Project Settings, sinh typed keys/scalar args bằng Apply; rename member có preview và refactor semantic qua Utils.

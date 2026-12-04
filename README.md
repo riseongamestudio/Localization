@@ -24,15 +24,13 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 | Unity Localization 1.5.14 | Tự cài từ Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | Addressables | Dependency Localization; graph kiểm dùng 2.9.1 | Nội dung local trong bundle |
 | uGUI/TMP 2.0.0 | Tự cài theo package.json | Text và Image |
-| RiseOn Utils 4.0.2 | Tự cài từ registry RiseOn | Settings, picker và CodeRename |
-| Bootstrapper, Debug | file: tới repo local chưa phát hành | BootStep và lệnh tools |
+| RiseOn Utils 4.1.0 | Tự cài từ registry RiseOn | Settings, picker và CodeRename |
+| Bootstrapper 1.0.0, Debug 1.0.0 | Tự cài từ registry RiseOn | BootStep và lệnh tools |
 | Notifications | Tùy chọn, game tự cài | Adapter chỉ compile khi có pack |
 
 ## Cài đặt
 
-Bản local dùng `"com.riseon.localization": "file:D:/Unity/Projects/Localization"`. Người tích hợp cần clone Bootstrapper/Debug và điều chỉnh hai đường file: trong môi trường riêng. Repo này chưa được phát hành lên registry.
-
-Người chuẩn bị phát hành dùng cấu hình sau khi hoàn tất gate nghiệm thu:
+Dev cấu hình registry RiseOn và thêm Localization 1.0.0 vào manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -46,7 +44,9 @@ Người chuẩn bị phát hành dùng cấu hình sau khi hoàn tất gate ngh
 ```
 <!-- /riseon:self-install -->
 
-Sau khi repo được công bố, Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](CONTRIBUTING.md).
+Dev phát triển local dùng `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` để trỏ đến thư mục gốc package.
+
+Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v1.0.0/CONTRIBUTING.md).
 
 ## Tổng quan
 
