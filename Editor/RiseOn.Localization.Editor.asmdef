@@ -1,0 +1,23 @@
+{
+  "name": "RiseOn.Localization.Editor",
+  "rootNamespace": "RiseOn.Localization.Editor",
+  "references": [
+    "RiseOn.Localization",
+    "RiseOn.Utils.Editor",
+    "RiseOn.Bootstrapper",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.ResourceManager",
+    "Unity.TextMeshPro",
+    "Unity.ugui",
+    "Unity.Newtonsoft.Json"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

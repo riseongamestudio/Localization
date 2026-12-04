@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/Localization",
+  "packages": [
+    {
+      "name": "com.riseon.localization",
+      "path": ".",
+      "namespace": "RiseOn.Localization"
+    }
+  ]
+}

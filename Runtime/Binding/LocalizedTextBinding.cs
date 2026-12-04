@@ -1,0 +1,65 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace RiseOn.Localization {
+    [Serializable] internal sealed class InspectorArgument {
+        [SerializeField] internal string name;
+        [SerializeField] internal ArgumentKind kind;
+        [SerializeField] internal string text;
+        [SerializeField] internal long integer;
+        [SerializeField] internal string number;
+        internal static Dictionary<string, object> Values(IEnumerable<InspectorArgument> arguments) {
+            return arguments.ToDictionary(a => a.name, a => a.kind switch {
+                ArgumentKind.String => (object)a.text,
+                ArgumentKind.Integer or ArgumentKind.Count => a.integer,
+                _ => decimal.Parse(a.number, System.Globalization.CultureInfo.InvariantCulture)
+            }, StringComparer.Ordinal);
+        }
+    }
+    public abstract class LocalizedTextBinding : MonoBehaviour {
+        [SerializeField] protected internal TextKey key;
+        [SerializeField] internal List<InspectorArgument> arguments = new();
+        private Dictionary<string, object> boundArguments;
+        private IDisposable subscription;
+        public LocalizationError LastError { get; private set; }
+        public virtual void Bind(TextKey textKey) { key = textKey; boundArguments = new(); Refresh(); }
+        public virtual void Bind<TArgs>(TextKey<TArgs> textKey, TArgs args) where TArgs : struct, ILocalizationArgs {
+            var values = new Dictionary<string, object>(StringComparer.Ordinal);
+            args.Write(values);
+            key = textKey.Key; boundArguments = values; Refresh();
+        }
+        protected virtual void OnEnable() { subscription = LocalizationSdk.Observe(_ => Refresh()); }
+        protected virtual void OnDisable() { subscription?.Dispose(); subscription = null; Clear(); }
+        protected virtual void OnDestroy() { subscription?.Dispose(); Clear(); }
+        protected abstract void Present(string value);
+        protected abstract void Clear();
+        internal void SetupTarget() { SetupEditor(); }
+        protected abstract void SetupEditor();
+        protected virtual void Refresh() {
+            if (!isActiveAndEnabled) return;
+            if (LocalizationSdk.Snapshot.Status is not LocalizationStatus.Ready) { Clear(); return; }
+            try {
+                var values = boundArguments != null ? new Dictionary<string, object>(boundArguments, StringComparer.Ordinal) : InspectorArgument.Values(arguments);
+                foreach (var name in values.Keys.ToArray()) if (values[name] is string text) values[name] = MessageValidation.EscapeArgument(text);
+                var result = LocalizationSdk.Resolve(key, values);
+                if (!result.Success) { Fail(result.Error); return; }
+                Present(Preview(result.Value)); LastError = null;
+            } catch (Exception error) { Fail(LocalizationSdk.Error(LocalizationErrorCode.InvalidState, "Binding", error, key.ToString())); }
+        }
+        private void Fail(LocalizationError error) { Clear(); LastError = error; LocalizationSdk.Report(error); }
+        internal static string Preview(string value) {
+#if UNITY_EDITOR || DEBUG_TOOLS
+            if (preview != null) return preview(value);
+#endif
+            return value;
+        }
+#if UNITY_EDITOR || DEBUG_TOOLS
+        internal static Func<string, string> preview;
+        internal static void RefreshPreview() {
+            foreach (var binding in FindObjectsByType<LocalizedTextBinding>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) binding.Refresh();
+        }
+#endif
+    }
+}

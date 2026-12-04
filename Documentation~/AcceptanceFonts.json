@@ -1,0 +1,42 @@
+[
+  {
+    "family": "notosanssc",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "gitBlob": "fb0637bafbcd804fe32152370a1225990745b4bc",
+    "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "bytes": 17772300,
+    "licenseFile": "AcceptanceFontLicenses/notosanssc.txt"
+  },
+  {
+    "family": "notosansarabic",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf",
+    "gitBlob": "f1d01edce4ebaedcbe9a06fc75fec07b304ec3df",
+    "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+    "bytes": 844676,
+    "licenseFile": "AcceptanceFontLicenses/notosansarabic.txt"
+  },
+  {
+    "family": "notosanshebrew",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanshebrew/NotoSansHebrew%5Bwdth%2Cwght%5D.ttf",
+    "gitBlob": "f31f73b8be8086692ff0156544f80975640e5a42",
+    "sha256": "7ef36a2c3593758cdb622e1bdef4f84523e92fbc3ccc667438dd80ff54c2de88",
+    "bytes": 112640,
+    "licenseFile": "AcceptanceFontLicenses/notosanshebrew.txt"
+  },
+  {
+    "family": "notosansthai",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/NotoSansThai%5Bwdth%2Cwght%5D.ttf",
+    "gitBlob": "34b48ab6f74867dbfce19410a2f452abef34e3ff",
+    "sha256": "5a1c559bb539583c8a1fd99d1c5b9491e5e14478c9cd2bd0970d5c3096cc9ef8",
+    "bytes": 218652,
+    "licenseFile": "AcceptanceFontLicenses/notosansthai.txt"
+  },
+  {
+    "family": "notosansdevanagari",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
+    "gitBlob": "163f04bddc5a96fc523e4080466cac5c588f6594",
+    "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+    "bytes": 641944,
+    "licenseFile": "AcceptanceFontLicenses/notosansdevanagari.txt"
+  }
+]

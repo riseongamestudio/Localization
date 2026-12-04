@@ -1,0 +1,30 @@
+﻿{
+    "name":  "RiseOn.Localization.Tests",
+    "rootNamespace":  "RiseOn.Localization.Tests",
+    "references":  [
+                       "RiseOn.Localization",
+                       "RiseOn.Localization.Editor",
+                       "RiseOn.Bootstrapper",
+                       "Unity.Localization",
+                       "Unity.Localization.Editor",
+                       "Unity.Addressables",
+                       "Unity.Addressables.Editor",
+                       "Unity.ResourceManager",
+                       "Unity.TextMeshPro",
+                       "Unity.ugui",
+                       "RiseOn.Localization.PlayTests",
+                       "RiseOn.Utils.Editor",
+                       "RiseOn.Debug",
+                       "RiseOn.Debug.Editor"
+                   ],
+    "defineConstraints":  [
+                              "ODIN_INSPECTOR",
+                              "UNITY_INCLUDE_TESTS"
+                          ],
+    "includePlatforms":  [
+                             "Editor"
+                         ],
+    "optionalUnityReferences":  [
+                                    "TestAssemblies"
+                                ]
+}

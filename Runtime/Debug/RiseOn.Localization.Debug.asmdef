@@ -1,0 +1,14 @@
+{
+  "name": "RiseOn.Localization.Debug",
+  "rootNamespace": "RiseOn.Localization.Debug",
+  "references": [
+    "RiseOn.Localization",
+    "RiseOn.Debug",
+    "RiseOn.Debug.Tools",
+    "Unity.Localization"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_EDITOR || DEBUG_TOOLS"
+  ]
+}

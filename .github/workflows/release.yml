@@ -1,0 +1,12 @@
+name: Release
+on:
+  push:
+    tags: ["**"]
+permissions:
+  contents: write
+jobs:
+  release:
+    uses: riseongamestudio/upm/.github/workflows/pack-release.yml@b403a171a08137b804938f6272df4b8001dfdf5f
+    with:
+      tooling-sha: b403a171a08137b804938f6272df4b8001dfdf5f
+    secrets: inherit

@@ -1,0 +1,122 @@
+{
+  "unity": "6000.3.19f1",
+  "scope": "Isolated acceptance copied project; local RiseOn snapshots are test dependencies, not release registry certification.",
+  "dependencies": {
+    "com.riseon.bootstrapper": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.riseon.utils": "4.0.1",
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.annulusgames.lit-motion": "2.0.2"
+      },
+      "version": "local test snapshot"
+    },
+    "com.riseon.debug": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.riseon.utils": "4.0.2",
+        "com.riseon.propositions": "file:D:/Unity/Projects/Propositions",
+        "com.riseon.serializables": "2.1.0",
+        "com.unity.inputsystem": "1.19.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.annulusgames.lit-motion": "2.0.2"
+      },
+      "version": "local test snapshot"
+    },
+    "com.riseon.localization": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.localization": "1.5.14",
+        "com.unity.ugui": "2.0.0",
+        "com.riseon.utils": "4.0.2",
+        "com.riseon.bootstrapper": "file:D:/Unity/Projects/Bootstrapper",
+        "com.riseon.debug": "file:D:/Unity/Projects/Debug"
+      },
+      "version": "local test snapshot"
+    },
+    "com.riseon.propositions": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.riseon.serializables": "2.1.0"
+      },
+      "version": "local test snapshot"
+    },
+    "com.riseon.serializables": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.riseon.utils": "4.0.2"
+      },
+      "version": "local test snapshot"
+    },
+    "com.riseon.utils": {
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.audio": "1.0.0"
+      },
+      "version": "local test snapshot"
+    },
+    "com.unity.addressables": {
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.profiling.core": "1.0.2",
+        "com.unity.test-framework": "1.4.5",
+        "com.unity.modules.assetbundle": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.scriptablebuildpipeline": "2.6.1",
+        "com.unity.modules.unitywebrequestassetbundle": "1.0.0"
+      },
+      "url": "https://packages.unity.com",
+      "version": "2.9.1"
+    },
+    "com.unity.localization": {
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.addressables": "1.25.0",
+        "com.unity.nuget.newtonsoft-json": "3.0.2"
+      },
+      "url": "https://packages.unity.com",
+      "version": "1.5.14"
+    },
+    "com.unity.nuget.newtonsoft-json": {
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com",
+      "version": "3.2.2"
+    },
+    "com.unity.test-framework": {
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.ext.nunit": "2.0.3",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      },
+      "version": "1.6.0"
+    },
+    "com.unity.ugui": {
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0"
+      },
+      "version": "2.0.0"
+    }
+  }
+}
