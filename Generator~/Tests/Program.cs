@@ -18,7 +18,7 @@ internal static class Program {
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
     private static void RunChecks() {
-        ApplyContractChecks.Run("Localization", new[] { "Apply catalog declarations", "Apply Languages", "Apply text schema", "Apply asset schema" }, "11d5613c08f15a5a337b1426cd7f11dffa03d73d04081047fa274fc595b4d581");
+        ApplyContractChecks.Run("Localization", new[] { "Apply catalog declarations", "Apply Languages", "Apply text schema", "Apply asset schema" }, "5726fd8b1bfb3da4c93806187a60082be9143799a2e72c020b3c5225b069fe4c");
         var unity = Reference("Unity.Localization", UnityStub);
         var pack = Reference("RiseOn.Localization", PackStub);
         var addressables = Reference("Unity.Addressables", "namespace UnityEngine.AddressableAssets { public static class Addressables { public static void LoadAssetAsync(string key) {} public static void Release(object handle) {} } }");

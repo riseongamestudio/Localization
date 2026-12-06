@@ -31,7 +31,7 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 
 ## Cài đặt
 
-Dev cấu hình registry RiseOn và thêm Localization 1.0.0 vào manifest:
+Dev cấu hình registry RiseOn và thêm Localization 2.0.0 vào manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -40,14 +40,14 @@ Dev cấu hình registry RiseOn và thêm Localization 1.0.0 vào manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "1.0.0" }
+  "dependencies": { "com.riseon.localization": "2.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
 Dev phát triển local dùng `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` để trỏ đến thư mục gốc package.
 
-Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v1.0.0/CONTRIBUTING.md).
+Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v2.0.0/CONTRIBUTING.md).
 
 ## Tổng quan
 

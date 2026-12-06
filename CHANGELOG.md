@@ -4,7 +4,7 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
-Version đề xuất cho người phát hành: **2.0.0** (major do nâng dependency Bootstrapper và Debug qua major).
+## [2.0.0] - 2026-12-06
 
 ### Sửa
 
