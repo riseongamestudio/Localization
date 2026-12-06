@@ -57,11 +57,11 @@ namespace RiseOn.Localization {
         [SerializeField] internal string stringCollection, assetCollection, groupGuid;
         [SerializeField] internal string backendGuid, addressablesGuid;
         [SerializeField] internal string generatedNamespace = "Game.Localization";
-        [SerializeField] internal string output = "Assets/RiseOn/Generated/Localization.RiseOnLocalizationGenerator.additionalfile";
+        [SerializeField] internal string output = "Assets/RiseOn/Localization/Generated/Localization.RiseOnLocalizationGenerator.additionalfile";
         [SerializeField] internal string appliedSchema, appliedContent, appliedIntegration;
         [SerializeField] internal string appliedCode;
         [SerializeField] internal List<OwnedEntry> entries = new();
-        internal static LocalizationSettings Load() { return Resources.Load<LocalizationSettings>(ResourceName) ?? throw new InvalidOperationException("Create settings and Apply in Project Settings > RiseOn > Localization."); }
+        internal static LocalizationSettings Load() { return Resources.Load<LocalizationSettings>(ResourceName) ?? throw new InvalidOperationException("Create settings and use " + LocalizationApply.Label + " in Project Settings > RiseOn > Localization."); }
         private static BootStepSettings CreateBoot() {
             var result = new BootStepSettings();
             result.Stages.Add(new("Initialize", "Preparing language"));

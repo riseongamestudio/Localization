@@ -69,7 +69,7 @@ namespace RiseOn.Localization.Editor {
             finally {
                 Busy = false; cancellation.Dispose(); cancellation = null;
                 HasFailures = failed > 0;
-                Report = $"Filled {filled}; skipped {skipped}; failed {failed}. Apply after checking content.\n" + string.Join("\n", report);
+                Report = $"Filled {filled}; skipped {skipped}; failed {failed}. {LocalizationApply.Label} after checking content.\n" + string.Join("\n", report);
                 LocalizationValidation.Invalidate();
             }
         }

@@ -4,6 +4,24 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+Version đề xuất cho người phát hành: **2.0.0** (major do nâng dependency Bootstrapper và Debug qua major).
+
+### Sửa
+
+- Người bảo trì dùng cùng contract thao tác cho nút, xác nhận, Undo, validation, SDK và diagnostic ROLLOC002; generator checks kiểm chuỗi source và README, cùng CHANGELOG [Unreleased].
+- Dev đọc đúng nhãn Apply catalog declarations trong diagnostic ROLLOC002, lịch sử Undo và lỗi khởi tạo SDK.
+- Dev clone dự án rồi sửa declarations có thể chọn Discard mà không cần snapshot Apply catalog declarations trên máy; declarations về trạng thái lúc mở trang, bản dịch và file sinh giữ nguyên. Nút Revert declaration edits chỉ hiện khi máy có snapshot Apply catalog declarations.
+- Dev chỉ xem trang đang pending có thể rời trang trực tiếp; Apply catalog declarations/Discard được hỏi khi declarations đổi trong lần mở hiện tại.
+
+### Thay đổi
+
+- Dev cài Utils 5.1.1, Bootstrapper 3.0.0 và Debug 3.0.0; API Localization giữ nguyên.
+- Dev trên macOS dùng Apply catalog declarations để sinh keys bằng compiler/runtime đi kèm Unity; không cần cài .NET SDK cho thao tác này.
+- Dev Apply catalog declarations để sinh toàn bộ typed keys với gate ODIN_INSPECTOR; khi gỡ Odin chỉ nhận diagnostic Requirements của các pack.
+- Dev dùng Assets/RiseOn/Localization/Generated cho compiler input và code sinh; tự chuyển các file cùng .meta từ Assets/RiseOn/Generated và chỉnh Output trước Apply catalog declarations. Tool không tự di chuyển.
+- Dev chọn Apply catalog declarations / Revert declaration edits và Apply catalog declarations/Discard khi rời trang; bản dịch và scripts đã refactor được quản lý riêng bằng Undo/source control.
+- Dev mở nhóm Localization trong Debug, đọc caption theo hành động và không lặp tên pack.
+
 ## [1.0.0] - 2026-12-04
 
 ### Phát hành

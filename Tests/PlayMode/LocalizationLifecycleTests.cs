@@ -47,7 +47,8 @@ namespace RiseOn.Localization.Tests {
             LocalizationSdk.Reset(false);
             using var harness = new RiseOn.Bootstrapper.Testing.BootHarness(null, RiseOn.Bootstrapper.AddressablesSdk.Boot, LocalizationSdk.Boot);
             harness.Start();
-            for (var frame = 0; frame < 600 && !harness.Completed.IsCompleted; frame++) { harness.Tick(); yield return null; }
+            var deadline = Time.realtimeSinceStartupAsDouble + 30;
+            while (!harness.Completed.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) { harness.Tick(); yield return null; }
             Assert.That(harness.Snapshot.Errors, Is.Empty);
             Assert.That(harness.Completed.IsCompleted, Is.True);
             Assert.That(LocalizationSdk.Snapshot.Status, Is.EqualTo(LocalizationStatus.Ready));

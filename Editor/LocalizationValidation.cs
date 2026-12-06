@@ -49,14 +49,14 @@ namespace RiseOn.Localization.Editor {
             if (LocalizationAuthoring.Texts(settings) == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "GameText is missing. Restore deleted tables from source control. Create Tables is for a new catalog.", "Create Tables", () => LocalizationAuthoring.CreateTables(settings)));
             foreach (var error in DataErrors(settings)) {
                 if (error.Contains("schema metadata")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Select Shared Table Data", () => Selection.activeObject = LocalizationAuthoring.Collections(settings).Select(collection => collection.SharedData).FirstOrDefault(shared => error.Contains(AssetDatabase.GetAssetPath(shared)))));
-                else if (error.Contains("Apply Languages")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Apply Languages", () => LocalizationAuthoring.ApplyLanguages(settings)));
+                else if (error.Contains(LocalizationApply.Languages)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, LocalizationApply.Languages, () => LocalizationAuthoring.ApplyLanguages(settings)));
                 else if (error.Contains("missing glyph") && error.Contains("legacy font")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "assets"));
                 else if (error.Contains("missing glyph")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Font Asset Creator", () => EditorApplication.ExecuteMenuItem("Window/TextMeshPro/Font Asset Creator")));
                 else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "keys"));
             }
-            if (!string.IsNullOrEmpty(settings.appliedContent) && settings.appliedContent != LocalizationAuthoring.ContentHash(settings)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity table/content values changed since Apply, including edits or CSV/XLIFF imports. Use table changes reads the current keys by identity, then Preview renames and Apply. Values are never restored from a second catalog.", "Use table changes", () => LocalizationAuthoring.UseTableChanges(settings)));
-            if (settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated declarations are stale or edited. Preview renames before Apply.", "Apply", () => LocalizationAuthoring.Apply(settings)));
-            if (!File.Exists(LocalizationCodeGeneration.Output(settings)) || settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)))) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated C# is missing or modified. Apply explicitly to regenerate it after reviewing the schema.", "Apply", () => LocalizationAuthoring.Apply(settings)));
+            if (!string.IsNullOrEmpty(settings.appliedContent) && settings.appliedContent != LocalizationAuthoring.ContentHash(settings)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity table/content values changed since " + LocalizationApply.Label + ", including edits or CSV/XLIFF imports. Use table changes reads the current keys by identity, then Preview renames and " + LocalizationApply.Label + ". Values are never restored from a second catalog.", "Use table changes", () => LocalizationAuthoring.UseTableChanges(settings)));
+            if (settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated declarations are stale or edited. Preview renames before " + LocalizationApply.Label + ".", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)));
+            if (!File.Exists(LocalizationCodeGeneration.Output(settings)) || settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)))) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated C# is missing or modified. " + LocalizationApply.Label + " explicitly to regenerate it after reviewing the schema.", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)));
             return cached = issues;
         }
         internal static IEnumerable<string> DataErrors(LocalizationSettings settings) {
@@ -79,7 +79,7 @@ namespace RiseOn.Localization.Editor {
                 if (!language.enabled) continue;
                 try { _ = new CldrProvider(language.tag); }
                 catch (Exception cause) { errors.Add(language.tag + ": " + cause.Message); }
-                if (LocalizationEditorSettings.GetLocale(language.tag) == null) errors.Add(language.tag + ": Apply Languages to add the locale to Unity AvailableLocales.");
+                if (LocalizationEditorSettings.GetLocale(language.tag) == null) errors.Add(language.tag + ": " + LocalizationApply.Languages + " to add the locale to Unity AvailableLocales.");
                 if (language.tag.Split('-')[0] is "ar" or "he" or "th" or "hi") errors.Add(language.tag + ": renderer/device/native-language spike has not passed. This locale cannot be enabled for shipping; see Documentation~/Shaping.md.");
             }
             if (!settings.languages.Any(l => l.enabled && string.Equals(l.tag, settings.source, StringComparison.OrdinalIgnoreCase))) errors.Add("The source language must be enabled.");
@@ -98,7 +98,7 @@ namespace RiseOn.Localization.Editor {
                     }
                 }
                 var appliedIds = AppliedEntryIds(settings, "T");
-                if (texts.SharedData.Entries.Any(e => !ids.Contains(e.Id) && !appliedIds.Contains(e.Id))) errors.Add("GameText has undeclared entries. Declare keys through Localization settings or restore the schema metadata; Apply cannot infer identity from a name.");
+                if (texts.SharedData.Entries.Any(e => !ids.Contains(e.Id) && !appliedIds.Contains(e.Id))) errors.Add("GameText has undeclared entries. Declare keys through Localization settings or restore the schema metadata; " + LocalizationApply.Label + " cannot infer identity from a name.");
             }
             var assets = LocalizationAuthoring.Assets(settings);
             if (settings.assets.Count > 0 && assets == null) errors.Add("Create GameAssets to map font/sprite keys.");
@@ -138,7 +138,7 @@ namespace RiseOn.Localization.Editor {
                         var actual = AuthoringSchema.Encode(snapshot).Split('\n').Where(line => line.StartsWith("T|", StringComparison.Ordinal) || line.StartsWith("R|", StringComparison.Ordinal) || line.StartsWith("A|", StringComparison.Ordinal));
                         var expected = rows.Where(other => other.Length > 1 && other[1] == row[1] && other[0] is "T" or "R" or "A").Select(other => string.Join("|", other));
                         if (!actual.SequenceEqual(expected)) throw new FormatException("schema metadata differs from the applied snapshot");
-                    } catch (Exception cause) { errors.Add(AssetDatabase.GetAssetPath(collection?.SharedData) + " / " + row[3] + ": " + cause.Message + ". Restore shared table schema metadata from source control before Use table changes or Apply."); }
+                    } catch (Exception cause) { errors.Add(AssetDatabase.GetAssetPath(collection?.SharedData) + " / " + row[3] + ": " + cause.Message + ". Restore shared table schema metadata from source control before Use table changes or " + LocalizationApply.Label + "."); }
                 }
             } finally { UnityEngine.Object.DestroyImmediate(snapshot); }
             return errors;
@@ -163,7 +163,7 @@ namespace RiseOn.Localization.Editor {
                 if (addressables.FindAssetEntry(LocalizationAuthoring.GuidOf(table.asset)) == null) continue;
                 if (LocalizationEditorSettings.GetPreloadTableFlag(table.asset)) errors.Add(AssetDatabase.GetAssetPath(table.asset) + ": own table preload must be disabled; Boot explicitly preloads the candidate locale. Configure Localization to clear only this flag.");
             }
-            if (checkFingerprint && !string.IsNullOrEmpty(settings.appliedIntegration) && settings.appliedIntegration != LocalizationAuthoring.IntegrationHash(settings) && errors.Count is 0) errors.Add("Addressables group schema changed since Apply. Review the local group diff and Apply explicitly after validating its build paths.");
+            if (checkFingerprint && !string.IsNullOrEmpty(settings.appliedIntegration) && settings.appliedIntegration != LocalizationAuthoring.IntegrationHash(settings) && errors.Count is 0) errors.Add("Addressables group schema changed since " + LocalizationApply.Label + ". Review the local group diff and " + LocalizationApply.Label + " explicitly after validating its build paths.");
             return errors;
         }
         private static bool Local(BundledAssetGroupSchema schema) {
@@ -208,7 +208,7 @@ namespace RiseOn.Localization.Editor {
                     if (tmp.HasCharacter(character, true, false)) continue;
                     if (tmp.atlasPopulationMode is TMPro.AtlasPopulationMode.Dynamic && tmp.sourceFontFile != null && tmp.sourceFontFile.HasCharacter(character)) continue;
                 } else if (font is Font legacy && legacy.HasCharacter(character)) continue;
-                errors.Add($"{font.name} / {locale}: missing glyph U+{(int)character:X4}. " + (font is Font ? "Choose a legacy font that contains this character." : "Open TMP Font Asset Creator; Apply never bakes an atlas."));
+                errors.Add($"{font.name} / {locale}: missing glyph U+{(int)character:X4}. " + (font is Font ? "Choose a legacy font that contains this character." : "Open TMP Font Asset Creator; " + LocalizationApply.Label + " never bakes an atlas."));
             }
             static void AppendLiterals(UnityEngine.Localization.SmartFormat.Core.Parsing.Format format, System.Text.StringBuilder result) {
                 foreach (var item in format.Items) {

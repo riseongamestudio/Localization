@@ -41,7 +41,7 @@ namespace RiseOn.Localization.Editor {
         }
         internal static void Validate(LocalizationSettings settings) {
             var preview = Create(settings);
-            if (preview.Paths.Length > 0) throw new InvalidOperationException("Refactor callers before Apply:\n" + string.Join("\n", preview.Paths));
+            if (preview.Paths.Length > 0) throw new InvalidOperationException("Refactor callers before " + LocalizationApply.Label + ":\n" + string.Join("\n", preview.Paths));
             var old = Rows(settings.appliedSchema);
             var current = Rows(AuthoringSchema.Encode(settings));
             var deleted = old.Where(r => r[0] is "T" or "A" || r[0] is "L" && r[4] is "1").Where(r => !current.Any(c => c[0] == r[0] && c[1] == r[1] && (c[0] is not "L" || c[4] is "1"))).ToArray();
@@ -53,7 +53,7 @@ namespace RiseOn.Localization.Editor {
             var old = Rows(settings.appliedSchema);
             if (old.Length is 0) yield break;
             var ns = old.Single(r => r[0] is "N")[1];
-            if (ns != settings.generatedNamespace) throw new InvalidOperationException("Namespace migration needs a namespace/type semantic rename in Utils. Restore the previous namespace before Apply.");
+            if (ns != settings.generatedNamespace) throw new InvalidOperationException("Namespace migration needs a namespace/type semantic rename in Utils. Restore the previous namespace before " + LocalizationApply.Label + ".");
             var current = Rows(AuthoringSchema.Encode(settings));
             foreach (var row in old.Where(r => r[0] is "T" or "A" or "L")) {
                 if (row[0] is "L" && row[4] is not "1") continue;
@@ -71,7 +71,7 @@ namespace RiseOn.Localization.Editor {
             }
             foreach (var row in old.Where(r => r[0] is "R")) {
                 var target = current.FirstOrDefault(r => r[0] is "R" && r[1] == row[1] && r[2] == row[2]);
-                if (target == null && current.Any(r => r[0] is "T" && r[1] == row[1])) throw new InvalidOperationException("Removing an argument requires a schema usage migration; existing typed args callers must be updated before Apply.");
+                if (target == null && current.Any(r => r[0] is "T" && r[1] == row[1])) throw new InvalidOperationException("Removing an argument requires a schema usage migration; existing typed args callers must be updated before " + LocalizationApply.Label + ".");
                 if (target != null && target[3] != row[3]) throw new InvalidOperationException("Argument rename requires constructor/named-argument support in Utils CodeRename; this operation is blocked before writes.");
             }
         }

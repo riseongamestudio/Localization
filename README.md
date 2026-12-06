@@ -17,16 +17,17 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 
 ## Yêu cầu
 
-| Phụ thuộc | Cách có | Dùng cho |
-|---|---|---|
-| Unity 6000.3.19f1 | Unity Hub, kèm Android/iOS modules | Baseline Editor/Player |
-| Odin Inspector | Cài tay bản có license | Mọi assembly chức năng RiseOn gate ODIN_INSPECTOR |
-| Unity Localization 1.5.14 | Tự cài từ Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
-| Addressables | Dependency Localization; graph kiểm dùng 2.9.1 | Nội dung local trong bundle |
-| uGUI/TMP 2.0.0 | Tự cài theo package.json | Text và Image |
-| RiseOn Utils 4.1.0 | Tự cài từ registry RiseOn | Settings, picker và CodeRename |
-| Bootstrapper 1.0.0, Debug 1.0.0 | Tự cài từ registry RiseOn | BootStep và lệnh tools |
-| Notifications | Tùy chọn, game tự cài | Adapter chỉ compile khi có pack |
+| Phụ thuộc | Version | Cách có | Dùng cho |
+|---|---|---|---|
+| Unity | 6000.3.19f1 | Unity Hub, kèm Android/iOS modules | Dev chạy baseline Editor/Player |
+| Odin Inspector | Bản có license | Cài từ Asset Store | Dev bật mọi assembly chức năng RiseOn qua ODIN_INSPECTOR |
+| com.unity.localization | 1.5.14 | Tự cài từ Unity Registry | Author sửa String/Asset Tables, Smart, CSV/XLIFF |
+| com.unity.addressables | 2.9.1 trong graph kiểm | Dependency của Unity Localization | Dev build nội dung local trong bundle |
+| com.unity.ugui | 2.0.0 | Tự cài theo package.json | Dev gắn binding Text/TMP và Image |
+| com.riseon.utils | 5.1.1 | Tự cài từ registry RiseOn | Dev dùng Settings, picker và CodeRename |
+| com.riseon.bootstrapper | 3.0.0 | Tự cài từ registry RiseOn | Dev chạy BootStep |
+| com.riseon.debug | 3.0.0 | Tự cài từ registry RiseOn | Dev mở lệnh tools |
+| com.riseon.notifications | 1.1.3 | Tùy chọn, game tự cài từ registry RiseOn | Dev dùng adapter khi có pack |
 
 ## Cài đặt
 
@@ -50,7 +51,7 @@ Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/loc
 
 ## Tổng quan
 
-Text nằm trong Unity Tables. Settings giữ identity GUID, schema và reference. Dev bấm Apply để sinh TextKeys, Languages, AssetKeys và scalar args trong assembly chứa file output; mặc định dưới Assets/RiseOn/Generated, namespace Game.Localization. Rename giữ GUID và numeric entry ID.
+Text nằm trong Unity Tables. Settings giữ identity GUID, schema và reference. Dev bấm Apply catalog declarations để sinh TextKeys, Languages, AssetKeys và scalar args trong assembly chứa file output; mặc định dưới Assets/RiseOn/Localization/Generated, namespace Game.Localization. Rename giữ GUID và numeric entry ID.
 
 Bootstrapper chạy `LocalizationSdk.Boot` để nạp bảng và font/sprite hiện tại. Getter/Awake không tự init. Text đồng bộ, không I/O. Switch nạp candidate, cập nhật Unity và preference, phát Version mới rồi nhả state cũ sau observer.
 
@@ -60,7 +61,7 @@ Auto đọc ưu tiên app/hệ thống; explicit lưu full tag. Locale OS hợp 
 
 1. Người author tạo settings trên trang. Bấm action tạo Unity settings còn thiếu, Apply Languages, Create Tables và Configure Localization; đọc phạm vi thay đổi trước khi bấm.
 2. Thêm key/schema và text cho mọi locale enabled. Map font/sprite tường minh; các locale có thể dùng chung asset.
-3. Preview renames → Refactor nếu có caller → Apply. Configure Native Languages và Build Localization Content trước Player build. Pipeline content Unity đang chọn có thể build cả nội dung game.
+3. Preview renames → Refactor nếu có caller → Apply catalog declarations. Configure Native Languages và Build Localization Content trước Player build. Pipeline content Unity đang chọn có thể build cả nội dung game.
 4. Dev bật/sắp thứ tự LocalizationSdk.Boot trong Bootstrapper; scene có localized UI phải phụ thuộc bước này.
 
 Configure Native Languages khai locale cho bản build. Build xuất đúng field localeConfig trên launcher Android và CFBundleLocalizations trên iOS; field khác được giữ. Launcher có localeConfig khác bị chặn để dev xử lý quyền sở hữu, không ghi đè cấu hình game.
@@ -94,29 +95,29 @@ Binding lỗi clear text, giữ cause. Nó acquire lượt asset riêng và tr�
 
 Author dùng mục Validation / Preview trên Project Settings để chọn key, locale, sample args tạm và pseudo preset Unity rồi bấm Preview. Reset preview xóa output/sample tạm; thao tác này không đổi SelectedLocale, preference hoặc bảng.
 
-Debug có state/failures, chọn locale, resolve sample và pseudo UI tạm. Assembly tools chỉ có khi UNITY_EDITOR hoặc DEBUG_TOOLS. Pseudo không đổi output logical của SDK/Notifications hay preference.
+Dev mở nhóm Localization trong Debug để xem state/failures, chọn locale, resolve sample và pseudo UI tạm. Assembly tools chỉ có khi UNITY_EDITOR hoặc DEBUG_TOOLS. Pseudo không đổi output logical của SDK/Notifications hay preference.
 
 ## Kiểm dữ liệu
 
-Người author xử lý SettingsIssue đầu trang trước build. Chỉnh Tables trực tiếp hoặc import dùng chung đường drift: Use table changes → Preview renames → Apply. Mất hoặc hỏng schema metadata cần phục hồi shared table từ source control trước Use table changes / Apply. Validator so metadata với schema đã Apply, vẫn cho phép sửa declarations chưa Apply; không có database text dự phòng.
+Người author xử lý SettingsIssue đầu trang trước build. Chỉnh Tables trực tiếp hoặc import dùng chung đường drift: Use table changes → Preview renames → Apply catalog declarations. Mất hoặc hỏng schema metadata cần phục hồi shared table từ source control trước Use table changes / Apply catalog declarations. Validator so metadata với schema đã Apply catalog declarations, vẫn cho phép sửa declarations chưa Apply catalog declarations; không có database text dự phòng.
 
 Pack quản group local RiseOn Localization và entries mới của mình. Asset game đã Addressable giữ group/address. Unity/game sở hữu profiles, databases, default group, Play Mode Script và build policy. Callback/validator không sửa ngầm; Configure/Repair là action tường minh. Build chặn schema/generated code hoặc content receipt thiếu/cũ/sai target/profile.
 
-Rename member dùng Utils CodeRename với preview và source revision. Chuyển key giữa class, đổi namespace/args type/tên args và xóa key có args type bị chặn vì Utils thiếu API semantic tương ứng để kiểm usages. Revert chỉ phục hồi declarations; script/text dùng Undo hoặc source control riêng. Xóa key còn caller hoặc reference trong prefab/variant, scene hay ScriptableObject bị chặn và liệt kê nơi đang dùng. Find usages và Delete đọc trạng thái đang sửa của mọi scene đang mở (kể cả scene mới chưa lưu), Prefab Mode và SO/subasset; scene chưa mở được kiểm từ asset đã lưu. Dev có thể tiếp tục sửa mà không phải Save để kiểm usages; các thao tác này giữ nguyên edits, dirty state và scene setup. Nếu script/type bị thiếu hoặc Unity không nạp được asset, dev phải phục hồi asset/script/type được báo rồi kiểm lại trước khi xóa. Asset nhị phân hợp lệ được kiểm qua Unity như asset text.
+Rename member dùng Utils CodeRename với preview và source revision. Chuyển key giữa class, đổi namespace/args type/tên args và xóa key có args type bị chặn vì Utils thiếu API semantic tương ứng để kiểm usages. Dev có snapshot Apply catalog declarations trên máy bấm Revert declaration edits để phục hồi schema đã Apply catalog declarations; script/text dùng Undo hoặc source control riêng. Khi rời trang có declarations đổi trong lần mở hiện tại và chưa Apply catalog declarations, dev chọn Apply catalog declarations hoặc Discard declaration edits. Trên clone chưa có snapshot Apply catalog declarations local, Discard phục hồi declarations lúc mở trang; chỉ xem trạng thái pending không hiện câu hỏi; cả hai không hoàn tác script và bản dịch. Xóa key còn caller hoặc reference trong prefab/variant, scene hay ScriptableObject bị chặn và liệt kê nơi đang dùng. Find usages và Delete đọc trạng thái đang sửa của mọi scene đang mở (kể cả scene mới chưa lưu), Prefab Mode và SO/subasset; scene chưa mở được kiểm từ asset đã lưu. Dev có thể tiếp tục sửa mà không phải Save để kiểm usages; các thao tác này giữ nguyên edits, dirty state và scene setup. Nếu script/type bị thiếu hoặc Unity không nạp được asset, dev phải phục hồi asset/script/type được báo rồi kiểm lại trước khi xóa. Asset nhị phân hợp lệ được kiểm qua Unity như asset text.
 
 ROLLOC001 cảnh báo semantic API Unity Localization và Addressables reference nhận diện là own content, chỉ trong assembly tham chiếu pack. Miễn đúng assembly nội bộ/adapter; caller dùng pragma cục bộ kèm lý do cho bypass chủ động. Guard runtime phát hiện locale/settings/database/handle lệch ở event/API boundary, không poll.
 
 ## Dịch và nhập xuất
 
-Người author bấm Open Localization Tables để dùng nguyên CSV/XLIFF Unity. Sau import kiểm issue rồi Apply. Google Sheets ngoài phạm vi.
+Người author bấm Open Localization Tables để dùng nguyên CSV/XLIFF Unity. Sau import kiểm issue rồi Apply catalog declarations. Google Sheets ngoài phạm vi.
 
-Auto Translation có Microsoft mặc định, DeepL Free, Google Basic v2 và Gemini. Người gửi kiểm plan/quota thật và đọc text/key/context được gửi trước xác nhận Send. Key được che, lưu EditorPrefs trên máy, có Clear Key; đây không phải kho mã hóa. Apply/CI/Player không dịch.
+Auto Translation có Microsoft mặc định, DeepL Free, Google Basic v2 và Gemini. Người gửi kiểm plan/quota thật và đọc text/key/context được gửi trước xác nhận Send. Key được che, lưu EditorPrefs trên máy, có Clear Key; đây không phải kho mã hóa. Apply catalog declarations/CI/Player không dịch.
 
 Chỉ ô trống qua kiểm token/tag/Smart được điền với Undo. Source/schema/đích đổi hoặc cancel không ghi kết quả cũ. Báo lỗi từng ô, không retry qua dịch vụ trả phí. Live provider test cần credential riêng.
 
 ## Giới hạn nghiệm thu
 
-Người phát hành đọc [acceptance](Documentation~/Acceptance.md) và báo cáo triển khai trước release. Chưa có thiết bị Android/iOS kết nối để chứng nhận native preference/resume, bundle lifecycle trên thiết bị, native-language QA và baseline/incremental. ar/he/th/hi bị chặn shipping tới khi đạt renderer/device corpus; xem [shaping](Documentation~/Shaping.md). Glyph coverage không chứng minh shaping hoặc mọi username.
+Người phát hành đọc [acceptance](Documentation~/Acceptance.md), kiểm native preference/resume, bundle lifecycle, native-language QA và baseline/incremental trên thiết bị Android/iOS thật trước release. ar/he/th/hi bị chặn shipping tới khi đạt renderer/device corpus; xem [shaping](Documentation~/Shaping.md). Glyph coverage không chứng minh shaping hoặc mọi username.
 
 ## Lịch sử thay đổi
 

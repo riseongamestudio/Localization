@@ -1,5 +1,5 @@
-# Generator maintenance
+# Generator và analyzer
 
-Maintainers run tools/build-generator.ps1 with .NET SDK 8.0.408 and verify -Check parity. Generator~/Tests tests typed generation and ROLLOC001/ROLLOC002 scope, exemptions, pragma, collisions and stable output. Unity loads Runtime/Analyzer/RiseOn.Localization.Generator.dll via its RoslynAnalyzer label. The DLL depends on Unity-compatible Roslyn 4.3.1, not bundled compiler assemblies.
+Người bảo trì build DLL bằng .NET SDK 8.0.408 qua `tools/build-generator.ps1`; dùng `-Check` để so byte với DLL đóng gói. Dev dùng pack không cần cài SDK.
 
-Apply invokes the DLL's pure emitter using Unity's bundled compiler/runtime and writes deterministic C# with studio bytes. The P row marks a persisted declaration input, so the compiler generator does not emit duplicate declarations. The physical file can live in the game assembly chosen by its folder/asmdef; it is not regenerated on domain reload or build. Additionalfile-only generator mode remains covered by generator tests.
+Dev bấm Apply catalog declarations để gọi emitter thuần trong DLL bằng compiler/runtime đi kèm Unity và ghi C# ổn định. Dòng P đánh dấu input đã lưu để compiler generator không phát declarations trùng. Dev chọn thư mục output theo assembly game cần dùng keys; domain reload và build không tự sinh lại file. Người bảo trì chạy generator checks để kiểm cả chế độ chỉ có additionalfile và contract nhãn thao tác dùng chung với Runtime/Editor.

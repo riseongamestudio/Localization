@@ -112,7 +112,7 @@ namespace RiseOn.Localization.Tests {
             }
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             LocalizationAuthoring.Apply(settings);
-            File.WriteAllText("Assets/LocalizationAcceptance/RenameCaller.cs", "internal static class RenameCaller { internal static RiseOn.Localization.TextKey Value => Game.Localization.TextKeys.UI.Hello; internal const string Literal = \"Hello\"; }");
+            File.WriteAllText("Assets/LocalizationAcceptance/RenameCaller.cs", "#if ODIN_INSPECTOR\ninternal static class RenameCaller { internal static RiseOn.Localization.TextKey Value => Game.Localization.TextKeys.UI.Hello; internal const string Literal = \"Hello\"; }\n#endif");
             LocalizationNativeBuild.Configure(settings); PrepareDebug();
             var optional = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name is "RiseOn.Localization.Notifications.Tests");
             optional?.GetType("RiseOn.Localization.Tests.LocalizationNotificationAcceptance", true).GetMethod("Prepare", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);

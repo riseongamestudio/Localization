@@ -118,7 +118,7 @@ namespace RiseOn.Localization {
             changing = true;
             try {
                 settings = LocalizationSettings.Load();
-                if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException("Localization settings need Apply.");
+                if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException("Localization settings need " + LocalizationApply.Label + ".");
                 backend = Backend.GetInstanceDontCreateDefault() ?? throw new InvalidOperationException("Create Unity Localization Settings.");
                 strings = backend.GetStringDatabase(); assets = backend.GetAssetDatabase();
                 if (backend.GetAvailableLocales() is IPreloadRequired preload) {

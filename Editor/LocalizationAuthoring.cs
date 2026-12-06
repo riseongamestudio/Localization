@@ -146,7 +146,7 @@ namespace RiseOn.Localization.Editor {
             EditorUtility.SetDirty(collection.SharedData); EditorUtility.SetDirty(settings); DeferredSave.Request(collection.SharedData); DeferredSave.Request(settings);
         }
         internal static void SetText(LocalizationSettings settings, KeyDefinition key, string tag, string value) {
-            var table = (StringTable)Texts(settings).GetTable(tag) ?? throw new InvalidOperationException("Apply Languages first.");
+            var table = (StringTable)Texts(settings).GetTable(tag) ?? throw new InvalidOperationException(LocalizationApply.Languages + " first.");
             Undo.RecordObject(table, "Edit translation");
             table.AddEntry(key.entry, value).IsSmart = key.smart;
             EditorUtility.SetDirty(table); DeferredSave.Request(table); LocalizationValidation.Invalidate();
@@ -233,7 +233,7 @@ namespace RiseOn.Localization.Editor {
             LocalizationRename.Validate(settings);
             var input = AuthoringSchema.Encode(settings);
             if (!settings.output.StartsWith("Assets/", StringComparison.Ordinal) || !settings.output.EndsWith(".RiseOnLocalizationGenerator.additionalfile", StringComparison.Ordinal) || settings.output.Contains("..")) throw new InvalidOperationException("Choose an additionalfile under Assets with the generator suffix.");
-            Undo.RecordObject(settings, "Apply localization");
+            Undo.RecordObject(settings, LocalizationApply.Label);
             var previousRows = (settings.appliedSchema ?? "").Split('\n').Where(l => l.Length > 0).Select(l => l.Split('|')).ToArray();
             foreach (var removed in previousRows.Where(r => r[0] is "T" or "A")) {
                 var exists = removed[0] is "T" ? settings.keys.Any(k => k.id == removed[1]) : settings.assets.Any(k => k.id == removed[1]);
@@ -247,14 +247,14 @@ namespace RiseOn.Localization.Editor {
             }
             foreach (var key in settings.keys) {
                 var shared = Texts(settings).SharedData;
-                Undo.RecordObject(shared, "Apply text schema"); shared.RenameKey(key.entry, key.path);
+                Undo.RecordObject(shared, LocalizationApply.TextSchema); shared.RenameKey(key.entry, key.path);
                 var metadata = shared.GetEntry(key.entry).Metadata.GetMetadata<LocalizationKeyMetadata>();
                 metadata.context = key.context; metadata.schema = JsonUtility.ToJson(key);
                 EditorUtility.SetDirty(shared);
             }
             foreach (var key in settings.assets) {
                 var shared = Assets(settings).SharedData;
-                Undo.RecordObject(shared, "Apply asset schema"); shared.RenameKey(key.entry, key.path);
+                Undo.RecordObject(shared, LocalizationApply.AssetSchema); shared.RenameKey(key.entry, key.path);
                 var metadata = shared.GetEntry(key.entry).Metadata.GetMetadata<LocalizationKeyMetadata>();
                 metadata.schema = JsonUtility.ToJson(key); EditorUtility.SetDirty(shared);
             }
@@ -272,18 +272,37 @@ namespace RiseOn.Localization.Editor {
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); LocalizationValidation.Invalidate();
         }
-        internal static void Revert(LocalizationSettings settings) {
-            const string path = "UserSettings/RiseOnLocalizationSchema.json";
-            if (!File.Exists(path)) throw new InvalidOperationException("No local Apply schema snapshot exists.");
+        internal static bool IsPending(LocalizationSettings settings) {
+            return settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema;
+        }
+        internal static bool Changed(LocalizationSettings settings, string entrySnapshot) {
+            if (entrySnapshot == null) return true;
             var previous = ScriptableObject.CreateInstance<LocalizationSettings>();
             try {
-                EditorJsonUtility.FromJsonOverwrite(File.ReadAllText(path), previous);
-                if (previous.appliedSchema != settings.appliedSchema) throw new InvalidOperationException("The local snapshot does not match the generated revision.");
+                EditorJsonUtility.FromJsonOverwrite(entrySnapshot, previous);
+                return previous.output != settings.output || AuthoringSchema.Encode(previous) != AuthoringSchema.Encode(settings);
+            } finally { Object.DestroyImmediate(previous); }
+        }
+        internal static void Discard(LocalizationSettings settings, string entrySnapshot) {
+            if (!string.IsNullOrEmpty(settings.appliedSchema) && File.Exists("UserSettings/RiseOnLocalizationSchema.json")) { Revert(settings); return; }
+            if (entrySnapshot == null) throw new InvalidOperationException("No declaration snapshot exists. Keep the edits and use " + LocalizationApply.Label + " from the page.");
+            RestoreDeclarations(settings, entrySnapshot);
+        }
+        private static void RestoreDeclarations(LocalizationSettings settings, string snapshot) {
+            var previous = ScriptableObject.CreateInstance<LocalizationSettings>();
+            try {
+                EditorJsonUtility.FromJsonOverwrite(snapshot, previous);
+                if ((previous.appliedSchema ?? "") != (settings.appliedSchema ?? "")) throw new InvalidOperationException("The local snapshot does not match the generated revision.");
                 Undo.RecordObject(settings, "Revert localization schema");
                 settings.keys = previous.keys; settings.assets = previous.assets; settings.languages = previous.languages;
                 settings.source = previous.source; settings.generatedNamespace = previous.generatedNamespace; settings.output = previous.output;
-                EditorUtility.SetDirty(settings); DeferredSave.Request(settings);
+                EditorUtility.SetDirty(settings); DeferredSave.Request(settings); LocalizationValidation.Invalidate();
             } finally { Object.DestroyImmediate(previous); }
+        }
+        internal static void Revert(LocalizationSettings settings) {
+            const string path = "UserSettings/RiseOnLocalizationSchema.json";
+            if (!File.Exists(path)) throw new InvalidOperationException("No local schema snapshot exists. Use " + LocalizationApply.Label + " first.");
+            RestoreDeclarations(settings, File.ReadAllText(path));
         }
         internal static void RepairEntries(LocalizationSettings settings) {
             var group = Group(settings);
