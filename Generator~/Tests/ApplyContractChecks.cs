@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Markdig;
@@ -14,7 +13,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 internal static class ApplyContractChecks {
     // Each package owns its operation vocabulary; these checks run without Unity.
-    internal static void Run(string pack, string[] labels, string releasedHistoryHash, [CallerFilePath] string caller = "") {
+    internal static void Run(string pack, string[] labels, [CallerFilePath] string caller = "") {
         var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(caller), "../.."));
         var contract = Path.Combine(root, "Runtime", pack + "Apply.cs");
         var failures = new List<string>();
@@ -36,12 +35,7 @@ internal static class ApplyContractChecks {
             var text = File.ReadAllText(path);
             if (File.ReadAllBytes(path).Take(3).SequenceEqual(new byte[] { 239, 187, 191 })) failures.Add(path + ": Markdown must not have a BOM.");
             var changelog = Path.GetFileName(path) is "CHANGELOG.md";
-            if (changelog) {
-                var history = ReleasedHistory(text);
-                using var sha = SHA256.Create();
-                var actual = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(history))).Replace("-", "").ToLowerInvariant();
-                Require(actual == releasedHistoryHash, "Released changelog history changed. Add changes only to Unreleased; update the frozen hash deliberately when releasing.");
-            }
+            if (changelog) ChangelogHistoryChecks.Run(root);
             var rendered = Prose(text, changelog);
             if (Unscoped(rendered, labels)) failures.Add(path + ": name the exact scoped operation in instructions containing Apply.");
         }
@@ -84,12 +78,6 @@ internal static class ApplyContractChecks {
             }
             if (unreleased) Require(found, "CHANGELOG needs an Unreleased heading.");
             return text.ToString();
-        }
-
-        static string ReleasedHistory(string source) {
-            var headings = Markdown.Parse(source).OfType<HeadingBlock>().Where(h => h.Level is 2).ToArray();
-            Require(headings.Length > 1, "CHANGELOG must contain released history.");
-            return source.Substring(headings[1].Span.Start).Replace("\r\n", "\n").TrimEnd() + "\n";
         }
     }
     private static IEnumerable<string> Strings(string source) { return Strings(CSharpSyntaxTree.ParseText(source)); }
