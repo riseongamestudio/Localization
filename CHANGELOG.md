@@ -4,6 +4,8 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-07
+
 ### Thay đổi
 
 - Dev tích hợp cài `com.riseon.utils` tối thiểu 5.1.3 để rename trong settings (Preview/Refactor/Undo qua CodeRename) chạy tiến trình phân tích bằng GC workstation, không vượt giới hạn 60 giây ở lần chạy đầu.

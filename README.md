@@ -40,7 +40,7 @@ Dev cấu hình registry RiseOn và thêm Localization 2.0.0 vào manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "2.0.0" }
+  "dependencies": { "com.riseon.localization": "2.0.1" }
 }
 ```
 <!-- /riseon:self-install -->
