@@ -227,6 +227,10 @@ namespace RiseOn.Localization.Editor {
             // Acceptance is explicit: Apply still validates schema, code renames, and content.
             LocalizationValidation.Invalidate();
         }
+        internal static void WriteSnapshot(LocalizationSettings settings) {
+            Directory.CreateDirectory("UserSettings");
+            File.WriteAllText("UserSettings/RiseOnLocalizationSchema.json", EditorJsonUtility.ToJson(settings), new UTF8Encoding(false));
+        }
         internal static void Apply(LocalizationSettings settings) {
             var errors = LocalizationValidation.DataErrors(settings).Concat(LocalizationValidation.IntegrationErrors(settings, false)).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
@@ -267,8 +271,7 @@ namespace RiseOn.Localization.Editor {
             settings.appliedContent = ContentHash(settings);
             settings.appliedIntegration = IntegrationHash(settings);
             settings.appliedCode = Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)));
-            Directory.CreateDirectory("UserSettings");
-            File.WriteAllText("UserSettings/RiseOnLocalizationSchema.json", EditorJsonUtility.ToJson(settings), new UTF8Encoding(false));
+            WriteSnapshot(settings);
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); LocalizationValidation.Invalidate();
         }

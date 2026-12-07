@@ -24,8 +24,8 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 | com.unity.localization | 1.5.14 | Tự cài từ Unity Registry | Author sửa String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 trong graph kiểm | Dependency của Unity Localization | Dev build nội dung local trong bundle |
 | com.unity.ugui | 2.0.0 | Tự cài theo package.json | Dev gắn binding Text/TMP và Image |
-| com.riseon.utils | 5.1.1 | Tự cài từ registry RiseOn | Dev dùng Settings, picker và CodeRename |
-| com.riseon.bootstrapper | 3.0.0 | Tự cài từ registry RiseOn | Dev chạy BootStep |
+| com.riseon.utils | 5.1.3 | Tự cài từ registry RiseOn | Dev dùng Settings, picker và CodeRename |
+| com.riseon.bootstrapper | 3.0.1 | Tự cài từ registry RiseOn | Dev chạy BootStep |
 | com.riseon.debug | 3.0.0 | Tự cài từ registry RiseOn | Dev mở lệnh tools |
 | com.riseon.notifications | 1.1.3 | Tùy chọn, game tự cài từ registry RiseOn | Dev dùng adapter khi có pack |
 

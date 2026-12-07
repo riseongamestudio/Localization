@@ -10,3 +10,4 @@
 /Generator~ export-ignore
 /global.json export-ignore
 /global.json.meta export-ignore
+/tools/riseon.py -text

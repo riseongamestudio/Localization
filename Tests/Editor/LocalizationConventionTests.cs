@@ -10,6 +10,8 @@ namespace RiseOn.Localization.Tests {
         [Test] public void DiscardAppliedDeclarationsRetainsTranslationAndGeneratedFiles() {
             var settings = LocalizationAuthoring.Find();
             var snapshot = EditorJsonUtility.ToJson(settings);
+            const string snapshotPath = "UserSettings/RiseOnLocalizationSchema.json";
+            var original = File.Exists(snapshotPath) ? File.ReadAllBytes(snapshotPath) : null;
             var key = settings.keys.Single(k => k.id == LocalizationAcceptance.Hello);
             var path = key.path;
             var table = LocalizationAuthoring.Texts(settings).StringTables.First();
@@ -17,6 +19,7 @@ namespace RiseOn.Localization.Tests {
             var input = File.ReadAllBytes(settings.output);
             var code = File.ReadAllBytes(LocalizationCodeGeneration.Output(settings));
             try {
+                LocalizationAuthoring.WriteSnapshot(settings);
                 key.path = "UI/PendingCaption"; entry.Value = "Retained translation edit";
                 Assert.That(LocalizationAuthoring.IsPending(settings), Is.True);
                 LocalizationAuthoring.Discard(settings, null);
@@ -25,7 +28,10 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(LocalizationAuthoring.IsPending(settings), Is.False);
                 Assert.That(File.ReadAllBytes(settings.output), Is.EqualTo(input));
                 Assert.That(File.ReadAllBytes(LocalizationCodeGeneration.Output(settings)), Is.EqualTo(code));
-            } finally { entry.Value = value; EditorJsonUtility.FromJsonOverwrite(snapshot, settings); LocalizationValidation.Invalidate(); }
+            } finally {
+                entry.Value = value; EditorJsonUtility.FromJsonOverwrite(snapshot, settings); LocalizationValidation.Invalidate();
+                if (original != null) File.WriteAllBytes(snapshotPath, original); else File.Delete(snapshotPath);
+            }
         }
         [Test] public void DiscardOnFreshCloneRestoresEntryDeclarationsWithoutChangingOutputs() {
             const string path = "UserSettings/RiseOnLocalizationSchema.json";
