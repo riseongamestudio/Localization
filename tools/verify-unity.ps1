@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$Project,
+    [Parameter(Mandatory=$true)][string]$Tooling,
     [string]$Unity='C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe',
     [ValidateSet('Compile','Prepare','EditMode','PlayMode','Content','ExistingBuild','Player','Shaping','Final','TextOnly','CompletePrepare')][string]$Operation='Compile',
     [string]$Target='',
@@ -17,7 +18,7 @@ $outputPath=[IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 if($Operation -eq 'Prepare'){
     # Resolve package resources first; TMP settings must be present before the fixture launch.
-    & $PSCommandPath -Project $projectPath -Unity $Unity -Operation Compile -Target $Target -Timeout $Timeout -Output (Join-Path $outputPath 'prerequisites')
+    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation Compile -Target $Target -Timeout $Timeout -Output (Join-Path $outputPath 'prerequisites')
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
     & python -I (Join-Path $PSScriptRoot 'import-tmp-resources.py') --project $projectPath
     if($LASTEXITCODE -ne 0){throw 'TMP Essential Resources import failed.'}
@@ -44,18 +45,17 @@ if($Operation -in @('EditMode','PlayMode')){
     if($method){$arguments+=@('-executeMethod',$method)}
     $arguments+='-quit'
 }
-$process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
-$process.Id | Set-Content -LiteralPath (Join-Path $outputPath ($name+'.pid'))
-if(-not $process.WaitForExit($Timeout*1000)){
-    Stop-Process -Id $process.Id -Force
-    'TIMEOUT' | Set-Content -LiteralPath (Join-Path $outputPath ($name+'.exit'))
-    throw "Unity $Operation exceeded $Timeout seconds; stopped only the process this command launched."
+$flags=@()
+for($i=0;$i -lt $arguments.Count;$i++){
+    if($arguments[$i] -eq '-logFile'){$i++;continue}
+    $flags+=$arguments[$i].Trim('"')
 }
-$process.Refresh()
-$process.ExitCode | Set-Content -LiteralPath (Join-Path $outputPath ($name+'.exit'))
-[pscustomobject]@{Operation=$Operation;Target=$Target;Exit=$process.ExitCode;Log=$log} | ConvertTo-Json -Compress
-if($Operation -eq 'Prepare' -and $process.ExitCode -eq 0){
-    & $PSCommandPath -Project $projectPath -Unity $Unity -Operation CompletePrepare -Target $Target -Timeout $Timeout -Output $outputPath
+& python -I (Join-Path $Tooling 'tools/unity.py') --unity $Unity --log $log --timeout $Timeout --cwd $projectPath -- @flags
+$code=$LASTEXITCODE
+$code | Set-Content -LiteralPath (Join-Path $outputPath ($name+'.exit'))
+[pscustomobject]@{Operation=$Operation;Target=$Target;Exit=$code;Log=$log} | ConvertTo-Json -Compress
+if($Operation -eq 'Prepare' -and $code -eq 0){
+    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation CompletePrepare -Target $Target -Timeout $Timeout -Output $outputPath
     exit $LASTEXITCODE
 }
-exit $process.ExitCode
+exit $code
