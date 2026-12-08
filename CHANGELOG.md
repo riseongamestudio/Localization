@@ -4,6 +4,8 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-08
+
 - Dev kiểm usages với native plugin dạng thư mục (Android library/framework/bundle) không còn bị báo file bị mất. Scanner chỉ bỏ qua thư mục có PluginImporter; asset Unity thiếu/hỏng vẫn chặn chứng nhận xóa.
 
 
