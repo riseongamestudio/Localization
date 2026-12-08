@@ -18,18 +18,18 @@ $outputPath=[IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 if($Operation -eq 'Prepare'){
     # Resolve package resources first; TMP settings must be present before the fixture launch.
-    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation Compile -Target $Target -Timeout $Timeout -Output (Join-Path $outputPath 'prerequisites')
+    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation Compile -Target $Target -Timeout $Timeout -Output (Join-Path $outputPath 'prerequisites') -Graphics:$Graphics
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
     & python -I (Join-Path $PSScriptRoot 'import-tmp-resources.py') --project $projectPath
     if($LASTEXITCODE -ne 0){throw 'TMP Essential Resources import failed.'}
 }
 $name=$Operation.ToLowerInvariant()+$(if($Target){'-'+$Target.ToLowerInvariant()})
 $log=Join-Path $outputPath ($name+'.log')
-$arguments=@('-batchmode','-projectPath',('"'+$projectPath+'"'),'-logFile',('"'+$log+'"'),'-localizationEvidence',('"'+$outputPath+'"'))
-if(-not $Graphics){$arguments+='-nographics'}
+$arguments=@('-batchmode','-job-worker-count','2','-projectPath',$projectPath,'-localizationEvidence',$outputPath)
+if($Graphics){$arguments+='-force-d3d11'}else{$arguments+='-nographics'}
 if($Target){$arguments+=@('-buildTarget',$Target)}
 if($Operation -in @('EditMode','PlayMode')){
-    $arguments+=@('-runTests','-testPlatform',$Operation,'-testFilter',$TestFilter,'-testResults',('"'+(Join-Path $outputPath ($name+'.xml'))+'"'))
+    $arguments+=@('-runTests','-testPlatform',$Operation,'-testFilter',$TestFilter,'-testResults',(Join-Path $outputPath ($name+'.xml')))
 }else{
     $method=switch($Operation){
         'Prepare' {'RiseOn.Localization.Tests.LocalizationAcceptance.Prepare'}
@@ -45,17 +45,12 @@ if($Operation -in @('EditMode','PlayMode')){
     if($method){$arguments+=@('-executeMethod',$method)}
     $arguments+='-quit'
 }
-$flags=@()
-for($i=0;$i -lt $arguments.Count;$i++){
-    if($arguments[$i] -eq '-logFile'){$i++;continue}
-    $flags+=$arguments[$i].Trim('"')
-}
-& python -I (Join-Path $Tooling 'tools/unity.py') --unity $Unity --log $log --timeout $Timeout --cwd $projectPath -- @flags
+& python -I (Join-Path $Tooling 'tools/unity.py') --unity $Unity --log $log --timeout $Timeout --cwd $projectPath -- @arguments
 $code=$LASTEXITCODE
 $code | Set-Content -LiteralPath (Join-Path $outputPath ($name+'.exit'))
 [pscustomobject]@{Operation=$Operation;Target=$Target;Exit=$code;Log=$log} | ConvertTo-Json -Compress
 if($Operation -eq 'Prepare' -and $code -eq 0){
-    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation CompletePrepare -Target $Target -Timeout $Timeout -Output $outputPath
+    & $PSCommandPath -Tooling $Tooling -Project $projectPath -Unity $Unity -Operation CompletePrepare -Target $Target -Timeout $Timeout -Output $outputPath -Graphics:$Graphics
     exit $LASTEXITCODE
 }
 exit $code

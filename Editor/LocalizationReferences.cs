@@ -38,9 +38,11 @@ namespace RiseOn.Localization.Editor {
                     finally { if (scene.IsValid()) EditorSceneManager.ClosePreviewScene(scene); }
                 } else {
                     try {
+                        var importer = AssetImporter.GetAtPath(path);
+                        // Native bundle directories are imported as one plugin, not serialized Unity assets.
+                        if (Directory.Exists(path) && importer is PluginImporter) continue;
                         if (!File.Exists(path)) throw new InvalidOperationException("The asset file is missing.");
                         var assets = AssetDatabase.LoadAllAssetsAtPath(path);
-                        var importer = AssetImporter.GetAtPath(path);
                         var registered = AssetDatabase.GetDefaultImporter(path) != null || AssetDatabase.GetImporterOverride(path) != null;
                         // Unrecognized files and platform-excluded code have no serialized Unity objects.
                         if (assets.Any(asset => asset == null) || assets.Length is 0 && registered && importer is not PluginImporter && importer is not MonoImporter) throw new InvalidOperationException("Serialized asset or script could not be loaded.");

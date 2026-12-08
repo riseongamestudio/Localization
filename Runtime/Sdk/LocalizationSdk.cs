@@ -285,12 +285,15 @@ namespace RiseOn.Localization {
     }
     internal enum LocalizationStage { Initialize }
     public class LocalizationStep : BootStep {
-        public override BootStepSettings Settings => LocalizationSettings.Load().boot;
-        public override UnityEngine.Object SettingsOwner => LocalizationSettings.Load();
+        public override BootStepSettings CreateDefaults() {
+            var result = new BootStepSettings();
+            result.Stages.Add(new("Initialize", "Preparing language"));
+            return result;
+        }
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
             declaration.Stages<LocalizationStage>();
-            if (AddressablesSdk.Boot.Settings.Enabled) declaration.Requires(AddressablesSdk.Boot);
+            declaration.Requires(AddressablesSdk.Boot);
         }
         public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             context.Begin(LocalizationStage.Initialize);

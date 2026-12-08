@@ -163,6 +163,16 @@ namespace RiseOn.Localization.Tests {
             Assert.That(LocalizationReferences.Find(LocalizationAcceptance.SpriteId), Does.Contain(path), "Closing without saving restores the persisted consumer as the source.");
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(bytes));
         }
+        [Test] public void NativePluginDirectoryIsNotMistakenForAMissingSerializedFile() {
+            var path = Folder + "/ReferenceProbe.androidlib";
+            Directory.CreateDirectory(path);
+            File.WriteAllText(path + "/AndroidManifest.xml", "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.riseon.referenceprobe\" />");
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            Assert.That(Directory.Exists(path), Is.True);
+            Assert.That(File.Exists(path), Is.False);
+            Assert.That(AssetImporter.GetAtPath(path), Is.InstanceOf<PluginImporter>());
+            Assert.DoesNotThrow(() => LocalizationReferences.Find("native-plugin-inspection"));
+        }
         [Test] public void ScriptableSubassetsDoNotDependOnTheFileExtension() {
             var path = Folder + "/Consumer.controller";
             var controller = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(path);

@@ -4,6 +4,14 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+- Dev kiểm usages với native plugin dạng thư mục (Android library/framework/bundle) không còn bị báo file bị mất. Scanner chỉ bỏ qua thư mục có PluginImporter; asset Unity thiếu/hỏng vẫn chặn chứng nhận xóa.
+
+
+### Thay đổi
+
+- Dev cấu hình lịch boot theo profile của Bootstrapper 4.0.0; pack khai mặc định qua `CreateDefaults()` và giữ cấu hình nghiệp vụ riêng.
+- Consumer nhận lỗi rõ khi chờ trước kích hoạt hoặc khi profile tắt step; dependency RiseOn khớp các version đã kiểm trong sandbox local.
+
 ## [2.0.1] - 2026-12-07
 
 ### Thay đổi

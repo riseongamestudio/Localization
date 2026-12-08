@@ -24,10 +24,10 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 | com.unity.localization | 1.5.14 | Tự cài từ Unity Registry | Author sửa String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 trong graph kiểm | Dependency của Unity Localization | Dev build nội dung local trong bundle |
 | com.unity.ugui | 2.0.0 | Tự cài theo package.json | Dev gắn binding Text/TMP và Image |
-| com.riseon.utils | 5.1.3 | Tự cài từ registry RiseOn | Dev dùng Settings, picker và CodeRename |
-| com.riseon.bootstrapper | 3.0.1 | Tự cài từ registry RiseOn | Dev chạy BootStep |
-| com.riseon.debug | 3.0.0 | Tự cài từ registry RiseOn | Dev mở lệnh tools |
-| com.riseon.notifications | 1.1.3 | Tùy chọn, game tự cài từ registry RiseOn | Dev dùng adapter khi có pack |
+| com.riseon.utils | 6.0.0 | Tự cài từ registry RiseOn | Dev dùng Settings, picker và CodeRename |
+| com.riseon.bootstrapper | 4.0.0 | Tự cài từ registry RiseOn | Dev chạy BootStep |
+| com.riseon.debug | 3.0.1 | Tự cài từ registry RiseOn | Dev mở lệnh tools |
+| com.riseon.notifications | 2.0.0 | Tùy chọn, game tự cài từ registry RiseOn | Dev dùng adapter khi có pack |
 
 ## Cài đặt
 
@@ -40,7 +40,7 @@ Dev cấu hình registry RiseOn và thêm Localization 2.0.0 vào manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "2.0.1" }
+  "dependencies": { "com.riseon.localization": "3.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -122,6 +122,12 @@ Người phát hành đọc [acceptance](Documentation~/Acceptance.md), kiểm n
 ## Lịch sử thay đổi
 
 Xem [CHANGELOG](CHANGELOG.md).
+
+## Profile khởi động
+
+Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+
+Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
 
 ## Giấy phép
 

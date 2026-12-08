@@ -49,7 +49,6 @@ namespace RiseOn.Localization {
     }
     internal sealed class LocalizationSettings : ScriptableObject {
         internal const string ResourceName = "RiseOnLocalizationSettings";
-        [SerializeField] internal BootStepSettings boot = CreateBoot();
         [SerializeField] internal string source = "en";
         [SerializeField] internal List<LanguageDefinition> languages = new() { new() };
         [SerializeField] internal List<KeyDefinition> keys = new();
@@ -62,10 +61,6 @@ namespace RiseOn.Localization {
         [SerializeField] internal string appliedCode;
         [SerializeField] internal List<OwnedEntry> entries = new();
         internal static LocalizationSettings Load() { return Resources.Load<LocalizationSettings>(ResourceName) ?? throw new InvalidOperationException("Create settings and use " + LocalizationApply.Label + " in Project Settings > RiseOn > Localization."); }
-        private static BootStepSettings CreateBoot() {
-            var result = new BootStepSettings();
-            result.Stages.Add(new("Initialize", "Preparing language"));
-            return result;
-        }
+
     }
 }
