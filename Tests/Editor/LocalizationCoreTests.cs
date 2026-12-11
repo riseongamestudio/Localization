@@ -103,6 +103,15 @@ namespace RiseOn.Localization.Tests {
             try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed,"en","vi",(_,_) => Task.FromResult("Mua"))); }
             finally { parsed.ReleaseToPool(); }
         }
+        [TestCase("zh-Hans", "zh-CN")][TestCase("zh-Hant", "zh-TW")][TestCase("zh-TW", "zh-TW")]
+        public void GoogleSheetsKeepsChineseScriptTargets(string locale, string expected) {
+            Assert.That(Editor.GoogleSheetsTranslation.Language(locale), Is.EqualTo(expected));
+        }
+        [Test] public void TranslationRejectsSheetsCellErrors() {
+            var parsed = MessageValidation.Parse("Buy this");
+            try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed, "en", "vi", (_, _) => Task.FromResult("#ERROR!"))); }
+            finally { parsed.ReleaseToPool(); }
+        }
         [Test] public void AllowEmptyStillRequiresTheDeclaredSmartFlag() {
             var key = new KeyDefinition { allowEmpty = true, smart = true };
             Assert.Throws<FormatException>(() => MessageValidation.Validate(key, "", "en", false));
