@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -61,7 +62,10 @@ namespace RiseOn.Localization.Tests {
             try {
                 var target = go.AddComponent<TextMeshProUGUI>(); target.font = font; target.fontSize = 32; target.color = Color.black;
                         target.alignment = alignment; target.characterSpacing = spacing;
-                        var sources = new[] { "Shop 123", "بِسْمِ Shop 123 (Level 22)", "Shop 123 Level 22 Buy 45 Coins", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "<color=red>بِسْمِ</color> <b>Shop 123</b>\nLevel 22", "بِسْمِ e\u0301 Shop 123", "بِسْمِ <size=140%>Shop</size> 123" };
+                                var sources = new[] { "Shop 123", "بِسْمِ Shop 123 (Level 22)", "Shop 123 Level 22 Buy 45 Coins", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "<color=red>بِسْمِ</color> <b>Shop 123</b>\r\nLevel 22", "بِسْمِ e\u0301 Shop 123", "بِسْمِ <size=140%>Shop</size> 123", "ب\u0651\u064E Shop", "ب\u064E\u0651 Shop" }
+                                    .Concat(RTLTMPro.TashkeelFixer.ShaddaCombinationMap.Keys.Select(mark => "ب\u0651" + mark + " Shop"))
+                                    .Concat(RTLTMPro.TashkeelFixer.ShaddaCombinationMap.Keys.Select(mark => ("ب\u0651" + mark + " Shop").Normalize(NormalizationForm.FormC)))
+                                    .ToArray();
                         foreach (var source in sources) {
                             var logical = TextProcessing.Present(source, "ar", out _, out _);
                             target.rectTransform.sizeDelta = new Vector2(280, 450);
@@ -114,7 +118,7 @@ namespace RiseOn.Localization.Tests {
                                 if (source is "Shop 123") Assert.That(chars.Select(character => character.origin), Is.EqualTo(before.Take(count).Select(character => character.origin)).Within(.001f), "Pure LTR layout must be identical to native TMP");
                                 rows.Add(alignment + " spacing=" + spacing + " " + visual);
                             }
-                            if (alignment is TextAlignmentOptions.TopRight) {
+                            if (alignment is TextAlignmentOptions.TopRight && Array.IndexOf(sources, source) < 9) {
                                 target.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
                                 CaptureBidi(target, "bidi-" + Array.IndexOf(sources, source) + "-" + spacing);
                             }
@@ -125,26 +129,48 @@ namespace RiseOn.Localization.Tests {
                 File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "bidi-corpus-" + alignment + "-" + spacing + ".json"), JsonUtility.ToJson(receipt, true), new System.Text.UTF8Encoding(false));
                 UnityEngine.Object.DestroyImmediate(canvasObject); UnityEngine.Object.DestroyImmediate(font); AssetDatabase.DeleteAsset(fontPath);
             }
+            static bool IsMark(string text, int index) { return CharUnicodeInfo.GetUnicodeCategory(text, index) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark; }
+            static void CaptureBidi(TMP_Text target, string name) {
+                var cameraObject = new GameObject("Bidi camera", typeof(Camera));
+                var render = new RenderTexture(600, 500, 24);
+                var pixels = new Texture2D(600, 500, TextureFormat.RGB24, false);
+                var previous = RenderTexture.active;
+                try {
+                    var camera = cameraObject.GetComponent<Camera>();
+                    camera.transform.position = new Vector3(0, 0, -10); camera.orthographic = true; camera.orthographicSize = 250;
+                    camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.white; camera.targetTexture = render;
+                    Canvas.ForceUpdateCanvases();
+                    camera.Render(); RenderTexture.active = render;
+                    pixels.ReadPixels(new Rect(0, 0, 600, 500), 0, 0); pixels.Apply();
+                    File.WriteAllBytes(Path.Combine(LocalizationAcceptance.Evidence, name + ".png"), pixels.EncodeToPNG());
+                    Assert.That(pixels.GetPixels32().Count(pixel => pixel.r < 200 && pixel.g < 200 && pixel.b < 200), Is.GreaterThan(100), "The corpus capture contains no readable text");
+                } finally { RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(cameraObject); UnityEngine.Object.DestroyImmediate(render); UnityEngine.Object.DestroyImmediate(pixels); }
+            }
         }
-        private static bool IsMark(string text, int index) { return CharUnicodeInfo.GetUnicodeCategory(text, index) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark; }
         [Serializable] private sealed class BidiReceipt { public List<BidiLayout> rows = new(); }
         [Serializable] private sealed class BidiLayout { public string source, alignment; public int spacing; public BidiCharacter[] characters; }
         [Serializable] private sealed class BidiCharacter { public string code; public int line; public float beforeOrigin, beforeAdvance, afterOrigin, afterAdvance; }
-        private static void CaptureBidi(TMP_Text target, string name) {
-            var cameraObject = new GameObject("Bidi camera", typeof(Camera));
-            var render = new RenderTexture(600, 500, 24);
-            var pixels = new Texture2D(600, 500, TextureFormat.RGB24, false);
-            var previous = RenderTexture.active;
-            try {
-                var camera = cameraObject.GetComponent<Camera>();
-                camera.transform.position = new Vector3(0, 0, -10); camera.orthographic = true; camera.orthographicSize = 250;
-                camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.white; camera.targetTexture = render;
-                Canvas.ForceUpdateCanvases();
-                camera.Render(); RenderTexture.active = render;
-                pixels.ReadPixels(new Rect(0, 0, 600, 500), 0, 0); pixels.Apply();
-                File.WriteAllBytes(Path.Combine(LocalizationAcceptance.Evidence, name + ".png"), pixels.EncodeToPNG());
-                Assert.That(pixels.GetPixels32().Count(pixel => pixel.r < 200 && pixel.g < 200 && pixel.b < 200), Is.GreaterThan(100), "The corpus capture contains no readable text");
-            } finally { RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(cameraObject); UnityEngine.Object.DestroyImmediate(render); UnityEngine.Object.DestroyImmediate(pixels); }
+        [Test] public void ShaddaSubstitutionsStayAsAttachedCombiningMarks() {
+            foreach (var pair in RTLTMPro.TashkeelFixer.ShaddaCombinationMap) {
+                foreach (var source in new[] { "ب\u0651" + pair.Key + " Shop", ("ب\u0651" + pair.Key + " Shop").Normalize(NormalizationForm.FormC) }) {
+                    var presented = TextProcessing.Present(source, "ar", out var rtl, out _);
+                    Assert.That(rtl, Is.True);
+                    Assert.That(presented, Does.Contain(pair.Key.ToString()), "The original mark was lost for U+" + ((int)pair.Key).ToString("X4"));
+                    Assert.That(presented, Does.Contain("\u0651"), "The shadda was lost for U+" + ((int)pair.Key).ToString("X4"));
+                    Assert.That(presented.Any(character => character == pair.Value), Is.False, "The shaper emitted combined form U+" + ((int)pair.Value).ToString("X4") + ": " + string.Join(" ", presented.Select(character => ((int)character).ToString("X4"))));
+                }
+            }
+        }
+        [Test] public void TextProcessingKeepsEquivalentNfcMarkOrders() {
+            const string source = "ب\u0651\u064E";
+            var normalized = source.Normalize(NormalizationForm.FormC);
+            var first = TextProcessing.Present(source, "ar", out _, out _);
+            var second = TextProcessing.Present(normalized, "ar", out _, out _);
+            Assert.That(first, Does.Contain("\u0651\u064E"));
+            Assert.That(second, Does.Contain("\u064E"));
+            Assert.That(second, Does.Contain("\u0651"));
+            Assert.That(first.Any(character => character == '\uFC60'), Is.False, string.Join(" ", first.Select(character => ((int)character).ToString("X4"))));
+            Assert.That(second.Any(character => character == '\uFC60'), Is.False, string.Join(" ", second.Select(character => ((int)character).ToString("X4"))));
         }
         [Test] public void TurkishUsesDeclaredCultureRule() {
             Assert.That(CldrProvider.Category("tr", 1), Is.EqualTo("one"));

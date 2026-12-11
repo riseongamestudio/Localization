@@ -119,16 +119,16 @@ namespace RiseOn.Localization {
                     cursor += advances[cluster];
                 }
             }
-        }
-        private static void Move(TMP_TextInfo info, int index, float offset) {
-            var character = info.characterInfo[index];
-            character.origin += offset; character.xAdvance += offset;
-            character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
-            if (character.isVisible) {
-                var vertices = info.meshInfo[character.materialReferenceIndex].vertices;
-                for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
+            static void Move(TMP_TextInfo textInfo, int index, float offset) {
+                var character = textInfo.characterInfo[index];
+                character.origin += offset; character.xAdvance += offset;
+                character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
+                if (character.isVisible) {
+                    var vertices = textInfo.meshInfo[character.materialReferenceIndex].vertices;
+                    for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
+                }
+                textInfo.characterInfo[index] = character;
             }
-            info.characterInfo[index] = character;
         }
     }
 }

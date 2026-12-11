@@ -7,42 +7,6 @@ namespace RTLTMPro
     {
         private static readonly List<TashkeelLocation> tashkeelLocations = new List<TashkeelLocation>(100);
 
-        private static readonly string shaddaDammatan = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.Dammatan });
-
-        private static readonly string shaddaKasratan = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.Kasratan });
-
-        private static readonly string shaddaSuperscriptAlef = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.SuperscriptAlef });
-
-        private static readonly string shaddaFatha = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.Fatha });
-
-        private static readonly string shaddaDamma = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.Damma });
-
-        private static readonly string shaddaKasra = new string(
-            new[] { (char)TashkeelCharacters.Shadda, (char)TashkeelCharacters.Kasra });
-
-        private static readonly string shaddaWithFathaIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithFathaIsolatedForm).ToString();
-
-        private static readonly string shaddaWithDammaIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithDammaIsolatedForm).ToString();
-
-        private static readonly string shaddaWithKasraIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithKasraIsolatedForm).ToString();
-
-        private static readonly string shaddaWithDammatanIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithDammatanIsolatedForm).ToString();
-
-        private static readonly string shaddaWithKasratanIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithKasratanIsolatedForm).ToString();
-
-        private static readonly string shaddaWithSuperscriptAlefIsolatedForm =
-            ((char)TashkeelCharacters.ShaddaWithSuperscriptAlefIsolatedForm).ToString();
-
         private static readonly HashSet<char> tashkeelCharactersSet = new HashSet<char>() {
             (char)TashkeelCharacters.Fathan,
             (char)TashkeelCharacters.Dammatan,
@@ -62,7 +26,11 @@ namespace RTLTMPro
             (char)TashkeelCharacters.ShaddaWithSuperscriptAlefIsolatedForm
         };
 
-        private static readonly Dictionary<char, char> shaddaCombinationMap = new Dictionary<char, char>()
+        // This is the complete substitution table from the upstream shaper.  The
+        // table is retained as an oracle for regression tests, but is deliberately
+        // not applied: TMP must receive the original combining sequence so GPOS
+        // keeps every mark attached to its base.
+        internal static readonly IReadOnlyDictionary<char, char> ShaddaCombinationMap = new Dictionary<char, char>()
         {
             [(char)TashkeelCharacters.Dammatan] = (char)TashkeelCharacters.ShaddaWithDammatanIsolatedForm,
             [(char)TashkeelCharacters.Kasratan] = (char)TashkeelCharacters.ShaddaWithKasratanIsolatedForm,
@@ -71,6 +39,7 @@ namespace RTLTMPro
             [(char)TashkeelCharacters.Kasra] = (char)TashkeelCharacters.ShaddaWithKasraIsolatedForm,
             [(char)TashkeelCharacters.SuperscriptAlef] = (char)TashkeelCharacters.ShaddaWithSuperscriptAlefIsolatedForm,
         };
+
 
         /// <summary>
         ///     Removes tashkeel from text.
@@ -106,35 +75,5 @@ namespace RTLTMPro
             }
         }
 
-        /// <summary>
-        /// Replace Shadda + Another Tashkeel with combined form 
-        /// </summary>
-        internal static void FixShaddaCombinations(FastStringBuilder input)
-        {
-            /*
-             * Fix of https://github.com/mnarimani/RTLTMPro/issues/13
-             */
-            int j = 0; // write index
-            int i = 0; // read index
-            while (i < input.Length)
-            {
-                int curChar = input.Get(i);
-                int nextChar = i < input.Length - 1 ? input.Get(i + 1) : (char)0;
-                if ((TashkeelCharacters)curChar is TashkeelCharacters.Shadda
-                    && shaddaCombinationMap.ContainsKey((char)nextChar))
-                {
-                    input.Set(j, shaddaCombinationMap[(char)nextChar]);
-                    j++;
-                    i += 2;
-                }
-                else
-                {
-                    input.Set(j, curChar);
-                    j++;
-                    i++;
-                }
-            }
-            input.Length = j;
-        }
     }
 }

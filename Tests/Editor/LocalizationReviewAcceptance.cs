@@ -84,7 +84,7 @@ namespace RiseOn.Localization.Tests {
             }
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             var errors = LocalizationValidation.DataErrors(settings).ToArray();
-            if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
+            if (errors.Length > 0) throw new InvalidOperationException(string.Join("\r\n", errors));
             LocalizationAuthoring.Apply(settings); LocalizationNativeBuild.Configure(settings);
             File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "shipping-locales.json"), "{\"enabled\":[\"ar\",\"th\"],\"dataErrors\":[],\"apply\":true}");
         }
@@ -102,9 +102,13 @@ namespace RiseOn.Localization.Tests {
             var runner = new GameObject("Localization corpus").AddComponent<LocalizationReviewPlayer>(); runner.fonts = fonts;
             const string scenePath = "Assets/LocalizationReview/Corpus.unity"; EditorSceneManager.SaveScene(scene, scenePath);
             var output = Path.Combine(LocalizationAcceptance.Evidence, "Build", target.ToString()); Directory.CreateDirectory(output);
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { target = target, scenes = new[] { scenePath }, locationPathName = Path.Combine(output, target is BuildTarget.Android ? "LocalizationCorpus.apk" : "LocalizationCorpus.exe"), options = BuildOptions.IncludeTestAssemblies });
-            File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "build-" + target + ".json"), JsonUtility.ToJson(new BuildRow { target = target.ToString(), result = report.summary.result.ToString(), errors = report.summary.totalErrors, seconds = report.summary.totalTime.TotalSeconds }, true));
-            if (report.summary.result is not BuildResult.Succeeded) throw new InvalidOperationException("Corpus Player build failed.");
+            var previousScenes = EditorBuildSettings.scenes;
+            try {
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { target = target, scenes = new[] { scenePath }, locationPathName = Path.Combine(output, target is BuildTarget.Android ? "LocalizationCorpus.apk" : "LocalizationCorpus.exe"), options = BuildOptions.IncludeTestAssemblies });
+                File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "build-" + target + ".json"), JsonUtility.ToJson(new BuildRow { target = target.ToString(), result = report.summary.result.ToString(), errors = report.summary.totalErrors, seconds = report.summary.totalTime.TotalSeconds }, true));
+                if (report.summary.result is not BuildResult.Succeeded) throw new InvalidOperationException("Corpus Player build failed.");
+            } finally { EditorBuildSettings.scenes = previousScenes; }
         }
         [Serializable] private sealed class BuildRow { public string target, result; public int errors; public double seconds; }
         internal static async void GoogleLive() {
