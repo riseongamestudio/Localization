@@ -10,6 +10,7 @@ namespace RiseOn.Localization {
         private Material originalMaterial;
         private bool originalRightToLeft;
         private string logicalDisplay;
+        private bool rightToLeft;
         private AssetLease<TMP_FontAsset> lease;
         protected virtual void Reset() { SetupEditor(); }
         [ContextMenu("Setup Target")]
@@ -20,7 +21,7 @@ namespace RiseOn.Localization {
             base.OnEnable();
         }
         protected override void OnDisable() { if (target != null) target.OnPreRenderText -= Reorder; base.OnDisable(); }
-        private void Reorder(TMP_TextInfo info) { if (target.isRightToLeftText && logicalDisplay != null) TmpBidi.Apply(info, logicalDisplay); }
+        private void Reorder(TMP_TextInfo info) { if (rightToLeft && logicalDisplay != null) TmpBidi.Apply(info, logicalDisplay); }
         protected override void Present(string value) {
             if (target == null) throw new System.InvalidOperationException("Assign a TMP text target.");
             if (!string.IsNullOrEmpty(font.id)) {
@@ -31,13 +32,12 @@ namespace RiseOn.Localization {
                 lease = acquired;
                 previous?.Dispose();
             }
-            var display = TextProcessing.Present(value, LocalizationSdk.Snapshot.Locale, out var rightToLeft, out _);
-            // Keep logical order through wrapping; reorder each generated line before rendering.
-            target.isRightToLeftText = rightToLeft;
+            var display = TextProcessing.Present(value, LocalizationSdk.Snapshot.Locale, out rightToLeft, out _);
             logicalDisplay = display;
-            target.text = rightToLeft ? TmpBidi.Mirror(display) : display;
+            TmpBidi.SetText(target, display, rightToLeft);
         }
         protected override void Clear() {
+            rightToLeft = false; logicalDisplay = null;
             if (target != null) { target.text = ""; target.isRightToLeftText = originalRightToLeft; if (lease != null) { target.font = originalFont; target.fontSharedMaterial = originalMaterial; } }
             lease?.Dispose(); lease = null;
         }

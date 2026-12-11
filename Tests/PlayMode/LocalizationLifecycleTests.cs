@@ -110,6 +110,31 @@ namespace RiseOn.Localization.Tests {
                 }
             } finally { UnityEngine.Object.DestroyImmediate(owner); }
         }
+        [UnityTest] public IEnumerator TmpBindingOwnsDirectionAndRestoresItWhenDisabled() {
+            var canvas = new GameObject("TMP binding canvas", typeof(Canvas));
+            var owner = new GameObject("TMP binding", typeof(RectTransform)); owner.SetActive(false);
+            owner.transform.SetParent(canvas.transform, false);
+            var text = owner.AddComponent<TMPro.TextMeshProUGUI>();
+            using var original = LocalizationSdk.Acquire<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
+            text.font = original.Value; text.isRightToLeftText = true;
+            var binding = owner.AddComponent<LocalizedTmpText>(); binding.target = text;
+            binding.font = new AssetKey<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
+            binding.Bind(new TextKey(Hello));
+            try {
+                for (var index = 0; index < 2; index++) {
+                    owner.SetActive(true); text.ForceMeshUpdate(true, true);
+                    Assert.That(binding.LastError, Is.Null);
+                    Assert.That(text.text, Is.EqualTo("Hello"));
+                    Assert.That(text.isRightToLeftText, Is.False, "The binding must own logical TMP layout");
+                    Assert.That(text.textInfo.characterInfo[0].origin, Is.LessThan(text.textInfo.characterInfo[4].origin));
+                    owner.SetActive(false);
+                    Assert.That(text.text, Is.Empty);
+                    Assert.That(text.isRightToLeftText, Is.True, "Restore the developer's original TMP state");
+                    Assert.That(text.font, Is.SameAs(original.Value));
+                    yield return null;
+                }
+            } finally { UnityEngine.Object.DestroyImmediate(canvas); }
+        }
         [UnityTest] public IEnumerator CjkTextAndFontResolveFromExistingBundle() {
             var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("88888888888888888888888888888888")));yield return Complete(task);
             Assert.That(task.Result.Outcome,Is.EqualTo(LocaleSelectionOutcome.Changed));

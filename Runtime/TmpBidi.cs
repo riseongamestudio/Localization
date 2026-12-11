@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using TMPro;
 using Topten.RichTextKit;
 using Topten.RichTextKit.Utils;
@@ -7,6 +9,11 @@ using UnityEngine;
 
 namespace RiseOn.Localization {
     internal static class TmpBidi {
+        internal static void SetText(TMP_Text target, string logical, bool rightToLeft) {
+            // TMP performs one logical LTR layout. UBA supplies paragraph direction separately.
+            target.isRightToLeftText = false;
+            target.text = rightToLeft ? Mirror(logical) : logical;
+        }
         // Resolve each paragraph first. UAX #9 L1/L2 then apply to TMP's actual wrapped lines.
         internal static sbyte[] Levels(int[] scalars, sbyte paragraphLevel = 1) {
             var types = new Directionality[scalars.Length];
@@ -75,26 +82,53 @@ namespace RiseOn.Localization {
             for (var lineIndex = 0; lineIndex < info.lineCount; lineIndex++) {
                 var line = info.lineInfo[lineIndex];
                 var start = line.firstCharacterIndex;
-                var count = Math.Min(line.lastCharacterIndex + 1, info.characterCount) - start;
+                // TMP aligns against the visible end, excluding trailing wrap spaces and breaks.
+                var count = Math.Min(line.lastVisibleCharacterIndex + 1, info.characterCount) - start;
                 if (count <= 0) continue;
                 var order = Order(scalars, levels, start, count);
-                // TMP has already applied character spacing, kerning, justification and alignment.
-                // Reuse those laid-out origins as visual slots instead of rebuilding advances from glyph metrics.
-                var origins = new float[count];
-                for (var index = 0; index < count; index++) origins[index] = info.characterInfo[start + index].origin;
-                for (var position = 0; position < count; position++) {
-                    var index = start + order[position];
-                    var character = info.characterInfo[index];
-                    var offset = origins[position] - origins[order[position]];
-                    character.origin += offset; character.xAdvance += offset;
-                    character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
-                    if (character.isVisible) {
-                        var vertices = info.meshInfo[character.materialReferenceIndex].vertices;
-                        for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
-                    }
-                    info.characterInfo[index] = character;
+                // TMP lays out logical text in LTR mode, including GPOS, spacing and rich text.
+                // UAX #9 L3: reorder text elements, never the glyphs inside a base/mark cluster.
+                var text = new StringBuilder();
+                var offsets = new int[count];
+                for (var index = 0; index < count; index++) { offsets[index] = text.Length; text.Append(char.ConvertFromUtf32(scalars[start + index])); }
+                var elements = StringInfo.ParseCombiningCharacters(text.ToString());
+                var clusters = new int[count];
+                var first = new int[elements.Length];
+                for (int index = 0, cluster = 0; index < count; index++) {
+                    if (cluster + 1 < elements.Length && offsets[index] >= elements[cluster + 1]) { cluster++; first[cluster] = index; }
+                    clusters[index] = cluster;
+                }
+                var origins = new float[elements.Length];
+                var advances = new float[elements.Length];
+                for (var cluster = 0; cluster < elements.Length; cluster++) {
+                    var end = cluster + 1 < elements.Length ? first[cluster + 1] : count;
+                    // xAdvance is TMP's pen boundary; a mark's origin includes its GPOS offset.
+                    // Keep the measured pen interval and every glyph's offset within that interval.
+                    origins[cluster] = cluster is 0 ? info.characterInfo[start].origin : info.characterInfo[start + first[cluster] - 1].xAdvance;
+                    advances[cluster] = info.characterInfo[start + end - 1].xAdvance - origins[cluster];
+                }
+                var cursor = origins[0];
+                var placed = new bool[elements.Length];
+                foreach (var position in order) {
+                    var cluster = clusters[position];
+                    if (placed[cluster]) continue;
+                    placed[cluster] = true;
+                    var offset = cursor - origins[cluster];
+                    var end = cluster + 1 < elements.Length ? first[cluster + 1] : count;
+                    for (var index = first[cluster]; index < end; index++) Move(info, start + index, offset);
+                    cursor += advances[cluster];
                 }
             }
+        }
+        private static void Move(TMP_TextInfo info, int index, float offset) {
+            var character = info.characterInfo[index];
+            character.origin += offset; character.xAdvance += offset;
+            character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
+            if (character.isVisible) {
+                var vertices = info.meshInfo[character.materialReferenceIndex].vertices;
+                for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
+            }
+            info.characterInfo[index] = character;
         }
     }
 }

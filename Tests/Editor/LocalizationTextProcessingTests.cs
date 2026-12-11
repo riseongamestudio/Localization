@@ -1,7 +1,13 @@
 ﻿using System.Diagnostics;
 using System.Linq;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
+using UnityEngine;
 
 namespace RiseOn.Localization.Tests {
     internal sealed class LocalizationTextProcessingTests {
@@ -33,27 +39,112 @@ namespace RiseOn.Localization.Tests {
                 else Assert.That(char.IsLowSurrogate(value[index]), Is.False);
             }
         }
-        [Test] public void TmpBidiReusesActualLayoutSlotsWhenReordering() {
-            const string source = "\u05D0\u05D1\u05D2";
-            var info = new TMP_TextInfo {
-                characterCount = source.Length,
-                characterInfo = new TMP_CharacterInfo[source.Length],
-                lineCount = 1,
-                lineInfo = new TMP_LineInfo[1]
-            };
-            info.lineInfo[0].firstCharacterIndex = 0;
-            info.lineInfo[0].lastCharacterIndex = source.Length - 1;
-            for (var index = 0; index < source.Length; index++) {
-                info.characterInfo[index].index = index;
-                info.characterInfo[index].character = source[index];
-                info.characterInfo[index].origin = index is 0 ? 10 : index is 1 ? 31 : 67;
-                info.characterInfo[index].xAdvance = info.characterInfo[index].origin + 12;
+        [TestCase(TextAlignmentOptions.TopLeft, 0)]
+        [TestCase(TextAlignmentOptions.TopLeft, 12)]
+        [TestCase(TextAlignmentOptions.Top, 0)]
+        [TestCase(TextAlignmentOptions.Top, 12)]
+        [TestCase(TextAlignmentOptions.TopRight, 0)]
+        [TestCase(TextAlignmentOptions.TopRight, 12)]
+        [TestCase(TextAlignmentOptions.TopJustified, 0)]
+        [TestCase(TextAlignmentOptions.TopJustified, 12)]
+        public void BidiReordersRealTmpTextElementsWithoutReimplementingLayout(TextAlignmentOptions alignment, int spacing) {
+            const string fontPath = "Assets/LocalizationBidiTest.ttf";
+            File.Copy(Path.Combine(LocalizationAcceptance.Fonts, "notosansarabic.ttf"), fontPath, true);
+            AssetDatabase.ImportAsset(fontPath, ImportAssetOptions.ForceSynchronousImport);
+            var font = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(fontPath), 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
+            var canvasObject = new GameObject("Bidi canvas", typeof(Canvas));
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var go = new GameObject("Bidi regression", typeof(RectTransform));
+            go.transform.SetParent(canvasObject.transform, false);
+            var rows = new List<string>();
+            var receipt = new BidiReceipt();
+            try {
+                var target = go.AddComponent<TextMeshProUGUI>(); target.font = font; target.fontSize = 32; target.color = Color.black;
+                        target.alignment = alignment; target.characterSpacing = spacing;
+                        var sources = new[] { "Shop 123", "بِسْمِ Shop 123 (Level 22)", "Shop 123 Level 22 Buy 45 Coins", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "<color=red>بِسْمِ</color> <b>Shop 123</b>\nLevel 22", "بِسْمِ e\u0301 Shop 123", "بِسْمِ <size=140%>Shop</size> 123" };
+                        foreach (var source in sources) {
+                            var logical = TextProcessing.Present(source, "ar", out _, out _);
+                            target.rectTransform.sizeDelta = new Vector2(280, 450);
+                            TMP_CharacterInfo[] before = null;
+                            void Reorder(TMP_TextInfo textInfo) {
+                                before = textInfo.characterInfo.Take(textInfo.characterCount).ToArray();
+                                TmpBidi.Apply(textInfo, logical);
+                            }
+                            target.OnPreRenderText += Reorder;
+                            try {
+                            // Use the same configuration and callback as LocalizedTmpText.
+                            target.isRightToLeftText = true;
+                            TmpBidi.SetText(target, logical, true); target.ForceMeshUpdate(true, true);
+                            Assert.That(target.isRightToLeftText, Is.False, "TMP must not reverse a second time");
+                            var info = target.textInfo;
+                            Assert.That(before, Is.Not.Null);
+                            receipt.rows.Add(new BidiLayout {
+                                source = source, alignment = alignment.ToString(), spacing = spacing,
+                                characters = Enumerable.Range(0, info.characterCount).Select(index => new BidiCharacter {
+                                    code = ((int)info.characterInfo[index].character).ToString("X4"), line = info.characterInfo[index].lineNumber,
+                                    beforeOrigin = before[index].origin, beforeAdvance = before[index].xAdvance,
+                                    afterOrigin = info.characterInfo[index].origin, afterAdvance = info.characterInfo[index].xAdvance
+                                }).ToArray()
+                            });
+                            for (var index = 0; index < info.characterCount; index++) {
+                                var current = info.characterInfo[index]; var previous = before[index];
+                                Assert.That(current.textElement, Is.SameAs(previous.textElement), "Reordering must not replace a glyph");
+                                Assert.That(current.lineNumber, Is.EqualTo(previous.lineNumber), "Wrapping changed");
+                                Assert.That(current.xAdvance - current.origin, Is.EqualTo(previous.xAdvance - previous.origin).Within(.001f), "TMP advance changed");
+                                Assert.That(current.bottomLeft.x - current.origin, Is.EqualTo(previous.bottomLeft.x - previous.origin).Within(.001f), "Glyph placement changed");
+                                Assert.That(current.baseLine, Is.EqualTo(previous.baseLine), "Mark baseline changed");
+                                if (index > 0 && CharUnicodeInfo.GetUnicodeCategory(logical, current.index) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark) {
+                                    Assert.That(current.origin - previous.origin, Is.EqualTo(info.characterInfo[index - 1].origin - before[index - 1].origin).Within(.001f), "A mark moved independently of its base");
+                                }
+                            }
+                            for (var lineIndex = 0; lineIndex < info.lineCount; lineIndex++) {
+                                var line = info.lineInfo[lineIndex];
+                                var count = line.lastVisibleCharacterIndex - line.firstCharacterIndex + 1;
+                                if (count <= 0) continue;
+                                var chars = info.characterInfo.Skip(line.firstCharacterIndex).Take(count).ToArray();
+                                // A mark's placed origin/advance is not a pen boundary (GPOS/justification).
+                                var ends = Enumerable.Range(line.firstCharacterIndex, count).Where(index => index == line.lastVisibleCharacterIndex || !IsMark(logical, info.characterInfo[index + 1].index)).ToArray();
+                                Assert.That(ends.Max(index => info.characterInfo[index].xAdvance), Is.EqualTo(ends.Max(index => before[index].xAdvance)).Within(.001f), "Aligned cluster edge changed: " + alignment + " / " + source);
+                                var visual = new string(chars.OrderBy(character => character.origin).Select(character => character.character).ToArray());
+                                var latin = new string(chars.Where(character => character.character <= 127 && !char.IsControl(character.character)).Select(character => character.character).ToArray()).Trim();
+                                var actualLatin = new string(visual.Where(character => character <= 127 && !char.IsControl(character)).ToArray()).Trim();
+                                Assert.That(actualLatin, Is.EqualTo(latin), "Latin/digit reading order changed: " + visual);
+                                var arabic = chars.Where(character => char.IsLetter(character.character) && character.character > 127).Select(character => character.character).Reverse().ToArray();
+                                Assert.That(visual.Where(character => char.IsLetter(character) && character > 127).ToArray(), Is.EqualTo(arabic), "Arabic reading order changed");
+                                if (source is "Shop 123") Assert.That(chars.Select(character => character.origin), Is.EqualTo(before.Take(count).Select(character => character.origin)).Within(.001f), "Pure LTR layout must be identical to native TMP");
+                                rows.Add(alignment + " spacing=" + spacing + " " + visual);
+                            }
+                            if (alignment is TextAlignmentOptions.TopRight) {
+                                target.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+                                CaptureBidi(target, "bidi-" + Array.IndexOf(sources, source) + "-" + spacing);
+                            }
+                            } finally { target.OnPreRenderText -= Reorder; }
+                        }
+                File.WriteAllLines(Path.Combine(LocalizationAcceptance.Evidence, "bidi-corpus-" + alignment + "-" + spacing + ".txt"), rows, new System.Text.UTF8Encoding(false));
+            } finally {
+                File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "bidi-corpus-" + alignment + "-" + spacing + ".json"), JsonUtility.ToJson(receipt, true), new System.Text.UTF8Encoding(false));
+                UnityEngine.Object.DestroyImmediate(canvasObject); UnityEngine.Object.DestroyImmediate(font); AssetDatabase.DeleteAsset(fontPath);
             }
-            TmpBidi.Apply(info, source);
-            Assert.That(info.characterInfo[0].origin, Is.EqualTo(67).Within(0.001f));
-            Assert.That(info.characterInfo[1].origin, Is.EqualTo(31).Within(0.001f));
-            Assert.That(info.characterInfo[2].origin, Is.EqualTo(10).Within(0.001f));
-            Assert.That(info.characterInfo[0].xAdvance - info.characterInfo[0].origin, Is.EqualTo(12).Within(0.001f));
+        }
+        private static bool IsMark(string text, int index) { return CharUnicodeInfo.GetUnicodeCategory(text, index) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark; }
+        [Serializable] private sealed class BidiReceipt { public List<BidiLayout> rows = new(); }
+        [Serializable] private sealed class BidiLayout { public string source, alignment; public int spacing; public BidiCharacter[] characters; }
+        [Serializable] private sealed class BidiCharacter { public string code; public int line; public float beforeOrigin, beforeAdvance, afterOrigin, afterAdvance; }
+        private static void CaptureBidi(TMP_Text target, string name) {
+            var cameraObject = new GameObject("Bidi camera", typeof(Camera));
+            var render = new RenderTexture(600, 500, 24);
+            var pixels = new Texture2D(600, 500, TextureFormat.RGB24, false);
+            var previous = RenderTexture.active;
+            try {
+                var camera = cameraObject.GetComponent<Camera>();
+                camera.transform.position = new Vector3(0, 0, -10); camera.orthographic = true; camera.orthographicSize = 250;
+                camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.white; camera.targetTexture = render;
+                Canvas.ForceUpdateCanvases();
+                camera.Render(); RenderTexture.active = render;
+                pixels.ReadPixels(new Rect(0, 0, 600, 500), 0, 0); pixels.Apply();
+                File.WriteAllBytes(Path.Combine(LocalizationAcceptance.Evidence, name + ".png"), pixels.EncodeToPNG());
+                Assert.That(pixels.GetPixels32().Count(pixel => pixel.r < 200 && pixel.g < 200 && pixel.b < 200), Is.GreaterThan(100), "The corpus capture contains no readable text");
+            } finally { RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(cameraObject); UnityEngine.Object.DestroyImmediate(render); UnityEngine.Object.DestroyImmediate(pixels); }
         }
         [Test] public void TurkishUsesDeclaredCultureRule() {
             Assert.That(CldrProvider.Category("tr", 1), Is.EqualTo("one"));

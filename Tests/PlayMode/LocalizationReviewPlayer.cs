@@ -61,9 +61,8 @@ namespace RiseOn.Localization.Tests {
                     var tag = Tags[sample].StartsWith("ar", StringComparison.Ordinal) ? "ar" : Tags[sample];
                     var logical = TextProcessing.Present(Texts[sample], tag, out var rtl, out _);
                     target.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-                    target.isRightToLeftText = rtl;
                     if (rtl) target.OnPreRenderText += info => TmpBidi.Apply(info, logical);
-                    target.text = rtl ? TmpBidi.Mirror(logical) : logical;
+                    TmpBidi.SetText(target, logical, rtl);
                     Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, true); camera.Render();
                     var info = target.textInfo;
                     var row = new Row { tag = Tags[sample], logical = Texts[sample], presented = logical, characters = info.characterCount, lines = info.lineCount };
