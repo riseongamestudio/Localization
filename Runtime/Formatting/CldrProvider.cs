@@ -33,7 +33,7 @@ namespace RiseOn.Localization {
             var language = full.Split('-')[0];
             return language switch {
                 "ja" or "ko" or "zh" or "th" or "id" or "ms" => "other",
-                "en" or "de" or "nl" or "sv" or "da" or "no" or "fi" or "vi" or "hi" or "fr" or "pt" or "es" or "it" or "ru" or "pl" or "ar" or "he" => language,
+                "en" or "de" or "nl" or "sv" or "da" or "no" or "fi" or "vi" or "hi" or "fr" or "pt" or "es" or "it" or "ru" or "pl" or "ar" or "he" or "tr" => language,
                 _ => throw new NotSupportedException("Unsupported CLDR 49 cardinal rule: " + tag)
             };
         }

@@ -31,7 +31,7 @@ Dev dùng key có kiểu để lấy text, chọn ngôn ngữ và gắn font/spr
 
 ## Cài đặt
 
-Dev cấu hình registry RiseOn và thêm Localization 2.0.0 vào manifest:
+Dev cấu hình registry RiseOn và thêm Localization 3.1.0 vào manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -40,14 +40,14 @@ Dev cấu hình registry RiseOn và thêm Localization 2.0.0 vào manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.0.0" }
+  "dependencies": { "com.riseon.localization": "3.1.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
 Dev phát triển local dùng `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` để trỏ đến thư mục gốc package.
 
-Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v2.0.0/CONTRIBUTING.md).
+Git URL là `https://github.com/riseongamestudio/Localization.git`. Cài Git/local vẫn cần registry cho dependency. Người bảo trì đọc [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.1.0/CONTRIBUTING.md).
 
 ## Tổng quan
 
@@ -76,9 +76,9 @@ var change = await LocalizationSdk.SelectLocaleAsync(
     LocaleSelection.Explicit(Languages.Vietnamese));
 ```
 
-Dev dựng language picker bằng SupportedLocales và Snapshot. Observe giao current state ngay trên main thread và mỗi Version một lần; dispose khi consumer dừng. Pack không tạo canvas hoặc sorting order riêng.
+Dev dựng language picker bằng SupportedLocales và Snapshot. `SupportedLocale.IsRightToLeft` là cờ hướng chữ để game căn lề và mirror layout; pack chỉ xử lý chuỗi trên TMP. Observe giao current state ngay trên main thread và mỗi Version một lần; dispose khi consumer dừng. Pack không tạo canvas hoặc sorting order riêng.
 
-Người viết câu dùng Unity Smart, chẳng hạn `{count:plural:{} item|{} items}`. Count là integer không âm; decimal chỉ định dạng số. Provider pin CLDR 49: vi cũng có category one/other. Giá IAP truyền nguyên string. Xem [formatting](Runtime/Formatting/README.md).
+Người viết câu dùng Unity Smart, chẳng hạn `{count:plural:{} item|{} items}`. Count là integer không âm; decimal chỉ định dạng số. Provider pin CLDR 49 và có đủ rule cho 15 locale FishSort, gồm `tr`. Game dùng `LocalizationSdk.FormatNumber` và `LocalizationSdk.FormatDate` cho giá trị hiển thị theo locale, ví dụ `FormatDate(day, "dd/MM/yyyy")`. Xem [formatting](Runtime/Formatting/README.md).
 
 ## Thành phần
 
@@ -91,7 +91,7 @@ Người viết câu dùng Unity Smart, chẳng hạn `{count:plural:{} item|{} 
 | [Selection](Runtime/Selection/README.md) | Auto/explicit và native read-only |
 | [Notifications](Runtime/Notifications/README.md) | Content source tùy chọn resolve title/body/locale cùng Version |
 
-Binding lỗi clear text, giữ cause. Nó acquire lượt asset riêng và trả font/material/sprite gốc trước khi release lúc disable/destroy. String args trên component escape dấu góc để dữ liệu người chơi không thành rich tags. Pack không đổi layout/alignment hay Unicode logical.
+Binding lỗi clear text, giữ cause. Nó acquire lượt asset riêng và trả font/material/sprite gốc trước khi release lúc disable/destroy. String args trên component escape dấu góc để dữ liệu người chơi không thành rich tags. `LocalizedTmpText` tự áp dụng Arabic shaping/RTLTMPro cho `ar` và chèn zero-width space theo từ cho `th`; chuỗi trong bảng vẫn là Unicode logical. TMP cần font có Arabic/Thai OpenType glyph và GPOS mark positioning. Game vẫn phải mirror bố cục, căn lề, thứ tự nút và vùng chạm khi `IsRightToLeft` là `true`.
 
 Author dùng mục Validation / Preview trên Project Settings để chọn key, locale, sample args tạm và pseudo preset Unity rồi bấm Preview. Reset preview xóa output/sample tạm; thao tác này không đổi SelectedLocale, preference hoặc bảng.
 
@@ -109,15 +109,15 @@ ROLLOC001 cảnh báo semantic API Unity Localization và Addressables reference
 
 ## Dịch và nhập xuất
 
-Người author bấm Open Localization Tables để dùng nguyên CSV/XLIFF Unity. Sau import kiểm issue rồi Apply catalog declarations. Google Sheets ngoài phạm vi.
+Người author bấm Open Localization Tables để dùng nguyên CSV/XLIFF Unity. Sau import kiểm issue rồi Apply catalog declarations.
 
-Auto Translation có Microsoft mặc định, DeepL Free, Google Basic v2 và Gemini. Người gửi kiểm plan/quota thật và đọc text/key/context được gửi trước xác nhận Send. Key được che, lưu EditorPrefs trên máy, có Clear Key; đây không phải kho mã hóa. Apply catalog declarations/CI/Player không dịch.
+Auto Translation có Microsoft mặc định, DeepL Free, Google Basic v2, Google (free, sign in) và Gemini. Với Google (free, sign in), lần đầu bấm Sign in to Google để mở OAuth desktop loopback. Pack chỉ xin scope `drive.file`, tạo một spreadsheet tạm để chạy `GOOGLETRANSLATE` theo batch, đọc kết quả rồi xoá file qua Drive API. Refresh token chỉ lưu trong EditorPrefs của máy; Sign out xoá token. Nếu Sheets/Drive trả lỗi quota hoặc HTTP, báo cáo dừng rõ ràng và không retry vô hạn. Người gửi kiểm plan/quota thật và đọc text/key/context được gửi trước xác nhận Send. Key được che, lưu EditorPrefs trên máy, có Clear Key; đây không phải kho mã hóa. Apply catalog declarations/CI/Player không dịch.
 
 Chỉ ô trống qua kiểm token/tag/Smart được điền với Undo. Source/schema/đích đổi hoặc cancel không ghi kết quả cũ. Báo lỗi từng ô, không retry qua dịch vụ trả phí. Live provider test cần credential riêng.
 
 ## Giới hạn nghiệm thu
 
-Người phát hành đọc [acceptance](Documentation~/Acceptance.md), kiểm native preference/resume, bundle lifecycle, native-language QA và baseline/incremental trên thiết bị Android/iOS thật trước release. ar/he/th/hi bị chặn shipping tới khi đạt renderer/device corpus; xem [shaping](Documentation~/Shaping.md). Glyph coverage không chứng minh shaping hoặc mọi username.
+Người phát hành đọc [acceptance](Documentation~/Acceptance.md), kiểm native preference/resume, bundle lifecycle, native-language QA và baseline/incremental trên thiết bị Android/iOS thật trước release. 15 locale FishSort, gồm `ar` và `th`, được pack hỗ trợ trên TMP uGUI; xem [shaping](Documentation~/Shaping.md). Glyph coverage không chứng minh mọi font hoặc username.
 
 ## Lịch sử thay đổi
 

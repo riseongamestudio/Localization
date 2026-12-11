@@ -1,23 +1,16 @@
-# Renderer spike
+# Text shaping và xuống dòng
 
-Maintainers compare logical Unicode against the exact Player renderer before enabling a shaping locale. Baseline: Unity 6000.3.19f1, uGUI/TMP 2.0.0, Localization 1.5.14, Addressables 2.9.1. TMP reversal is not a Unicode bidi/shaping implementation; UI Toolkit ATG does not add shaping to uGUI.
+Tài liệu này dành cho người tích hợp pack vào game dùng TMP uGUI. Unity 6000.3 Advanced Text Generator dùng HarfBuzz, ICU và FreeType nhưng chỉ áp dụng cho UI Toolkit; TMP uGUI không tự chạy bộ máy đó. `TMP_Text.isRightToLeftText` cũng không tự tạo dạng chữ Arabic theo vị trí.
 
-The local spike downloads Noto Sans Arabic/Hebrew/Thai/Devanagari/SC, preserves OFL notices and records source blob IDs/SHA-256 in D:/Temp/locimpl/logs/font-sources.json. HarfBuzz reference glyphs/clusters/positions cover marks, joining/conjunct samples, numbers and punctuation; D:/Temp/locimpl/logs/shaping-reference.json records exact results. Fonts remain temporary test data.
+Pack 3.1.0 giữ API binding hiện tại. `LocalizedTmpText` dùng mã MIT của RTLTMPro để tạo contextual forms, nối chữ, xử lý tashkeel, rich-text marker, số và các run Latin trong câu Arabic, sau đó đặt hướng RTL cho TMP. Với Thai, pack dùng tokenizer trie và dictionary MIT của ThaiTextCare, chèn U+200B ở ranh giới từ; dấu thanh/nguyên âm vẫn do font OpenType `mark`/`mkmk` và TMP xử lý. Dictionary được tải lazy lần đầu có text Thai, nên không làm chậm locale khác.
 
-Offline reference generation does not certify Android/iOS TMP output. No ar/he/th/hi locale is shipping-enabled in this revision. Maintainers must record device/OS, IL2CPP/stripping, exact font/plugin revisions, narrow layouts, multiline/rich tags/placeholders/plural, wrap/ellipsis/autosize, bundle lifetimes and native reader QA. Notification content remains logical Unicode. No plugin is selected merely from an RTL claim.
+CJK dùng font asset theo locale và fallback chain của TMP. TMP đã có `leadingCharacters`/`followingCharacters` cho line breaking CJK; người tích hợp phải cung cấp font cho đúng script (zh-Hans, zh-Hant, ja, ko), bật multi-atlas khi cần và kiểm kinsoku trên Player. Font fallback tìm nhiều asset sẽ tăng CPU lookup và draw calls, vì vậy nên đổi font asset theo locale cho CJK lớn.
 
-Maintainers reproduce test fonts with tools/fetch-acceptance-fonts.py and Documentation~/AcceptanceFonts.json. The manifest pins Git blob IDs, SHA-256 and OFL files; font binaries are excluded from the package. LocalizationRenderingSpike.Run records baseline TMP glyph indices against logical text and preserves errors per locale; it does not turn a glyph-only result into native-reader approval.
+Phần game phải làm:
 
-The batch graphics corpus produced the following baseline observations against HarfBuzz 15.0.0 using the pinned fonts:
+- Mirror container, thứ tự nút, icon, swipe direction và vùng chạm khi `SupportedLocale.IsRightToLeft` là `true`; pack không thể đoán semantic layout của game.
+- Chọn TMP font có glyph Arabic/Thai và GPOS mark positioning; không dùng font chỉ có codepoint nhưng thiếu OpenType tables.
+- Dùng `LocalizationSdk.FormatNumber`/`FormatDate` cho số và ngày thay vì nối chuỗi invariant.
+- Kiểm câu dài, rich tags, placeholder, số/Latin lẫn trong Arabic, khung hẹp Thai, và kinsoku CJK trên IL2CPP Android/iOS.
 
-| Locale | TMP character records | Reference glyph records | Same glyph order |
-|---|---:|---:|---|
-| ar | 59 | 62 | No |
-| he | 35 | 35 | No |
-| th | 46 | 47 | No |
-| hi | 57 | 44 | No |
-| zh-Hans | 18 | 18 | Yes |
-
-These are separate rendering models; record counts/order are diagnostic evidence, not a full bidi/layout oracle. The four multiline shaping samples include a zero glyph for a control in both the reference and baseline; it is not reported as a missing visible glyph. No per-row exception occurred after the spike supplied a Canvas and persisted font material/atlas subassets. Arabic/Hebrew/Thai/Hindi remain disabled because Player layout/native-reader acceptance and candidate plugin integration are unverified. RTLTMPro is a candidate for Arabic/Hebrew, not an asserted solution for Thai/Hindi. CJK matching glyph order still requires line-break/layout QA on device.
-
-Latin/CJK use typed keys and locale font mappings. Content owners supply region-appropriate CJK fonts and inspect punctuation, line breaks and layout on Player. Glyph validation is limited to literals/sample args; no invented atlas size or performance budget is used.
+Nguồn kỹ thuật: [Unity Advanced Text Generator 6000.3](https://docs.unity3d.com/6000.3/Documentation/Manual/UIE-advanced-text-generator.html), [Unity TMP fallback fonts](https://docs.unity.cn/Packages/com.unity.ugui@2.0/manual/TextMeshPro/Settings.html), [RTLTMPro MIT](https://github.com/pnarimani/RTLTMPro), [ThaiTextCare MIT](https://github.com/phanphantz/ThaiTextCare-for-Unity), [Unicode UAX #9](https://www.unicode.org/reports/tr9/), [Unicode UAX #14](https://www.unicode.org/reports/tr14/), [Microsoft complex script shaping](https://learn.microsoft.com/en-us/globalization/reference/universal-shaping-engine).

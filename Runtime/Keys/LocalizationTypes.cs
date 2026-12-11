@@ -68,10 +68,11 @@ namespace RiseOn.Localization {
         public LocalizationError Error { get; }
     }
     public sealed class SupportedLocale {
-        internal SupportedLocale(LanguageDefinition language) { Key = new(language.id); Tag = language.tag; NativeName = language.nativeName; }
+        internal SupportedLocale(LanguageDefinition language) { Key = new(language.id); Tag = language.tag; NativeName = language.nativeName; IsRightToLeft = LocaleDirection.IsRightToLeft(language.tag); }
         public LocaleKey Key { get; }
         public string Tag { get; }
         public string NativeName { get; }
+        public bool IsRightToLeft { get; }
     }
     public sealed class LocalizationSnapshot {
         internal LocalizationSnapshot(LocalizationStatus status, long version, LocaleSelection selection, string locale, LocaleSelectionReason reason, bool switching, LocalizationError error) {

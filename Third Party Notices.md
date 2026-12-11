@@ -5,3 +5,11 @@ Maintainers derive the integer cardinal provider from Unicode CLDR 49 supplement
 Unicode data/software use Unicode License v3; the complete license is in Documentation~/UNICODE-LICENSE.txt.
 
 Unity dependencies retain their package licenses. Noto fonts used for local acceptance retain OFL notices and are not distributed in this package.
+
+## RTLTMPro
+
+`Runtime/ThirdParty/RTLTMPro` includes the MIT-licensed runtime from [pnarimani/RTLTMPro](https://github.com/pnarimani/RTLTMPro), commit `f480419bbbffed1be3c129d68cc0182afcfbcac1`. The original notice is in `Runtime/ThirdParty/RTLTMPro-LICENSE.txt`.
+
+## ThaiTextCare
+
+`Runtime/ThirdParty/ThaiText` and `Runtime/Resources/thai-dictionary.txt` include the MIT-licensed tokenizer data/runtime from [phanphantz/ThaiTextCare-for-Unity](https://github.com/phanphantz/ThaiTextCare-for-Unity), commit `665cd820a39976b964af238cc1e6a780fc10c88a`. The original notice is in `Runtime/ThirdParty/ThaiText-LICENSE.txt`.

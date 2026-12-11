@@ -4,6 +4,22 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-11
+
+### Thêm
+
+- `LocalizedTmpText` xử lý Arabic RTL/contextual shaping qua RTLTMPro MIT và Thai word-boundary qua zero-width space với dictionary ThaiTextCare MIT; hỗ trợ `ar` và `th` cùng 15 locale FishSort trên TMP uGUI.
+- `SupportedLocale.IsRightToLeft`, `LocalizationSdk.FormatNumber` và `LocalizationSdk.FormatDate`.
+- Font/fallback, CJK kinsoku và giới hạn mirror layout được ghi trong `Documentation~/Shaping.md`.
+
+### Sửa
+
+- CLDR provider nhận `tr`; README không còn chặn `ar`/`th`.
+
+### Không thêm
+
+- Thêm service `Google (free, sign in)` vào luồng Translate Empty Cells hiện có. OAuth desktop dùng PKCE + loopback, scope tối thiểu `drive.file`; tạo spreadsheet tạm, chạy GOOGLETRANSLATE, đọc kết quả và xoá file. Refresh token chỉ ở EditorPrefs máy người dùng.
+
 ## [3.0.0] - 2026-12-08
 
 - Dev kiểm usages với native plugin dạng thư mục (Android library/framework/bundle) không còn bị báo file bị mất. Scanner chỉ bỏ qua thư mục có PluginImporter; asset Unity thiếu/hỏng vẫn chặn chứng nhận xóa.

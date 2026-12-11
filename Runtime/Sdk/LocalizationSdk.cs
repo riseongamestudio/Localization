@@ -33,6 +33,16 @@ namespace RiseOn.Localization {
         internal static Action<string> savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); };
         public static LocalizationSnapshot Snapshot { get { CheckThread(); return snapshot; } }
         public static IReadOnlyList<SupportedLocale> SupportedLocales { get { CheckThread(); return supported; } }
+        public static string FormatNumber(decimal value, string format = "N0") {
+            CheckThread();
+            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Cause);
+            return value.ToString(format, current.provider);
+        }
+        public static string FormatDate(DateTime value, string format = "d") {
+            CheckThread();
+            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Cause);
+            return value.ToString(format, current.provider);
+        }
         public static IDisposable Observe(Action<LocalizationSnapshot> observer) {
             CheckThread();
             if (observer == null) throw new ArgumentNullException(nameof(observer));

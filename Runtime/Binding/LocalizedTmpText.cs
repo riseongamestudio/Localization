@@ -8,12 +8,13 @@ namespace RiseOn.Localization {
         [SerializeField] protected internal AssetKey<TMP_FontAsset> font;
         private TMP_FontAsset originalFont;
         private Material originalMaterial;
+        private bool originalRightToLeft;
         private AssetLease<TMP_FontAsset> lease;
         protected virtual void Reset() { SetupEditor(); }
         [ContextMenu("Setup Target")]
         protected override void SetupEditor() { target = GetComponent<TMP_Text>(); }
         protected override void OnEnable() {
-            if (target != null) { originalFont = target.font; originalMaterial = target.fontSharedMaterial; }
+            if (target != null) { originalFont = target.font; originalMaterial = target.fontSharedMaterial; originalRightToLeft = target.isRightToLeftText; }
             base.OnEnable();
         }
         protected override void Present(string value) {
@@ -26,10 +27,13 @@ namespace RiseOn.Localization {
                 lease = acquired;
                 previous?.Dispose();
             }
-            target.text = value;
+            var display = TextProcessing.Present(value, LocalizationSdk.Snapshot.Locale, out var rightToLeft, out _);
+            // RTLTMPro produces the visual order and contextual forms for TMP's LTR mesh generator.
+            target.isRightToLeftText = rightToLeft;
+            target.text = display;
         }
         protected override void Clear() {
-            if (target != null) { target.text = ""; if (lease != null) { target.font = originalFont; target.fontSharedMaterial = originalMaterial; } }
+            if (target != null) { target.text = ""; target.isRightToLeftText = originalRightToLeft; if (lease != null) { target.font = originalFont; target.fontSharedMaterial = originalMaterial; } }
             lease?.Dispose(); lease = null;
         }
     }

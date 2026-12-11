@@ -14,7 +14,7 @@ using UnityEngine.Localization.Tables;
 using UnityEngine.Networking;
 
 namespace RiseOn.Localization.Editor {
-    internal enum TranslationService { Microsoft, DeepL, Google, Gemini }
+    internal enum TranslationService { Microsoft, DeepL, Google, Gemini, [InspectorName("Google (free, sign in)")] GoogleFree }
     internal static class LocalizationTranslation {
         internal static string Prefix => "riseon.localization.translation." + LocalizationAuthoring.Hash(Application.dataPath) + "." + Service + ".";
         internal static TranslationService Service {
@@ -30,13 +30,16 @@ namespace RiseOn.Localization.Editor {
         internal static CancellationTokenSource cancellation;
         internal static async Task Translate(LocalizationSettings settings, string selectedKey, string selectedLocale) {
             if (Busy) throw new InvalidOperationException("A translation request is already running.");
-            if (string.IsNullOrEmpty(Key)) throw new InvalidOperationException("Add a machine API key first.");
             var service = Service; var apiKey = Key; var region = Region; var model = Model;
+            if (service is not TranslationService.GoogleFree && string.IsNullOrEmpty(Key)) throw new InvalidOperationException("Add a machine API key first.");
+            if (service is TranslationService.GoogleFree && !GoogleSheetsTranslation.HasSession) throw new InvalidOperationException("Sign in to Google before translating.");
             if (service is TranslationService.Gemini && string.IsNullOrWhiteSpace(model)) throw new InvalidOperationException("Choose a text model with a verified free tier in your Gemini account.");
             var sourceTable = (StringTable)LocalizationAuthoring.Texts(settings).GetTable(settings.source);
             var report = new List<string>(); var filled = 0; var failed = 0; var skipped = 0;
             Busy = true; cancellation = new CancellationTokenSource();
+            GoogleSheetsTranslation.Session sheet = null;
             try {
+                if (service is TranslationService.GoogleFree) sheet = await GoogleSheetsTranslation.Session.Create(cancellation.Token);
                 foreach (var key in settings.keys.Where(k => selectedKey == null || k.id == selectedKey).ToArray()) {
                     foreach (var language in settings.languages.Where(l => l.enabled && l.tag != settings.source && (selectedLocale == null || l.tag == selectedLocale)).ToArray()) {
                         var table = (StringTable)LocalizationAuthoring.Texts(settings).GetTable(language.tag);
@@ -48,7 +51,7 @@ namespace RiseOn.Localization.Editor {
                             if (string.IsNullOrEmpty(source)) throw new InvalidOperationException("The source cell is empty.");
                             var context = key.path + "\n" + key.context + "\nArguments: " + string.Join(", ", key.args.Select(a => a.name + "=" + a.sample));
                             MessageValidation.Validate(key, source, settings.source, key.smart);
-                            Func<string, string, Task<string>> send = (text, note) => Request(service, apiKey, region, model, settings.source, language.tag, text, context + "\n" + note, cancellation.Token);
+                            Func<string, string, Task<string>> send = (text, note) => Request(service, apiKey, region, model, settings.source, language.tag, text, context + "\n" + note, cancellation.Token, sheet);
                             string result;
                             if (key.smart) {
                                 var parsed = MessageValidation.Parse(source);
@@ -67,6 +70,10 @@ namespace RiseOn.Localization.Editor {
                 }
             } catch (OperationCanceledException) { report.Add("Canceled. Unprocessed cells remain unchanged."); }
             finally {
+                if (sheet != null) {
+                    try { await sheet.Dispose(); }
+                    catch (Exception error) { failed++; report.Add("Google temporary spreadsheet cleanup failed: " + error.Message); }
+                }
                 Busy = false; cancellation.Dispose(); cancellation = null;
                 HasFailures = failed > 0;
                 Report = $"Filled {filled}; skipped {skipped}; failed {failed}. {LocalizationApply.Label} after checking content.\n" + string.Join("\n", report);
@@ -114,7 +121,8 @@ namespace RiseOn.Localization.Editor {
             if (tokens.Count is 0 && (result.Contains('{') || result.Contains('}'))) throw new FormatException("The service added Smart syntax.");
             return result;
         }
-        private static async Task<string> Request(TranslationService service, string key, string region, string model, string source, string target, string text, string context, CancellationToken token) {
+        private static async Task<string> Request(TranslationService service, string key, string region, string model, string source, string target, string text, string context, CancellationToken token, GoogleSheetsTranslation.Session sheet) {
+            if (service is TranslationService.GoogleFree) return await sheet.Translate(text, source, target, token);
             string url; JToken body; var envelope = "<div><p translate=\"no\">" + WebUtility.HtmlEncode(context) + "</p><span id=\"riseon-message\">" + WebUtility.HtmlEncode(text) + "</span></div>";
             switch (service) {
                 case TranslationService.Microsoft:

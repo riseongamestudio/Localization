@@ -243,15 +243,24 @@ namespace RiseOn.Localization.Editor {
                 TranslationService.Microsoft => "Microsoft F0 is the default. Check your resource's plan and region. Standard API receives key/comment in a separate HTML context block; context quality is not guaranteed.",
                 TranslationService.DeepL => "DeepL API Free endpoint. Verify your account's plan and supported language pair; no paid endpoint or retry is selected automatically.",
                 TranslationService.Google => "Google Basic v2 NMT requires billing. Free credits are not a hard spending cap; set account quotas before sending.",
+                TranslationService.GoogleFree => "Google (free, sign in) creates a temporary spreadsheet in your Drive, evaluates GOOGLETRANSLATE, reads the result, then deletes the file. Scope is drive.file; no other Drive files are read. Sheets quota errors are reported and are not retried indefinitely.",
                 _ => "Choose a Gemini text model with a verified free tier in your account. Free-tier content may be used to improve Google's products. Source/context are sent to Google. No paid/preview model is chosen for you."
             }, MessageType.Info);
-            var key = EditorGUILayout.PasswordField("Machine API key", LocalizationTranslation.Key); if (key != LocalizationTranslation.Key) LocalizationTranslation.Key = key;
-            if (GUILayout.Button("Clear Key")) LocalizationTranslation.Key = "";
+            if (LocalizationTranslation.Service is TranslationService.GoogleFree) {
+                EditorGUILayout.LabelField(GoogleSheetsTranslation.HasSession ? "Google account: signed in" : "Google account: not configured");
+                using (new EditorGUI.DisabledScope(LocalizationTranslation.Busy)) {
+                    if (!GoogleSheetsTranslation.HasSession && GUILayout.Button("Sign in to Google")) SignInGoogle();
+                    if (GoogleSheetsTranslation.HasSession && GUILayout.Button("Sign out of Google")) GoogleSheetsTranslation.SignOut();
+                }
+            } else {
+                var key = EditorGUILayout.PasswordField("Machine API key", LocalizationTranslation.Key); if (key != LocalizationTranslation.Key) LocalizationTranslation.Key = key;
+                if (GUILayout.Button("Clear Key")) LocalizationTranslation.Key = "";
+            }
             if (LocalizationTranslation.Service is TranslationService.Microsoft) LocalizationTranslation.Region = EditorGUILayout.TextField("Region", LocalizationTranslation.Region);
             if (LocalizationTranslation.Service is TranslationService.Gemini) LocalizationTranslation.Model = EditorGUILayout.TextField("Model", LocalizationTranslation.Model);
             ChoiceFieldUtils.Value(new GUIContent("Target"), new[] { ("All enabled targets", (string)null) }.Concat(settings.languages.Where(l => l.enabled && l.tag != settings.source).Select(l => (l.nativeName, l.tag))).ToArray(), translationLocale, tag => translationLocale = tag);
             EditorGUILayout.HelpBox("Sends source text, key/context and argument samples for the selected key (or every key when none is selected). Only empty non-AllowEmpty cells are filled with Undo after structure validation. API keys are machine EditorPrefs, not encrypted vault storage; " + LocalizationApply.Label + " and builds never send requests.", MessageType.Info);
-            using (new EditorGUI.DisabledScope(LocalizationTranslation.Busy || string.IsNullOrEmpty(LocalizationTranslation.Key))) {
+            using (new EditorGUI.DisabledScope(LocalizationTranslation.Busy || (LocalizationTranslation.Service is TranslationService.GoogleFree ? !GoogleSheetsTranslation.HasSession : string.IsNullOrEmpty(LocalizationTranslation.Key)))) {
                 if (GUILayout.Button("Translate Empty Cells")) {
                     var selected = settings.keys.Where(k => selectedText == null || k.id == selectedText).ToArray();
                     var characters = selected.Sum(k => (LocalizationAuthoring.Texts(settings)?.GetTable(settings.source) as StringTable)?.GetEntry(k.entry)?.LocalizedValue?.Length ?? 0);
@@ -261,6 +270,7 @@ namespace RiseOn.Localization.Editor {
             if (LocalizationTranslation.Busy && GUILayout.Button("Cancel translation")) LocalizationTranslation.cancellation.Cancel();
         }
         private async void Translate(LocalizationSettings settings) { try { await LocalizationTranslation.Translate(settings, selectedText, translationLocale); } catch (Exception error) { report = error.Message; reportIsError = true; } RepaintUtils.Request(); }
+        private async void SignInGoogle() { try { await GoogleSheetsTranslation.SignIn(new System.Threading.CancellationToken()); report = "Google sign-in complete. The refresh token is stored in machine EditorPrefs only."; reportIsError = false; } catch (Exception error) { report = error.Message; reportIsError = true; } RepaintUtils.Request(); }
         private void DrawButton(string label, Action action) { if (GUILayout.Button(label)) Run(action); }
         private void Run(Action action) { try { reportIsError = false; action(); LocalizationValidation.Invalidate(); } catch (Exception error) { report = error.Message; reportIsError = true; } }
         private static void Edit(LocalizationSettings settings, Action draw) {
