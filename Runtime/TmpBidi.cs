@@ -78,18 +78,14 @@ namespace RiseOn.Localization {
                 var count = Math.Min(line.lastCharacterIndex + 1, info.characterCount) - start;
                 if (count <= 0) continue;
                 var order = Order(scalars, levels, start, count);
-                var widths = new float[count];
-                var cursor = float.PositiveInfinity;
-                for (var index = 0; index < count; index++) {
-                    var character = info.characterInfo[start + index];
-                    cursor = Math.Min(cursor, character.origin);
-                    widths[index] = (character.textElement?.glyph.metrics.horizontalAdvance ?? 0) * character.scale;
-                    if (scalars[start + index] is '\r' or '\n') widths[index] = 0;
-                }
+                // TMP has already applied character spacing, kerning, justification and alignment.
+                // Reuse those laid-out origins as visual slots instead of rebuilding advances from glyph metrics.
+                var origins = new float[count];
+                for (var index = 0; index < count; index++) origins[index] = info.characterInfo[start + index].origin;
                 for (var position = 0; position < count; position++) {
                     var index = start + order[position];
                     var character = info.characterInfo[index];
-                    var offset = cursor - character.origin;
+                    var offset = origins[position] - origins[order[position]];
                     character.origin += offset; character.xAdvance += offset;
                     character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
                     if (character.isVisible) {
@@ -97,7 +93,6 @@ namespace RiseOn.Localization {
                         for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
                     }
                     info.characterInfo[index] = character;
-                    cursor += widths[order[position]];
                 }
             }
         }

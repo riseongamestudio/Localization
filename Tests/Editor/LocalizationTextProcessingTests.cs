@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 
 namespace RiseOn.Localization.Tests {
     internal sealed class LocalizationTextProcessingTests {
@@ -31,6 +32,28 @@ namespace RiseOn.Localization.Tests {
                 if (char.IsHighSurrogate(value[index])) { Assert.That(index + 1, Is.LessThan(value.Length)); Assert.That(char.IsLowSurrogate(value[++index]), Is.True); }
                 else Assert.That(char.IsLowSurrogate(value[index]), Is.False);
             }
+        }
+        [Test] public void TmpBidiReusesActualLayoutSlotsWhenReordering() {
+            const string source = "\u05D0\u05D1\u05D2";
+            var info = new TMP_TextInfo {
+                characterCount = source.Length,
+                characterInfo = new TMP_CharacterInfo[source.Length],
+                lineCount = 1,
+                lineInfo = new TMP_LineInfo[1]
+            };
+            info.lineInfo[0].firstCharacterIndex = 0;
+            info.lineInfo[0].lastCharacterIndex = source.Length - 1;
+            for (var index = 0; index < source.Length; index++) {
+                info.characterInfo[index].index = index;
+                info.characterInfo[index].character = source[index];
+                info.characterInfo[index].origin = index is 0 ? 10 : index is 1 ? 31 : 67;
+                info.characterInfo[index].xAdvance = info.characterInfo[index].origin + 12;
+            }
+            TmpBidi.Apply(info, source);
+            Assert.That(info.characterInfo[0].origin, Is.EqualTo(67).Within(0.001f));
+            Assert.That(info.characterInfo[1].origin, Is.EqualTo(31).Within(0.001f));
+            Assert.That(info.characterInfo[2].origin, Is.EqualTo(10).Within(0.001f));
+            Assert.That(info.characterInfo[0].xAdvance - info.characterInfo[0].origin, Is.EqualTo(12).Within(0.001f));
         }
         [Test] public void TurkishUsesDeclaredCultureRule() {
             Assert.That(CldrProvider.Category("tr", 1), Is.EqualTo("one"));
