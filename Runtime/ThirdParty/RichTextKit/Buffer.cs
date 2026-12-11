@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -31,7 +31,7 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// Constructs a new buffer.
         /// </summary>
-        public Buffer()
+        internal Buffer()
         {
             // Create initial array
             stateData = new T[32];
@@ -45,7 +45,7 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// The data held by this buffer
         /// </summary>
-        public T[] Underlying => stateData;
+        internal T[] Underlying => stateData;
 
         /// <summary>
         /// The used length of the buffer
@@ -60,10 +60,10 @@ namespace Topten.RichTextKit.Utils
         /// The internal buffer will be grown if the new length is larger
         /// than the current buffer size.
         /// </remarks>
-        public int Length
+        internal int Length
         {
             get => stateLength;
-            se
+            set
             {
                 // Now grow buffer
                 if (!GrowBuffer(value))
@@ -120,7 +120,7 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// Clears the buffer, keeping the internally allocated array.
         /// </summary>
-        public void Clear()
+        internal void Clear()
         {
             stateLength = 0;
         }
@@ -132,7 +132,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="length">The length to insert</param>
         /// <param name="clear">Whether to clear the inserted part of the buffer</param>
         /// <returns>The new buffer area as a slice</returns>
-        public Slice<T> Insert(int position, int length, bool clear = true)
+        internal Slice<T> Insert(int position, int length, bool clear = true)
         {
             // Grow internal buffer?
             GrowBuffer(stateLength + length);
@@ -160,7 +160,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="position">The position to insert at</param>
         /// <param name="data">The data to insert</param>
         /// <returns>The newly inserted data as a slice</returns>
-        public Slice<T> Insert(int position, Slice<T> data)
+        internal Slice<T> Insert(int position, Slice<T> data)
         {
             // Make room
             var slice = Insert(position, data.Length, false);
@@ -178,7 +178,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="length">Number of elements to add</param>
         /// <param name="clear">True to clear the content; otherwise false</param>
         /// <returns>A slice representing the allocated elements.</returns>
-        public Slice<T> Add(int length, bool clear = true)
+        internal Slice<T> Add(int length, bool clear = true)
         {
             return Insert(stateLength, length, clear);
         }
@@ -188,7 +188,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="slice">The slice to be added</param>
         /// <returns>A slice representing the added elements.</returns>
-        public Slice<T> Add(Slice<T> slice)
+        internal Slice<T> Add(Slice<T> slice)
         {
             var pos = stateLength;
 
@@ -208,7 +208,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="from">The position to delete from</param>
         /// <param name="length">The length to of the deletion</param>
-        public void Delete(int from, int length)
+        internal void Delete(int from, int length)
         {
             // Clamp to buffer size
             if (from >= stateLength)
@@ -231,10 +231,10 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="index">The element index</param>
         /// <returns>A reference to the element value.</returns>
-        public ref T this[int index]
+        internal ref T this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            ge
+            get
             {
                 if (index < 0 || index >= stateLength)
                     throw new ArgumentOutOfRangeException(nameof(index));
@@ -248,7 +248,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="start">Start offset of the slice</param>
         /// <param name="length">Length of the slice</param>
         /// <returns>A slice for the specified sub-range</returns>
-        public Slice<T> SubSlice(int start, int length)
+        internal Slice<T> SubSlice(int start, int length)
         {
             if (start < 0 || start + length > stateLength)
             {
@@ -262,7 +262,7 @@ namespace Topten.RichTextKit.Utils
         /// Returns the entire buffer contents as a <see cref="Slice{T}"/>
         /// </summary>
         /// <returns>A Slice</returns>
-        public Slice<T> AsSlice()
+        internal Slice<T> AsSlice()
         {
             return SubSlice(0, stateLength);
         }
@@ -272,7 +272,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="delim">The delimiter</param>
         /// <returns>An enumeration of slices</returns>
-        public IEnumerable<Slice<T>> Split(T delim)
+        internal IEnumerable<Slice<T>> Split(T delim)
         {
             int start = 0;
             for (int i = 0; i < Length; i++)
@@ -291,7 +291,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="delim">The delimiter to split on</param>
         /// <returns>An enumeration of offset/length for each range</returns>
-        public IEnumerable<(int Offset, int Length)> GetRanges(T delim)
+        internal IEnumerable<(int Offset, int Length)> GetRanges(T delim)
         {
             int start = 0;
             for (int i = 0; i < Length; i++)
@@ -311,7 +311,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="oldValue">The value to replace</param>
         /// <param name="newValue">The new value</param>
         /// <returns>The number of replacements made</returns>
-        public int Replace(T oldValue, T newValue)
+        internal int Replace(T oldValue, T newValue)
         {
             int count = 0;
             for (int i = 0; i < Length; i++)

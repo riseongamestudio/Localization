@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -26,39 +26,39 @@ namespace Topten.RichTextKit.Utils
     /// <typeparam name="T2">Value type</typeparam>
     internal sealed class BiDictionary<T1, T2>
     {
-        private readonly Dictionary<T1, T2> Forward = new Dictionary<T1, T2>();
-        private readonly Dictionary<T2, T1> Reverse = new Dictionary<T2, T1>();
+        private readonly Dictionary<T1, T2> forward = new Dictionary<T1, T2>();
+        private readonly Dictionary<T2, T1> reverse = new Dictionary<T2, T1>();
 
         internal void Clear()
         {
-            Forward.Clear();
-            Reverse.Clear();
+            forward.Clear();
+            reverse.Clear();
         }
 
         internal void Add(T1 key, T2 value)
         {
-            Forward.Add(key, value);
-            Reverse.Add(value, key);
+            forward.Add(key, value);
+            reverse.Add(value, key);
         }
 
         internal bool TryGetValue(T1 key, out T2 value)
         {
-            return Forward.TryGetValue(key, out value);
+            return forward.TryGetValue(key, out value);
         }
 
         internal bool TryGetKey(T2 value, out T1 key)
         {
-            return Reverse.TryGetValue(value, out key);
+            return reverse.TryGetValue(value, out key);
         }
 
         internal bool ContainsKey(T1 key)
         {
-            return Forward.ContainsKey(key);
+            return forward.ContainsKey(key);
         }
 
         internal bool ContainsValue(T2 value)
         {
-            return Reverse.ContainsKey(value);
+            return reverse.ContainsKey(value);
         }
     }
 }

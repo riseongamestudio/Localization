@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -29,7 +29,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="data">The data to be mapped</param>
         /// <param name="mapping">The index map</param>
-        public MappedSlice(Slice<T> data, Slice<int> mapping)
+        internal MappedSlice(Slice<T> data, Slice<int> mapping)
         {
             stateData = data;
             stateMapping = mapping;
@@ -41,27 +41,27 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// Get the underlying slice for this mapped array
         /// </summary>
-        public Slice<T> Underlying => stateData;
+        internal Slice<T> Underlying => stateData;
 
         /// <summary>
         /// Get the index mapping for this mapped array
         /// </summary>
-        public Slice<int> Mapping => stateMapping;
+        internal Slice<int> Mapping => stateMapping;
 
         /// <summary>
         /// Gets the number of elements in this mapping
         /// </summary>
-        public int Length => stateMapping.Length;
+        internal int Length => stateMapping.Length;
 
         /// <summary>
-        /// Gets a reference to a mapped elemen
+        /// Gets a reference to a mapped element
         /// </summary>
         /// <param name="index">The mapped index to be retrieved</param>
         /// <returns>A reference to the element</returns>
-        public ref T this[int index]
+        internal ref T this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            ge
+            get
             {
                 return ref stateData[stateMapping[index]];
             }
@@ -71,7 +71,7 @@ namespace Topten.RichTextKit.Utils
         /// Get the content of this mapped slice as an array
         /// </summary>
         /// <returns>The content as an array</returns>
-        public T[] ToArray()
+        internal T[] ToArray()
         {
             var arr = new T[Length];
             for (int i = 0; i < Length; i++)

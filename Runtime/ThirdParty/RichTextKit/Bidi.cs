@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -20,7 +20,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using Topten.RichTextKit.Utils;
 
-namespace Topten.RichTextKi
+namespace Topten.RichTextKit
 {
     /// <summary>
     /// Implementation of Unicode Bidirection Algorithm (UAX #9)
@@ -36,31 +36,31 @@ namespace Topten.RichTextKi
     /// work buffers, so instances of this class should be re-used
     /// as much as possible.
     /// </remarks>
-    class Bidi
+    internal class Bidi
     {
         /// <summary>
         /// A per-thread instance that can be re-used as often
         /// as necessary.
         /// </summary>
-        internal static readonly ThreadLocal<Bidi> Instance = new ThreadLocal<Bidi>(() => new Bidi());
+        internal static readonly ThreadLocal<Bidi> instance = new ThreadLocal<Bidi>(() => new Bidi());
 
         /// <summary>
         /// Constructs a new instance of Bidi algorithm processor
         /// </summary>
-        public Bidi()
+        internal Bidi()
         {
         }
 
         /// <summary>
         /// Get the resolved paragraph embedding level
         /// </summary>
-        public int ResolvedParagraphEmbeddingLevel => stateParagraphEmbeddingLevel;
+        internal int ResolvedParagraphEmbeddingLevel => stateParagraphEmbeddingLevel;
 
         /// <summary>
         /// Processes Bidi Data
         /// </summary>
         /// <param name="levels">Receives the resolved level of each code point; every entry is written</param>
-        public void Process(
+        internal void Process(
             Slice<Directionality> types,
             Slice<PairedBracketType> pairedBracketTypes,
             Slice<int> pairedBracketValues,
@@ -183,18 +183,18 @@ namespace Topten.RichTextKi
         sbyte stateParagraphEmbeddingLevel;
 
         /// <summary>
-        /// Status stack entry used while resolving explici
+        /// Status stack entry used while resolving explicit
         /// embedding levels
         /// </summary>
         struct Status
         {
-            public sbyte EmbeddingLevel;
-            public Directionality OverrideStatus;
-            public bool IsolateStatus;
+            internal sbyte EmbeddingLevel;
+            internal Directionality OverrideStatus;
+            internal bool IsolateStatus;
         }
 
         /// <summary>
-        /// The status stack used during resolution of explici
+        /// The status stack used during resolution of explicit
         /// embedding and isolating runs
         /// </summary>
         Stack<Status> stateStatusStack = new Stack<Status>();
@@ -210,7 +210,7 @@ namespace Topten.RichTextKi
         List<LevelRun> stateLevelRuns = new List<LevelRun>();
 
         /// <summary>
-        /// Mapping for the current isolating sequence, buil
+        /// Mapping for the current isolating sequence, built
         /// by joining level runs from the x9 map.
         /// </summary>
         Buffer<int> stateIsolatedRunMapping = new Buffer<int>();
@@ -231,7 +231,7 @@ namespace Topten.RichTextKi
                 return;
 
             // Lets double check this as we go and clear the flag
-            // if there actually aren't any isolate pairs as this migh
+            // if there actually aren't any isolate pairs as this might
             // mean we can skip some later steps
             stateHasIsolates = false;
 
@@ -527,7 +527,7 @@ namespace Topten.RichTextKi
         /// </summary>
         /// <param name="data">The data to be evaluated</param>
         /// <returns>The resolved embedding level</returns>
-        public static sbyte ResolveEmbeddingLevel(Slice<Directionality> data)
+        internal static sbyte ResolveEmbeddingLevel(Slice<Directionality> data)
         {
             // P2. Counting the open isolates matches them to their PDIs as rule BD9 does.
             int isolateDepth = 0;
@@ -621,7 +621,7 @@ namespace Topten.RichTextKi
         /// </summary>
         struct LevelRun
         {
-            public LevelRun(int start, int length, int level, Directionality sos, Directionality eos)
+            internal LevelRun(int start, int length, int level, Directionality sos, Directionality eos)
             {
                 this.start = start;
                 this.length = length;
@@ -629,11 +629,11 @@ namespace Topten.RichTextKi
                 this.sos = sos;
                 this.eos = eos;
             }
-            public int start;
-            public int length;
-            public int level;
-            public Directionality sos;
-            public Directionality eos;
+            internal int start;
+            internal int length;
+            internal int level;
+            internal Directionality sos;
+            internal Directionality eos;
         }
 
         /// <summary>
@@ -641,7 +641,7 @@ namespace Topten.RichTextKi
         /// </summary>
         /// <remarks>
         /// This method resolves the sos and eos values for the run
-        /// and adds the run to the lis
+        /// and adds the run to the list
         /// /// </remarks>
         /// <param name="start">The index of the start of the run (in x9 removed units)</param>
         /// <param name="length">The length of the run (in x9 removed units)</param>
@@ -745,7 +745,7 @@ namespace Topten.RichTextKi
                 // Clear the mapping
                 stateIsolatedRunMapping.Clear();
 
-                // Combine mappings from this run and all runs that continue on from i
+                // Combine mappings from this run and all runs that continue on from it
                 var runIndex = 0;
                 Directionality eos = stateLevelRuns[0].eos;
                 Directionality sos = stateLevelRuns[0].sos;
@@ -759,7 +759,7 @@ namespace Topten.RichTextKi
                     // last level run that comprises it.
                     eos = r.eos;
 
-                    // Remove this run as we've now processed i
+                    // Remove this run as we've now processed it
                     stateLevelRuns.RemoveAt(runIndex);
 
                     // Add the x9 map indicies for the run range to the mapping
@@ -1075,7 +1075,7 @@ namespace Topten.RichTextKi
                         continue;
                     }
 
-                    // Case "c" - found opposite strong type found, look before to establish contex
+                    // Case "c" - found opposite strong type found, look before to establish context
                     dir = InspectBeforePairedBracket(pb, sos);
                     if (dir == stateRunDirection || dir is Directionality.ON)
                     {
@@ -1223,7 +1223,7 @@ namespace Topten.RichTextKi
 
             // Since List.Sort is expensive on memory if called often (it internally
             // allocates an ArraySorted object) and since we will rarely have many
-            // items in this list (most paragraphs will only have a handful of bracke
+            // items in this list (most paragraphs will only have a handful of bracket
             // pairs - if that), we use a simple linear lookup and insert most of the
             // time.  If there are more that `sortLimit` paired brackets we abort th
             // linear searching/inserting and using List.Sort at the end.
@@ -1251,7 +1251,7 @@ namespace Topten.RichTextKi
                         {
                             if (stateRunPairedBracketValues[ich] == stateRunPairedBracketValues[statePendingOpeningBrackets[i]])
                             {
-                                // Add this paired bracket se
+                                // Add this paired bracket set
                                 var opener = statePendingOpeningBrackets[i];
                                 if (statePairedBrackets.Count < sortLimit)
                                 {
@@ -1306,7 +1306,7 @@ namespace Topten.RichTextKi
         }
 
         /// <summary>
-        /// Look for a strong type before a paired bracke
+        /// Look for a strong type before a paired bracket
         /// </summary>
         /// <param name="pb">The paired bracket set to be inspected</param>
         /// <param name="sos">The sos in case nothing found before the bracket</param>
@@ -1359,21 +1359,21 @@ namespace Topten.RichTextKi
         struct BracketPair
         {
             /// <summary>
-            /// Index of the opening bracke
+            /// Index of the opening bracket
             /// </summary>
-            public int OpeningIndex;
+            internal int OpeningIndex;
 
             /// <summary>
-            /// Index of the closing bracke
+            /// Index of the closing bracket
             /// </summary>
-            public int ClosingIndex;
+            internal int ClosingIndex;
 
             /// <summary>
-            /// Constructs a new paired bracke
+            /// Constructs a new paired bracket
             /// </summary>
             /// <param name="openingIndex">Index of the opening bracket</param>
             /// <param name="closingIndex">Index of the closing bracket</param>
-            public BracketPair(int openingIndex, int closingIndex)
+            internal BracketPair(int openingIndex, int closingIndex)
             {
                 this.OpeningIndex = openingIndex;
                 this.ClosingIndex = closingIndex;
@@ -1408,7 +1408,7 @@ namespace Topten.RichTextKi
                     for (int j = i - 1; j >= 0; --j)
                     {
                         if (IsWhitespace(originalTypes[j]))
-                        { // including forma
+                        { // including format
                           // codes
                             levels[j] = paragraphEmbeddingLevel;
                         }
@@ -1512,7 +1512,7 @@ namespace Topten.RichTextKi
         /// <param name="biditype">The bidi type to check</param>
         /// <returns>True if rule X9 would remove this character; otherwise false</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static bool IsRemovedByX9(Directionality biditype)
+        internal static bool IsRemovedByX9(Directionality biditype)
         {
             switch (biditype)
             {

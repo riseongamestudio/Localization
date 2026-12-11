@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -34,7 +34,7 @@ namespace Topten.RichTextKit.Utils
         /// Constructs a new slice covering the entire passed array.
         /// </summary>
         /// <param name="array"></param>
-        public Slice(T[] array)
+        internal Slice(T[] array)
             : this(array, 0, array.Length)
         {
         }
@@ -45,7 +45,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="array"></param>
         /// <param name="start"></param>
         /// <param name="length"></param>
-        public Slice(T[] array, int start, int length)
+        internal Slice(T[] array, int start, int length)
         {
             if (start < 0 || start + length > array.Length)
                 throw new ArgumentOutOfRangeException($"Invalid sub-slice range ({start},{length}) with array length of {array.Length}");
@@ -58,10 +58,10 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// Gets the length of the array slice.
         /// </summary>
-        public int Length
+        internal int Length
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            ge
+            get
             {
                 return stateLength;
             }
@@ -69,9 +69,9 @@ namespace Topten.RichTextKit.Utils
         }
 
         /// <summary>
-        /// Clears the entire slice conten
+        /// Clears the entire slice content
         /// </summary>
-        public void Clear()
+        internal void Clear()
         {
             System.Array.Clear(stateArray, stateStart, stateLength);
         }
@@ -80,7 +80,7 @@ namespace Topten.RichTextKit.Utils
         /// Fill the slice with a specified value
         /// </summary>
         /// <param name="value"></param>
-        public void Fill(T value)
+        internal void Fill(T value)
         {
             for (int i = 0; i < stateLength; i++)
             {
@@ -92,7 +92,7 @@ namespace Topten.RichTextKit.Utils
         /// Copy data from another slice into this one
         /// </summary>
         /// <param name="Source">The source data</param>
-        public void Set(Slice<T> Source)
+        internal void Set(Slice<T> Source)
         {
             if (Source.Length != this.Length)
                 throw new ArgumentException("Slices must have the same length");
@@ -104,10 +104,10 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="index">The element index</param>
         /// <returns>A reference to the element value.</returns>
-        public ref T this[int index]
+        internal ref T this[int index]
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            ge
+            get
             {
                 if (index < 0 || index >= stateLength)
                     throw new ArgumentOutOfRangeException(nameof(index));
@@ -130,7 +130,7 @@ namespace Topten.RichTextKit.Utils
         /// <param name="start">The slice start index</param>
         /// <param name="length">The slice length</param>
         /// <returns>A new array slice</returns>
-        public Slice<T> SubSlice(int start, int length)
+        internal Slice<T> SubSlice(int start, int length)
         {
             return new Slice<T>(stateArray, stateStart + start, length);
         }
@@ -140,7 +140,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="start">The slice start index</param>
         /// <returns>A new array slice</returns>
-        public Slice<T> SubSlice(int start)
+        internal Slice<T> SubSlice(int start)
         {
             return SubSlice(start, Length - start);
         }
@@ -149,7 +149,7 @@ namespace Topten.RichTextKit.Utils
         /// Gets the slice contents as a new array
         /// </summary>
         /// <returns></returns>
-        public T[] ToArray()
+        internal T[] ToArray()
         {
             var array = new T[stateLength];
             System.Array.Copy(stateArray, stateStart, array, 0, stateLength);
@@ -160,7 +160,7 @@ namespace Topten.RichTextKit.Utils
         /// Creates a copy of this slice on a new underlying array
         /// </summary>
         /// <returns>A slice representing the copy</returns>
-        public Slice<T> Copy()
+        internal Slice<T> Copy()
         {
             return new Slice<T>(ToArray());
         }
@@ -168,12 +168,12 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// Gets the underlying array
         /// </summary>
-        public T[] Underlying => stateArray;
+        internal T[] Underlying => stateArray;
 
         /// <summary>
         /// Gets the offset of this slice within the underlying array
         /// </summary>
-        public int Start => stateStart;
+        internal int Start => stateStart;
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator()
         {
@@ -190,7 +190,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="delimiter">The delimiter</param>
         /// <returns>An enumeration of slices</returns>
-        public IEnumerable<Slice<T>> Split(T delimiter)
+        internal IEnumerable<Slice<T>> Split(T delimiter)
         {
             int start = 0;
             for (int i = 0; i < Length; i++)
@@ -209,7 +209,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="value">The value to search for</param>
         /// <returns>The index of the first occurance, or -1 if not found</returns>
-        public int IndexOf(T value)
+        internal int IndexOf(T value)
         {
             for (int i = 0; i < Length; i++)
             {
@@ -226,7 +226,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="values">The value to search for</param>
         /// <returns>The index of the first occurance, of -1 if not found</returns>
-        public int IndexOfAny(params T[] values)
+        internal int IndexOfAny(params T[] values)
         {
             for (int i = 0; i < Length; i++)
             {
@@ -242,7 +242,7 @@ namespace Topten.RichTextKit.Utils
         /// </summary>
         /// <param name="replace">The value to replace</param>
         /// <param name="with">The replacement value</param>
-        public void Replace(T replace, T with)
+        internal void Replace(T replace, T with)
         {
             for (int i = 0; i < Length; i++)
             {
@@ -255,12 +255,12 @@ namespace Topten.RichTextKit.Utils
         /// <summary>
         /// A shared empty slice of type T
         /// </summary>
-        public static Slice<T> Empty => new Slice<T>();
+        internal static Slice<T> Empty => new Slice<T>();
 
         /// <summary>
         /// Get the slice as a Span
         /// </summary>
         /// <returns></returns>
-        public Span<T> AsSpan() => new Span<T>(stateArray, stateStart, stateLength);
+        internal Span<T> AsSpan() => new Span<T>(stateArray, stateStart, stateLength);
     }
 }

@@ -129,7 +129,8 @@ namespace RiseOn.Localization.Editor {
                 tokens.Add(marker, match.Value); return marker;
             });
             var result = await send(text, note);
-            if (!string.IsNullOrEmpty(result) && result[0] == '#') throw new FormatException("The translation service returned a cell error instead of text: " + result);
+            if (string.IsNullOrWhiteSpace(result)) throw new FormatException("The translation service returned empty text.");
+            if (result.Trim() is "#ERROR!" or "#VALUE!" or "#N/A" or "#REF!" or "#DIV/0!" or "#NAME?" or "#NUM!" or "#NULL!") throw new FormatException("The translation service returned a cell error instead of text: " + result);
             var withoutMarkers = result;
             foreach (var token in tokens) withoutMarkers = withoutMarkers.Replace(token.Key, "");
             if (withoutMarkers.Contains('{') || withoutMarkers.Contains('}') || Regex.IsMatch(withoutMarkers, "<[^>]+>")) throw new FormatException("The service added Smart syntax or markup.");

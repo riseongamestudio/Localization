@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -19,16 +19,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Topten.RichTextKi
+namespace Topten.RichTextKit
 {
     /// <summary>
     /// Unicode directionality classes
     /// </summary>
     /// <remarks>
-    /// Note, these need to match those used by the JavaScript script tha
+    /// Note, these need to match those used by the JavaScript script that
     /// generates the .trie resources
     /// </remarks>
-    enum Directionality : byte
+    internal enum Directionality : byte
     {
         // Strong types
         L = 0,
@@ -73,12 +73,12 @@ namespace Topten.RichTextKi
         Unknown = 0xFF,
     }
 
-    static class DirectionalityExtensions
+    internal static class DirectionalityExtensions
     {
         /// <summary>
         /// Checks if a type opens an isolate (LRI, RLI or FSI)
         /// </summary>
-        public static bool IsIsolateInitiator(this Directionality type)
+        internal static bool IsIsolateInitiator(this Directionality type)
         {
             return type is Directionality.LRI || type is Directionality.RLI || type is Directionality.FSI;
         }

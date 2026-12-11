@@ -107,10 +107,15 @@ namespace RiseOn.Localization.Tests {
         public void GoogleSheetsKeepsChineseScriptTargets(string locale, string expected) {
             Assert.That(Editor.GoogleSheetsTranslation.Language(locale), Is.EqualTo(expected));
         }
-        [Test] public void TranslationRejectsSheetsCellErrors() {
+        [TestCase("#ERROR!")][TestCase("#VALUE!")][TestCase("#N/A")]
+        public void TranslationRejectsSheetsCellErrors(string error) {
             var parsed = MessageValidation.Parse("Buy this");
-            try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed, "en", "vi", (_, _) => Task.FromResult("#ERROR!"))); }
+            try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed, "en", "vi", (_, _) => Task.FromResult(error))); }
             finally { parsed.ReleaseToPool(); }
+        }
+        [Test] public async Task HashPrefixedLabelsRemainValidLocalizationText() {
+            MessageValidation.Validate(new KeyDefinition(), "#1 Player", "en", false);
+            Assert.That(await Editor.LocalizationTranslation.TranslateMessage("#1 Player", false, "en", "vi", (text, _) => Task.FromResult(text)), Is.EqualTo("#1 Player"));
         }
         [Test] public void AllowEmptyStillRequiresTheDeclaredSmartFlag() {
             var key = new KeyDefinition { allowEmpty = true, smart = true };

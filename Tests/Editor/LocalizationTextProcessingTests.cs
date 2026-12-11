@@ -17,6 +17,21 @@ namespace RiseOn.Localization.Tests {
             Assert.That(value, Does.Contain("\u200B"));
             Assert.That(value.Replace("\u200B", ""), Is.EqualTo(source));
         }
+        [TestCase("ي", '\uFEF1')][TestCase("بي", '\uFEF2')][TestCase("يب", '\uFEF3')][TestCase("بييب", '\uFEF4')]
+        public void ArabicYehRetainsItsContextualArabicForm(string source, char expected) {
+            var result = TextProcessing.Present(source, "ar", out _, out _);
+            Assert.That(result, Does.Contain(expected.ToString()));
+            Assert.That(result.Any(character => character >= '\uFBFC' && character <= '\uFBFF'), Is.False);
+        }
+        [TestCase("\U0001F600")][TestCase("\U0001F469\u200D\U0001F4BB")][TestCase("e\u0301")]
+        public void ThaiDoesNotSplitSupplementaryOrNonThaiGraphemes(string cluster) {
+            var value = TextProcessing.Present("สวัสดี " + cluster + " Shop", "th", out _, out _);
+            Assert.That(value, Does.Contain(cluster));
+            for (var index = 0; index < value.Length; index++) {
+                if (char.IsHighSurrogate(value[index])) { Assert.That(index + 1, Is.LessThan(value.Length)); Assert.That(char.IsLowSurrogate(value[++index]), Is.True); }
+                else Assert.That(char.IsLowSurrogate(value[index]), Is.False);
+            }
+        }
         [Test] public void TurkishUsesDeclaredCultureRule() {
             Assert.That(CldrProvider.Category("tr", 1), Is.EqualTo("one"));
             Assert.That(CldrProvider.Category("tr", 2), Is.EqualTo("other"));

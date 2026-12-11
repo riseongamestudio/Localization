@@ -23,7 +23,7 @@ namespace RiseOn.Localization {
                 while (end < scalars.Length && types[end] is not Directionality.B) end++;
                 if (end < scalars.Length) end++;
                 var length = end - start;
-                Bidi.Instance.Value.Process(new Slice<Directionality>(types, start, length), new Slice<PairedBracketType>(brackets, start, length), new Slice<int>(pairs, start, length), paragraphLevel, null, null, null, new Slice<sbyte>(levels, start, length));
+                Bidi.instance.Value.Process(new Slice<Directionality>(types, start, length), new Slice<PairedBracketType>(brackets, start, length), new Slice<int>(pairs, start, length), paragraphLevel, null, null, null, new Slice<sbyte>(levels, start, length));
                 start = end;
             }
             return levels;

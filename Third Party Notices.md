@@ -1,4 +1,4 @@
-﻿# Third-Party Notices
+# Third-Party Notices
 
 Maintainers derive the integer cardinal provider from Unicode CLDR 49 supplemental data. Selected source rules are preserved in Documentation~/cldr49-cardinals.json. Upstream: https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-core/supplemental.
 
@@ -13,4 +13,7 @@ Unity dependencies retain their package licenses. Noto fonts used for local acce
 ## ThaiTextCare
 
 `Runtime/ThirdParty/ThaiText` and `Runtime/Resources/thai-dictionary.txt` include the MIT-licensed tokenizer data/runtime from [phanphantz/ThaiTextCare-for-Unity](https://github.com/phanphantz/ThaiTextCare-for-Unity), commit `665cd820a39976b964af238cc1e6a780fc10c88a`. The original notice is in `Runtime/ThirdParty/ThaiText-LICENSE.txt`.
-\n## RichTextKit bidi\n\nRuntime/ThirdParty/RichTextKit includes the Apache-2.0 UAX #9 bidi implementation from [Topten.RichTextKit](https://github.com/toptensoftware/RichTextKit), with the upstream license in Runtime/ThirdParty/RichTextKit/LICENSE.txt. Unicode 17.0.0 directionality and bracket data is generated from the Unicode UCD under the Unicode License.\n
+
+## RichTextKit bidi
+
+Runtime/ThirdParty/RichTextKit includes the Apache-2.0 UAX #9 bidi implementation from [Topten.RichTextKit](https://github.com/toptensoftware/RichTextKit), with the upstream license in Runtime/ThirdParty/RichTextKit/LICENSE.txt. Unicode 17.0.0 directionality and bracket data is generated from the Unicode UCD under the Unicode License.

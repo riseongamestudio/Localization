@@ -5,7 +5,7 @@ namespace RTLTMPro
 {
     internal static class GlyphFixer
     {
-        private static readonly Dictionary<char, char> EnglishToFarsiNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<char, char> englishToFarsiNumberMap = new Dictionary<char, char>()
         {
             [(char)EnglishNumbers.Zero] = (char)FarsiNumbers.Zero,
             [(char)EnglishNumbers.One] = (char)FarsiNumbers.One,
@@ -19,7 +19,7 @@ namespace RTLTMPro
             [(char)EnglishNumbers.Nine] = (char)FarsiNumbers.Nine,
         };
 
-        private static readonly Dictionary<char, char> EnglishToHinduNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<char, char> englishToHinduNumberMap = new Dictionary<char, char>()
         {
             [(char)EnglishNumbers.Zero] = (char)HinduNumbers.Zero,
             [(char)EnglishNumbers.One] = (char)HinduNumbers.One,
@@ -53,7 +53,7 @@ namespace RTLTMPro
                 int iChar = input.Get(i);
 
                 // For special Lam Letter connections.
-                if (iChar == (int)ArabicGeneralLetters.Lam && i < input.Length - 1 && HandleSpecialLam(input, output, i))
+                if ((ArabicGeneralLetters)iChar is ArabicGeneralLetters.Lam && i < input.Length - 1 && HandleSpecialLam(input, output, i))
                 {
                     if (i > 0) {
                         char converted = (char)output.Get(i);
@@ -111,10 +111,10 @@ namespace RTLTMPro
         {
             for (int i = 0; i < text.Length; i++)
             {
-                if (farsi && text.Get(i) == (int)ArabicGeneralLetters.Yeh)
+                if (farsi && (ArabicGeneralLetters)text.Get(i) is ArabicGeneralLetters.Yeh)
                 {
                     text.Set(i, (char)ArabicGeneralLetters.FarsiYeh);
-                } else if (farsi == false && text.Get(i) == (int)ArabicGeneralLetters.FarsiYeh)
+                } else if (farsi is false && (ArabicGeneralLetters)text.Get(i) is ArabicGeneralLetters.FarsiYeh)
                 {
                     text.Set(i, (char)ArabicGeneralLetters.Yeh);
                 }
@@ -194,7 +194,7 @@ namespace RTLTMPro
         /// <returns>Text with converted numbers</returns>
         internal static void FixNumbersOutsideOfTags(FastStringBuilder text, bool farsi)
         {
-            var englishDigits = new HashSet<char>(EnglishToFarsiNumberMap.Keys);
+            var englishDigits = new HashSet<char>(englishToFarsiNumberMap.Keys);
             for (int i = 0; i < text.Length; i++)
             {
                 var iChar = text.Get(i);
@@ -221,7 +221,7 @@ namespace RTLTMPro
 
                 if (englishDigits.Contains((char)iChar))
                 {
-                    text.Set(i, farsi ? EnglishToFarsiNumberMap[(char)iChar] : EnglishToHinduNumberMap[(char)iChar]);
+                    text.Set(i, farsi ? englishToFarsiNumberMap[(char)iChar] : englishToHinduNumberMap[(char)iChar]);
                 }
             }
         }
@@ -236,10 +236,10 @@ namespace RTLTMPro
                 return false;
 
             int currentIndexLetter = letters.Get(index);
-            int previousIndexLetter = index != 0 ? letters.Get(index - 1) : default;
+            int previousIndexLetter = index is not 0 ? letters.Get(index - 1) : default;
             int nextIndexLetter = letters.Get(index + 1);
 
-            return (index == 0 ||
+            return (index is 0 ||
                    !CanCharacterBeConnectedToNext(previousIndexLetter) || 
                    !CanCharacterBeConnectedToPrevious(currentIndexLetter)) &&
                    CanCharacterBeConnectedToNext(currentIndexLetter) &&
@@ -252,7 +252,7 @@ namespace RTLTMPro
         /// <returns><see langword="true" /> if the letter is a finishing letter</returns>
         private static bool IsFinishingLetter(FastStringBuilder letters, int index)
         {
-            if (index == 0)
+            if (index is 0)
                 return false;
 
             int currentIndexLetter = letters.Get(index);
@@ -274,7 +274,7 @@ namespace RTLTMPro
         /// <returns><see langword="true" /> if the letter is a middle letter</returns>
         private static bool IsMiddleLetter(FastStringBuilder letters, int index)
         {
-            if (index == 0 || index == letters.Length - 1)
+            if (index is 0 || index == letters.Length - 1)
                 return false;
 
             int currentIndexLetter = letters.Get(index);
@@ -291,25 +291,25 @@ namespace RTLTMPro
         private static bool CanCharacterBeConnectedToNext(int character)
         {
             return 
-                character != (int)ArabicGeneralLetters.Hamza &&
-                character != (int)ArabicGeneralLetters.AlefMaddaAbove &&
-                character != (int)ArabicGeneralLetters.AlefHamzaAbove &&
-                character != (int)ArabicGeneralLetters.AlefHamzaBelow &&
-                character != (int)ArabicGeneralLetters.WawHamzaAbove &&
-                character != (int)ArabicGeneralLetters.Alef &&
-                character != (int)ArabicGeneralLetters.Dal &&
-                character != (int)ArabicGeneralLetters.Thal &&
-                character != (int)ArabicGeneralLetters.Reh &&
-                character != (int)ArabicGeneralLetters.Zain &&
-                character != (int)ArabicGeneralLetters.Jeh &&
-                character != (int)ArabicGeneralLetters.Waw &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Hamza &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.AlefMaddaAbove &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.AlefHamzaAbove &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.AlefHamzaBelow &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.WawHamzaAbove &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Alef &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Dal &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Thal &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Reh &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Zain &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Jeh &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Waw &&
                 TextUtils.IsGlyphFixedArabicCharacter((char)character);
         }
 
         private static bool CanCharacterBeConnectedToPrevious(int character)
         {
             return
-                character != (int)ArabicGeneralLetters.Hamza &&
+                (ArabicGeneralLetters)character is not ArabicGeneralLetters.Hamza &&
                 TextUtils.IsGlyphFixedArabicCharacter((char)character);
         }
     }

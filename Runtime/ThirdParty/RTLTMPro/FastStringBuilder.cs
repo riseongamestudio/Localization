@@ -30,14 +30,6 @@ namespace RTLTMPro {
             SetValue(text);
         }
 
-        public static implicit operator string(FastStringBuilder x) {
-            return x.ToString();
-        }
-
-        public static implicit operator FastStringBuilder(string x) {
-            return new FastStringBuilder(x);
-        }
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal int Get(int index) {
             return array[index];
@@ -88,7 +80,7 @@ namespace RTLTMPro {
 
         internal void Insert(int pos, FastStringBuilder str, int offset, int count) {
             if (str == this) throw new InvalidOperationException("You cannot pass the same string builder to insert");
-            if (count == 0) return;
+            if (count is 0) return;
 
             length += count;
             EnsureCapacity(length, true);
@@ -259,7 +251,7 @@ namespace RTLTMPro {
             if (capacity >= cap)
                 return;
 
-            if (capacity == 0)
+            if (capacity is 0)
                 capacity = 1;
 
             while (capacity < cap)

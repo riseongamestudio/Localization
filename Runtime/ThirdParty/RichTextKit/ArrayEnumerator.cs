@@ -1,9 +1,9 @@
-﻿// RichTextKi
+﻿// RichTextKit
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License"); you may
 // not use this product except in compliance with the License. You may obtain
-// a copy of the License a
+// a copy of the License at
 //
 // http://www.apache.org/licenses/LICENSE-2.0
 //
@@ -18,29 +18,29 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Topten.RichTextKi
+namespace Topten.RichTextKit
 {
-    class ArraySliceEnumerator<T> : IEnumerator<T>, IEnumerator
+    internal class ArraySliceEnumerator<T> : IEnumerator<T>, IEnumerator
     {
         internal ArraySliceEnumerator(T[] arr, int start, int length)
         {
-            _arr = arr;
-            _start = start;
-            _end = start + length;
-            _current = _start - 1;
+            stateArr = arr;
+            stateStart = start;
+            stateEnd = start + length;
+            stateCurrent = stateStart - 1;
         }
 
-        T[] _arr;
-        int _start;
-        int _end;
-        int _current;
+        T[] stateArr;
+        int stateStart;
+        int stateEnd;
+        int stateCurrent;
 
-        public T Curren
+        public T Current
         {
-            ge
+            get
             {
-                if (_current < _end)
-                    return _arr[_current];
+                if (stateCurrent < stateEnd)
+                    return stateArr[stateCurrent];
                 else
                     return default(T);
             }
@@ -51,15 +51,15 @@ namespace Topten.RichTextKi
 
         public bool MoveNext()
         {
-            if (_current < _end)
-                _current++;
+            if (stateCurrent < stateEnd)
+                stateCurrent++;
 
-            return _current < _end;
+            return stateCurrent < stateEnd;
         }
 
         public void Reset()
         {
-            _current = _start - 1;
+            stateCurrent = stateStart - 1;
         }
 
         public void Dispose()
