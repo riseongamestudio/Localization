@@ -2,12 +2,12 @@
 {
     internal struct TashkeelLocation
     {
-        internal char Tashkeel { get; set; }
+        internal int Tashkeel { get; set; }
         internal int Position { get; set; }
 
         internal TashkeelLocation(TashkeelCharacters tashkeel, int position) : this()
         {
-            Tashkeel = (char) tashkeel;
+            Tashkeel = (int) tashkeel;
             Position = position;
         }
     }

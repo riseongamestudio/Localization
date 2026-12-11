@@ -5,32 +5,32 @@ namespace RTLTMPro
 {
     internal static class GlyphFixer
     {
-        private static readonly Dictionary<char, char> englishToFarsiNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<int, int> englishToFarsiNumberMap = new Dictionary<int, int>()
         {
-            [(char)EnglishNumbers.Zero] = (char)FarsiNumbers.Zero,
-            [(char)EnglishNumbers.One] = (char)FarsiNumbers.One,
-            [(char)EnglishNumbers.Two] = (char)FarsiNumbers.Two,
-            [(char)EnglishNumbers.Three] = (char)FarsiNumbers.Three,
-            [(char)EnglishNumbers.Four] = (char)FarsiNumbers.Four,
-            [(char)EnglishNumbers.Five] = (char)FarsiNumbers.Five,
-            [(char)EnglishNumbers.Six] = (char)FarsiNumbers.Six,
-            [(char)EnglishNumbers.Seven] = (char)FarsiNumbers.Seven,
-            [(char)EnglishNumbers.Eight] = (char)FarsiNumbers.Eight,
-            [(char)EnglishNumbers.Nine] = (char)FarsiNumbers.Nine,
+            [(int)EnglishNumbers.Zero] = (int)FarsiNumbers.Zero,
+            [(int)EnglishNumbers.One] = (int)FarsiNumbers.One,
+            [(int)EnglishNumbers.Two] = (int)FarsiNumbers.Two,
+            [(int)EnglishNumbers.Three] = (int)FarsiNumbers.Three,
+            [(int)EnglishNumbers.Four] = (int)FarsiNumbers.Four,
+            [(int)EnglishNumbers.Five] = (int)FarsiNumbers.Five,
+            [(int)EnglishNumbers.Six] = (int)FarsiNumbers.Six,
+            [(int)EnglishNumbers.Seven] = (int)FarsiNumbers.Seven,
+            [(int)EnglishNumbers.Eight] = (int)FarsiNumbers.Eight,
+            [(int)EnglishNumbers.Nine] = (int)FarsiNumbers.Nine,
         };
 
-        private static readonly Dictionary<char, char> englishToHinduNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<int, int> englishToHinduNumberMap = new Dictionary<int, int>()
         {
-            [(char)EnglishNumbers.Zero] = (char)HinduNumbers.Zero,
-            [(char)EnglishNumbers.One] = (char)HinduNumbers.One,
-            [(char)EnglishNumbers.Two] = (char)HinduNumbers.Two,
-            [(char)EnglishNumbers.Three] = (char)HinduNumbers.Three,
-            [(char)EnglishNumbers.Four] = (char)HinduNumbers.Four,
-            [(char)EnglishNumbers.Five] = (char)HinduNumbers.Five,
-            [(char)EnglishNumbers.Six] = (char)HinduNumbers.Six,
-            [(char)EnglishNumbers.Seven] = (char)HinduNumbers.Seven,
-            [(char)EnglishNumbers.Eight] = (char)HinduNumbers.Eight,
-            [(char)EnglishNumbers.Nine] = (char)HinduNumbers.Nine,
+            [(int)EnglishNumbers.Zero] = (int)HinduNumbers.Zero,
+            [(int)EnglishNumbers.One] = (int)HinduNumbers.One,
+            [(int)EnglishNumbers.Two] = (int)HinduNumbers.Two,
+            [(int)EnglishNumbers.Three] = (int)HinduNumbers.Three,
+            [(int)EnglishNumbers.Four] = (int)HinduNumbers.Four,
+            [(int)EnglishNumbers.Five] = (int)HinduNumbers.Five,
+            [(int)EnglishNumbers.Six] = (int)HinduNumbers.Six,
+            [(int)EnglishNumbers.Seven] = (int)HinduNumbers.Seven,
+            [(int)EnglishNumbers.Eight] = (int)HinduNumbers.Eight,
+            [(int)EnglishNumbers.Nine] = (int)HinduNumbers.Nine,
         };
 
 
@@ -56,35 +56,35 @@ namespace RTLTMPro
                 if ((ArabicGeneralLetters)iChar is ArabicGeneralLetters.Lam && i < input.Length - 1 && HandleSpecialLam(input, output, i))
                 {
                     if (i > 0) {
-                        char converted = (char)output.Get(i);
+                        int converted = output.Get(i);
                         int previousIndexLetter = input.Get(i - 1);
 
                         if (CanCharacterBeConnectedToNext(previousIndexLetter))
                         {
-                            output.Set(i, (char)(converted + 1));
+                            output.Set(i, converted + 1);
                         }
                     }
                     // Skip over the 0xFFFF character HandleSpecialLam injects.
                     i++;
-                }  else if (TextUtils.IsGlyphFixedArabicCharacter((char)iChar))
+                }  else if (TextUtils.IsGlyphFixedArabicCharacter(iChar))
                 {
-                    char converted = GlyphTable.Convert((char)iChar);
+                    int converted = GlyphTable.Convert(iChar);
 
                     if (IsMiddleLetter(input, i))
                     {
-                        output.Set(i, (char)(converted + 3));
+                        output.Set(i, converted + 3);
                     }
                     else if (IsFinishingLetter(input, i))
                     {
-                        output.Set(i, (char)(converted + 1));
+                        output.Set(i, converted + 1);
                     }
                     else if (IsLeadingLetter(input, i))
                     {
-                        output.Set(i, (char)(converted + 2));
+                        output.Set(i, converted + 2);
                     }
                     else
                     {
-                        output.Set(i, (char)converted);
+                        output.Set(i, converted);
                     }
                 }
             }
@@ -113,10 +113,10 @@ namespace RTLTMPro
             {
                 if (farsi && (ArabicGeneralLetters)text.Get(i) is ArabicGeneralLetters.Yeh)
                 {
-                    text.Set(i, (char)ArabicGeneralLetters.FarsiYeh);
+                    text.Set(i, (int)ArabicGeneralLetters.FarsiYeh);
                 } else if (farsi is false && (ArabicGeneralLetters)text.Get(i) is ArabicGeneralLetters.FarsiYeh)
                 {
-                    text.Set(i, (char)ArabicGeneralLetters.Yeh);
+                    text.Set(i, (int)ArabicGeneralLetters.Yeh);
                 }
             }
         }
@@ -137,20 +137,20 @@ namespace RTLTMPro
             bool isFixed;
             switch (input.Get(i + 1))
             {
-                case (char)ArabicGeneralLetters.AlefHamzaBelow:
-                    output.Set(i, (char)0xFEF9);
+                case (int)ArabicGeneralLetters.AlefHamzaBelow:
+                    output.Set(i, 0xFEF9);
                     isFixed = true;
                     break;
-                case (char)ArabicGeneralLetters.Alef:
-                    output.Set(i, (char)0xFEFB);
+                case (int)ArabicGeneralLetters.Alef:
+                    output.Set(i, 0xFEFB);
                     isFixed = true;
                     break;
-                case (char)ArabicGeneralLetters.AlefHamzaAbove:
-                    output.Set(i, (char)0xFEF7);
+                case (int)ArabicGeneralLetters.AlefHamzaAbove:
+                    output.Set(i, 0xFEF7);
                     isFixed = true;
                     break;
-                case (char)ArabicGeneralLetters.AlefMaddaAbove:
-                    output.Set(i, (char)0xFEF5);
+                case (int)ArabicGeneralLetters.AlefMaddaAbove:
+                    output.Set(i, 0xFEF5);
                     isFixed = true;
                     break;
                 default:
@@ -160,7 +160,7 @@ namespace RTLTMPro
 
             if (isFixed)
             {
-                output.Set(i + 1, (char)0xFFFF);
+                output.Set(i + 1, 0xFFFF);
             }
 
             return isFixed;
@@ -174,16 +174,16 @@ namespace RTLTMPro
         /// <returns>Converted number</returns>
         internal static void FixNumbers(FastStringBuilder text, bool farsi)
         {
-            text.Replace((char)EnglishNumbers.Zero, farsi ? (char)FarsiNumbers.Zero : (char)HinduNumbers.Zero);
-            text.Replace((char)EnglishNumbers.One, farsi ? (char)FarsiNumbers.One : (char)HinduNumbers.One);
-            text.Replace((char)EnglishNumbers.Two, farsi ? (char)FarsiNumbers.Two : (char)HinduNumbers.Two);
-            text.Replace((char)EnglishNumbers.Three, farsi ? (char)FarsiNumbers.Three : (char)HinduNumbers.Three);
-            text.Replace((char)EnglishNumbers.Four, farsi ? (char)FarsiNumbers.Four : (char)HinduNumbers.Four);
-            text.Replace((char)EnglishNumbers.Five, farsi ? (char)FarsiNumbers.Five : (char)HinduNumbers.Five);
-            text.Replace((char)EnglishNumbers.Six, farsi ? (char)FarsiNumbers.Six : (char)HinduNumbers.Six);
-            text.Replace((char)EnglishNumbers.Seven, farsi ? (char)FarsiNumbers.Seven : (char)HinduNumbers.Seven);
-            text.Replace((char)EnglishNumbers.Eight, farsi ? (char)FarsiNumbers.Eight : (char)HinduNumbers.Eight);
-            text.Replace((char)EnglishNumbers.Nine, farsi ? (char)FarsiNumbers.Nine : (char)HinduNumbers.Nine);
+            text.Replace((int)EnglishNumbers.Zero, farsi ? (int)FarsiNumbers.Zero : (int)HinduNumbers.Zero);
+            text.Replace((int)EnglishNumbers.One, farsi ? (int)FarsiNumbers.One : (int)HinduNumbers.One);
+            text.Replace((int)EnglishNumbers.Two, farsi ? (int)FarsiNumbers.Two : (int)HinduNumbers.Two);
+            text.Replace((int)EnglishNumbers.Three, farsi ? (int)FarsiNumbers.Three : (int)HinduNumbers.Three);
+            text.Replace((int)EnglishNumbers.Four, farsi ? (int)FarsiNumbers.Four : (int)HinduNumbers.Four);
+            text.Replace((int)EnglishNumbers.Five, farsi ? (int)FarsiNumbers.Five : (int)HinduNumbers.Five);
+            text.Replace((int)EnglishNumbers.Six, farsi ? (int)FarsiNumbers.Six : (int)HinduNumbers.Six);
+            text.Replace((int)EnglishNumbers.Seven, farsi ? (int)FarsiNumbers.Seven : (int)HinduNumbers.Seven);
+            text.Replace((int)EnglishNumbers.Eight, farsi ? (int)FarsiNumbers.Eight : (int)HinduNumbers.Eight);
+            text.Replace((int)EnglishNumbers.Nine, farsi ? (int)FarsiNumbers.Nine : (int)HinduNumbers.Nine);
         }
 
         /// <summary>
@@ -194,7 +194,7 @@ namespace RTLTMPro
         /// <returns>Text with converted numbers</returns>
         internal static void FixNumbersOutsideOfTags(FastStringBuilder text, bool farsi)
         {
-            var englishDigits = new HashSet<char>(englishToFarsiNumberMap.Keys);
+            var englishDigits = new HashSet<int>(englishToFarsiNumberMap.Keys);
             for (int i = 0; i < text.Length; i++)
             {
                 var iChar = text.Get(i);
@@ -219,9 +219,9 @@ namespace RTLTMPro
                     if (sawValidTag) continue;
                 }
 
-                if (englishDigits.Contains((char)iChar))
+                if (englishDigits.Contains(iChar))
                 {
-                    text.Set(i, farsi ? englishToFarsiNumberMap[(char)iChar] : englishToHinduNumberMap[(char)iChar]);
+                    text.Set(i, farsi ? englishToFarsiNumberMap[iChar] : englishToHinduNumberMap[iChar]);
                 }
             }
         }
@@ -303,14 +303,14 @@ namespace RTLTMPro
                 (ArabicGeneralLetters)character is not ArabicGeneralLetters.Zain &&
                 (ArabicGeneralLetters)character is not ArabicGeneralLetters.Jeh &&
                 (ArabicGeneralLetters)character is not ArabicGeneralLetters.Waw &&
-                TextUtils.IsGlyphFixedArabicCharacter((char)character);
+                TextUtils.IsGlyphFixedArabicCharacter(character);
         }
 
         private static bool CanCharacterBeConnectedToPrevious(int character)
         {
             return
                 (ArabicGeneralLetters)character is not ArabicGeneralLetters.Hamza &&
-                TextUtils.IsGlyphFixedArabicCharacter((char)character);
+                TextUtils.IsGlyphFixedArabicCharacter(character);
         }
     }
 

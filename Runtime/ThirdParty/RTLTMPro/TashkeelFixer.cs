@@ -7,7 +7,7 @@ namespace RTLTMPro
     {
         private static readonly List<TashkeelLocation> tashkeelLocations = new List<TashkeelLocation>(100);
 
-        private static readonly HashSet<char> tashkeelCharactersSet = new HashSet<char>() {
+        private static readonly HashSet<int> tashkeelCharactersSet = new HashSet<int>() {
             (char)TashkeelCharacters.Fathan,
             (char)TashkeelCharacters.Dammatan,
             (char)TashkeelCharacters.Kasratan,
@@ -51,7 +51,7 @@ namespace RTLTMPro
             for (int i = 0; i < input.Length; i++)
             {
                 int curChar = input.Get(i);
-                if (Char32Utils.IsUnicode16Char(curChar) && tashkeelCharactersSet.Contains((char)curChar))
+                if (tashkeelCharactersSet.Contains(curChar))
                 {
                     tashkeelLocations.Add(new TashkeelLocation((TashkeelCharacters)curChar, i));
                 }

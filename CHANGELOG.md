@@ -6,6 +6,8 @@ Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ### Fixed
 
+- Preserve supplementary Unicode scalars through Arabic shaping, number conversion and bidi mirroring; cover emoji and ZWJ sequences in RTL and Thai TMP meshes.
+
 - Keep TMP's logical layout in LTR mode and apply Unicode bidi order to complete .NET text elements. Mixed Latin/digit runs remain readable; Arabic bases and marks retain TMP spacing, positioning, wrapping, and alignment together.
 - Exercise real TMP meshes across spacing, alignment, mixed scripts, rich text, and line wrapping; reject empty corpus captures.
 

@@ -17,7 +17,7 @@ namespace RiseOn.Localization.Tests {
             const string folder = "Assets/LocalizationReview";
             Directory.CreateDirectory(folder);
             var families = LocalizationReviewPlayer.Families;
-            foreach (var family in families.Distinct()) {
+            foreach (var family in families.Concat(new[] { "symbols" }).Distinct()) {
                 var path = folder + "/" + family + ".asset";
                 if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path) != null) continue;
                 var sourcePath = folder + "/" + family + ".ttf";
@@ -29,6 +29,11 @@ namespace RiseOn.Localization.Tests {
                 AssetDatabase.CreateAsset(font, path);
                 if (font.material != null) AssetDatabase.AddObjectToAsset(font.material, font);
                 foreach (var texture in font.atlasTextures) if (texture != null) AssetDatabase.AddObjectToAsset(texture, font);
+            }
+            var symbols = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/symbols.asset");
+            foreach (var family in families.Distinct()) {
+                var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/" + family + ".asset");
+                if (!font.fallbackFontAssetTable.Contains(symbols)) { font.fallbackFontAssetTable.Add(symbols); EditorUtility.SetDirty(font); }
             }
             AssetDatabase.SaveAssets();
             return families.Select(family => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/" + family + ".asset")).ToArray();

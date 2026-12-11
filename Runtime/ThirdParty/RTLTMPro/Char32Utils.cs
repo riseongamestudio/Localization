@@ -13,39 +13,32 @@ namespace RTLTMPro {
 
         // Wrappers for TextUtil methods
         internal static bool IsRTLCharacter(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return TextUtils.IsRTLCharacter((char)ch);
+            return TextUtils.IsRTLCharacter(ch);
         }
 
         internal static bool IsEnglishLetter(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return TextUtils.IsEnglishLetter((char)ch);
+            return TextUtils.IsEnglishLetter(ch);
         }
 
         internal static bool IsNumber(int ch, bool preserveNumbers, bool farsi) {
-            if (!IsUnicode16Char(ch)) return false;
-            return TextUtils.IsNumber((char)ch, preserveNumbers, farsi);
+            return TextUtils.IsNumber(ch, preserveNumbers, farsi);
         }
 
         // Wrappers for System.Char (char) methods
         internal static bool IsSymbol(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return char.IsSymbol((char)ch);
+            return char.IsSymbol(char.ConvertFromUtf32(ch), 0);
         }
 
         internal static bool IsLetter(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return char.IsLetter((char)ch);
+            return char.IsLetter(char.ConvertFromUtf32(ch), 0);
         }
 
         internal static bool IsPunctuation(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return char.IsPunctuation((char)ch);
+            return char.IsPunctuation(char.ConvertFromUtf32(ch), 0);
         }
 
         internal static bool IsWhiteSpace(int ch) {
-            if (!IsUnicode16Char(ch)) return false;
-            return char.IsWhiteSpace((char)ch);
+            return char.IsWhiteSpace(char.ConvertFromUtf32(ch), 0);
         }
 
         

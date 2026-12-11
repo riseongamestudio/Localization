@@ -54,14 +54,14 @@ namespace RTLTMPro
             static void ExpandShaddaCombinations(FastStringBuilder input) {
                 var expanded = new FastStringBuilder(input.Length + TashkeelFixer.ShaddaCombinationMap.Count);
                 for (var index = 0; index < input.Length; index++) {
-                    var character = (char)input.Get(index);
+                    var character = input.Get(index);
                     var mark = '\0';
                     foreach (var pair in TashkeelFixer.ShaddaCombinationMap) {
                         if (pair.Value != character) continue;
                         mark = pair.Key;
                         break;
                     }
-                    if (mark is not '\0') { expanded.Append((char)TashkeelCharacters.Shadda); expanded.Append(mark); }
+                    if (mark is not '\0') { expanded.Append((int)TashkeelCharacters.Shadda); expanded.Append(mark); }
                     else expanded.Append(character);
                 }
                 input.SetValue(expanded);

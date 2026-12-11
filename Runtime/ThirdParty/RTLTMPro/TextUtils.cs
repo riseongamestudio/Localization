@@ -32,19 +32,19 @@ namespace RTLTMPro
         private const char ArabicPresentationFormsBBlockLow  = (char)0xFE70;
         private const char ArabicPresentationFormsBBlockHigh = (char)0xFEFF;
 
-        internal static bool IsArabicPresentationForm(char ch)
+        internal static bool IsArabicPresentationForm(int ch)
         {
             return ch >= ArabicPresentationFormsABlockLow && ch <= ArabicPresentationFormsABlockHigh
                 || ch >= ArabicPresentationFormsBBlockLow && ch <= ArabicPresentationFormsBBlockHigh;
         }
 
-        internal static bool IsPunctuation(char ch)
+        internal static bool IsPunctuation(int ch)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            var category = CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(ch), 0);
             return category is UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation or UnicodeCategory.OtherPunctuation;
         }
 
-        internal static bool IsNumber(char ch, bool preserveNumbers, bool farsi)
+        internal static bool IsNumber(int ch, bool preserveNumbers, bool farsi)
         {
             if (preserveNumbers)
                 return IsEnglishNumber(ch);
@@ -55,31 +55,31 @@ namespace RTLTMPro
             return IsHinduNumber(ch);
         }
 
-        internal static bool IsEnglishNumber(char ch)
+        internal static bool IsEnglishNumber(int ch)
         {
             return ch >= (char) EnglishNumbers.Zero && ch <= (char) EnglishNumbers.Nine;
         }
 
-        internal static bool IsFarsiNumber(char ch)
+        internal static bool IsFarsiNumber(int ch)
         {
             return ch >= (char) FarsiNumbers.Zero && ch <= (char) FarsiNumbers.Nine;
         }
 
-        internal static bool IsHinduNumber(char ch)
+        internal static bool IsHinduNumber(int ch)
         {
             return ch >= (char) HinduNumbers.Zero && ch <= (char) HinduNumbers.Nine;
         }
 
-        internal static bool IsEnglishLetter(char ch)
+        internal static bool IsEnglishLetter(int ch)
         {
             return ch >= UpperCaseA && ch <= UpperCaseZ || ch >= LowerCaseA && ch <= LowerCaseZ;
         }
 
-        internal static bool IsHebrewCharacter(char ch) {
+        internal static bool IsHebrewCharacter(int ch) {
             return ch >= HebrewLow && ch <= HebrewHigh;
         }
 
-        internal static bool IsArabicCharacter(char ch) {
+        internal static bool IsArabicCharacter(int ch) {
             return ch >= ArabicBaseBlockLow && ch <= ArabicBaseBlockHigh
                 || ch >= ArabicExtendedABlockLow && ch <= ArabicExtendedABlockHigh
                 || ch >= ArabicExtendedBBlockLow && ch <= ArabicExtendedBBlockHigh
@@ -92,7 +92,7 @@ namespace RTLTMPro
         /// </summary>
         /// <param name="ch">Character to check</param>
         /// <returns><see langword="true" /> if character is supported. otherwise <see langword="false" /></returns>
-        internal static bool IsRTLCharacter(char ch) {
+        internal static bool IsRTLCharacter(int ch) {
             if (IsHebrewCharacter(ch)) return true;
             if (IsArabicCharacter(ch)) return true;
             return false;
@@ -103,7 +103,7 @@ namespace RTLTMPro
         /// </summary>
         /// <param name="ch">Character to check</param>
         /// <returns><see langword="true" /> if character is known and will get glyph fixed. otherwise <see langword="false" /></returns>
-        internal static bool IsGlyphFixedArabicCharacter(char ch)
+        internal static bool IsGlyphFixedArabicCharacter(int ch)
         {
             switch (ch)
             {
@@ -162,8 +162,10 @@ namespace RTLTMPro
         internal static bool IsRTLInput(string input)
         {
             bool insideTag = false;
-            foreach (char character in input)
+            for (var index = 0; index < input.Length; index++)
             {
+                var character = char.ConvertToUtf32(input, index);
+                if (character > 0xFFFF) index++;
                 switch (character)
                 {
                     case '<':
@@ -180,7 +182,7 @@ namespace RTLTMPro
                     continue;
                 }
 
-                if (char.IsLetter(character))
+                if (char.IsLetter(char.ConvertFromUtf32(character), 0))
                 {
                     return IsRTLCharacter(character);
                 }

@@ -11,8 +11,8 @@ namespace RiseOn.Localization.Tests {
     // Reusable corpus runner for batch graphics, IL2CPP and the allocated Android device.
     public class LocalizationReviewPlayer : MonoBehaviour {
         [SerializeField] public TMP_FontAsset[] fonts;
-        internal static readonly string[] Tags = { "ar", "ar-yeh", "ar-mixed", "th", "zh-Hans", "ja", "ko" };
-        internal static readonly string[] Families = { "notosansarabic", "notosansarabic", "notosansarabic", "notosansthai", "notosanssc", "notosansjp", "notosanskr" };
+        internal static readonly string[] Tags = { "ar", "ar-yeh", "ar-mixed", "th", "zh-Hans", "ja", "ko", "ar-astral", "th-astral" };
+        internal static readonly string[] Families = { "notosansarabic", "notosansarabic", "notosansarabic", "notosansthai", "notosanssc", "notosansjp", "notosanskr", "notosansarabic", "notosansthai" };
         internal static readonly string[] Texts = {
             "السَّلَامُ عَلَيْكُمْ (123) Shop $4.99 لاعب واحد، 22 لاعبًا",
             "علي في دبي يشتري 123 Shop",
@@ -20,7 +20,9 @@ namespace RiseOn.Localization.Tests {
             "สวัสดีผู้เล่นเก้าอี้น้ำชาผู้เล่นระดับที่ 22 (123) Shop",
             "你好，世界！玩家 22 人。（商店）这是很长的句子，用于测试自动换行。",
             "こんにちは、世界！プレイヤー 22 人。（ショップ）長い文章の改行を確認します。Shop 123",
-            "안녕하세요, 세계! 플레이어 22명. (상점) 긴 문장의 줄바꿈을 확인합니다. Shop 123"
+            "안녕하세요, 세계! 플레이어 22명. (상점) 긴 문장의 줄바꿈을 확인합니다. Shop 123",
+            "بِسْمِ \U0001F600 \U0001F469\u200D\U0001F4BB Shop 123",
+            "สวัสดี \U0001F600 \U0001F469\u200D\U0001F4BB ผู้เล่น 123"
         };
         [Serializable] internal sealed class Evidence {
             public string unity, platform, device, error;
@@ -58,7 +60,7 @@ namespace RiseOn.Localization.Tests {
                     var go = new GameObject("Corpus text", typeof(RectTransform)); go.transform.SetParent(canvas.transform, false);
                     var target = go.AddComponent<TextMeshProUGUI>(); target.font = assets[sample]; target.fontSize = 32; target.color = Color.black;
                     target.rectTransform.sizeDelta = new Vector2(280, 450); target.margin = Vector4.zero;
-                    var tag = Tags[sample].StartsWith("ar", StringComparison.Ordinal) ? "ar" : Tags[sample];
+                    var tag = Tags[sample].StartsWith("ar", StringComparison.Ordinal) ? "ar" : Tags[sample] is "th-astral" ? "th" : Tags[sample];
                     var logical = TextProcessing.Present(Texts[sample], tag, out var rtl, out _);
                     target.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
                     if (rtl) target.OnPreRenderText += info => TmpBidi.Apply(info, logical);
@@ -68,7 +70,7 @@ namespace RiseOn.Localization.Tests {
                     var row = new Row { tag = Tags[sample], logical = Texts[sample], presented = logical, characters = info.characterCount, lines = info.lineCount };
                     evidence.rows.Add(row);
                     row.missing = Enumerable.Range(0, info.characterCount).Count(index => info.characterInfo[index].isVisible && (info.characterInfo[index].textElement == null || info.characterInfo[index].textElement.glyphIndex is 0));
-                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).Select(character => char.ConvertFromUtf32(character.character)))));
+                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).Select(character => char.ConvertFromUtf32(char.ConvertToUtf32(logical, character.index))))));
                     Capture(camera, render, Path.Combine(output, "tmp-" + Tags[sample] + ".png"));
                     if (row.missing > 0 || row.characters is 0) throw new InvalidOperationException("Missing glyphs or empty mesh: " + row.tag + " / " + row.missing);
                     if (sample is 0) {

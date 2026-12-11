@@ -67,9 +67,15 @@ namespace RiseOn.Localization {
                 var scalar = char.ConvertToUtf32(logical, index);
                 offsets.Add(index); scalars.Add(scalar); index += scalar > 0xFFFF ? 2 : 1;
             }
-            var levels = Levels(scalars.ToArray()); var characters = logical.ToCharArray();
-            for (var index = 0; index < levels.Length; index++) if ((levels[index] & 1) is 1 && scalars[index] <= 0xFFFF) characters[offsets[index]] = (char)BidiCharacters.Mirror(scalars[index]);
-            return new string(characters);
+            var levels = Levels(scalars.ToArray()); var characters = new StringBuilder(logical.Length);
+            var copied = 0;
+            for (var index = 0; index < levels.Length; index++) {
+                characters.Append(logical, copied, offsets[index] - copied);
+                characters.Append(char.ConvertFromUtf32((levels[index] & 1) is 1 ? BidiCharacters.Mirror(scalars[index]) : scalars[index]));
+                copied = offsets[index] + (scalars[index] > 0xFFFF ? 2 : 1);
+            }
+            characters.Append(logical, copied, logical.Length - copied);
+            return characters.ToString();
         }
         internal static void Apply(TMP_TextInfo info, string logical) {
             if (info.characterCount is 0) return;

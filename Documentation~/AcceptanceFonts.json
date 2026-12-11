@@ -54,5 +54,13 @@
     "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252",
     "bytes": 10414588,
     "licenseFile": "AcceptanceFontLicenses/notosanskr.txt"
+  },
+  {
+    "family": "symbols",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf",
+    "gitBlob": "c2c26ab612a88a8610ff9cfbb89299bf2aea6c7a",
+    "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551",
+    "bytes": 1982596,
+    "licenseFile": "AcceptanceFontLicenses/notoemoji.txt"
   }
 ]
