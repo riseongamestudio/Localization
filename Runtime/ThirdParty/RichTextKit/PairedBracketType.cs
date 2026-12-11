@@ -1,16 +1,16 @@
-﻿// RichTextKit
+﻿// RichTextKi
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
-// 
-// Licensed under the Apache License, Version 2.0 (the "License"); you may 
-// not use this product except in compliance with the License. You may obtain 
-// a copy of the License at
-// 
+//
+// Licensed under the Apache License, Version 2.0 (the "License"); you may
+// not use this product except in compliance with the License. You may obtain
+// a copy of the License a
+//
 // http://www.apache.org/licenses/LICENSE-2.0
-// 
-// Unless required by applicable law or agreed to in writing, software 
-// distributed under the License is distributed on an "AS IS" BASIS, WITHOUT 
-// WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the 
-// License for the specific language governing permissions and limitations 
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+// WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+// License for the specific language governing permissions and limitations
 // under the License.
 
 using System;
@@ -19,13 +19,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Topten.RichTextKit
+namespace Topten.RichTextKi
 {
     /// <summary>
     /// Unicode paired bracket types
     /// </summary>
     /// <remarks>
-    /// Note, these need to match those used by the JavaScript script that
+    /// Note, these need to match those used by the JavaScript script tha
     /// generates the .trie resources
     /// </remarks>
     enum PairedBracketType : byte

@@ -1,16 +1,16 @@
-﻿// RichTextKit
+﻿// RichTextKi
 // Copyright © 2019-2020 Topten Software. All Rights Reserved.
-// 
-// Licensed under the Apache License, Version 2.0 (the "License"); you may 
-// not use this product except in compliance with the License. You may obtain 
-// a copy of the License at
-// 
+//
+// Licensed under the Apache License, Version 2.0 (the "License"); you may
+// not use this product except in compliance with the License. You may obtain
+// a copy of the License a
+//
 // http://www.apache.org/licenses/LICENSE-2.0
-// 
-// Unless required by applicable law or agreed to in writing, software 
-// distributed under the License is distributed on an "AS IS" BASIS, WITHOUT 
-// WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the 
-// License for the specific language governing permissions and limitations 
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+// WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+// License for the specific language governing permissions and limitations
 // under the License.
 
 using System;
@@ -20,19 +20,19 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using Topten.RichTextKit.Utils;
 
-namespace Topten.RichTextKit
+namespace Topten.RichTextKi
 {
     /// <summary>
     /// Implementation of Unicode Bidirection Algorithm (UAX #9)
     /// https://unicode.org/reports/tr9/
     /// </summary>
     /// <remarks>
-    /// The Bidi algorithm uses a number of memory arrays for resolved 
-    /// types, level information, bracket types, x9 removal maps and 
+    /// The Bidi algorithm uses a number of memory arrays for resolved
+    /// types, level information, bracket types, x9 removal maps and
     /// more...
-    /// 
+    ///
     /// This implementation of the Bidi algorithm has been designed
-    /// to reduce memory pressure on the GC by re-using the same 
+    /// to reduce memory pressure on the GC by re-using the same
     /// work buffers, so instances of this class should be re-used
     /// as much as possible.
     /// </remarks>
@@ -183,7 +183,7 @@ namespace Topten.RichTextKit
         sbyte stateParagraphEmbeddingLevel;
 
         /// <summary>
-        /// Status stack entry used while resolving explicit
+        /// Status stack entry used while resolving explici
         /// embedding levels
         /// </summary>
         struct Status
@@ -194,7 +194,7 @@ namespace Topten.RichTextKit
         }
 
         /// <summary>
-        /// The status stack used during resolution of explicit 
+        /// The status stack used during resolution of explici
         /// embedding and isolating runs
         /// </summary>
         Stack<Status> stateStatusStack = new Stack<Status>();
@@ -210,7 +210,7 @@ namespace Topten.RichTextKit
         List<LevelRun> stateLevelRuns = new List<LevelRun>();
 
         /// <summary>
-        /// Mapping for the current isolating sequence, built
+        /// Mapping for the current isolating sequence, buil
         /// by joining level runs from the x9 map.
         /// </summary>
         Buffer<int> stateIsolatedRunMapping = new Buffer<int>();
@@ -221,7 +221,7 @@ namespace Topten.RichTextKit
         Stack<int> statePendingIsolateOpenings = new Stack<int>();
 
         /// <summary>
-        /// Build a list of matching isolates for a directionality slice 
+        /// Build a list of matching isolates for a directionality slice
         /// Implements BD9
         /// </summary>
         void FindIsolatePairs()
@@ -231,7 +231,7 @@ namespace Topten.RichTextKit
                 return;
 
             // Lets double check this as we go and clear the flag
-            // if there actually aren't any isolate pairs as this might
+            // if there actually aren't any isolate pairs as this migh
             // mean we can skip some later steps
             stateHasIsolates = false;
 
@@ -641,7 +641,7 @@ namespace Topten.RichTextKit
         /// </summary>
         /// <remarks>
         /// This method resolves the sos and eos values for the run
-        /// and adds the run to the list
+        /// and adds the run to the lis
         /// /// </remarks>
         /// <param name="start">The index of the start of the run (in x9 removed units)</param>
         /// <param name="length">The length of the run (in x9 removed units)</param>
@@ -675,7 +675,7 @@ namespace Topten.RichTextKit
             }
             var eos = DirectionFromLevel(Math.Max(nextLevel, level));
 
-            // Add the run            
+            // Add the run
             stateLevelRuns.Add(new LevelRun(start, length, level, sos, eos));
         }
 
@@ -745,7 +745,7 @@ namespace Topten.RichTextKit
                 // Clear the mapping
                 stateIsolatedRunMapping.Clear();
 
-                // Combine mappings from this run and all runs that continue on from it
+                // Combine mappings from this run and all runs that continue on from i
                 var runIndex = 0;
                 Directionality eos = stateLevelRuns[0].eos;
                 Directionality sos = stateLevelRuns[0].sos;
@@ -759,7 +759,7 @@ namespace Topten.RichTextKit
                     // last level run that comprises it.
                     eos = r.eos;
 
-                    // Remove this run as we've now processed it
+                    // Remove this run as we've now processed i
                     stateLevelRuns.RemoveAt(runIndex);
 
                     // Add the x9 map indicies for the run range to the mapping
@@ -821,13 +821,13 @@ namespace Topten.RichTextKit
         MappedSlice<sbyte> stateRunLevels;
 
         /// <summary>
-        /// A mapped slice of the paired bracket types of the isolating 
+        /// A mapped slice of the paired bracket types of the isolating
         /// run currently being processed
         /// </summary>
         MappedSlice<PairedBracketType> stateRunPairedBracketTypes;
 
         /// <summary>
-        /// A mapped slice of the paired bracket values of the isolating 
+        /// A mapped slice of the paired bracket values of the isolating
         /// run currently being processed
         /// </summary>
         MappedSlice<int> stateRunPairedBracketValues;
@@ -1075,7 +1075,7 @@ namespace Topten.RichTextKit
                         continue;
                     }
 
-                    // Case "c" - found opposite strong type found, look before to establish context
+                    // Case "c" - found opposite strong type found, look before to establish contex
                     dir = InspectBeforePairedBracket(pb, sos);
                     if (dir == stateRunDirection || dir is Directionality.ON)
                     {
@@ -1201,7 +1201,7 @@ namespace Topten.RichTextKit
         const int MaxPairedBracketDepth = 63;
 
         /// <summary>
-        /// Re-useable list of pending opening brackets used by the 
+        /// Re-useable list of pending opening brackets used by the
         /// LocatePairedBrackets method
         /// </summary>
         List<int> statePendingOpeningBrackets = new List<int>();
@@ -1223,8 +1223,8 @@ namespace Topten.RichTextKit
 
             // Since List.Sort is expensive on memory if called often (it internally
             // allocates an ArraySorted object) and since we will rarely have many
-            // items in this list (most paragraphs will only have a handful of bracket
-            // pairs - if that), we use a simple linear lookup and insert most of the 
+            // items in this list (most paragraphs will only have a handful of bracke
+            // pairs - if that), we use a simple linear lookup and insert most of the
             // time.  If there are more that `sortLimit` paired brackets we abort th
             // linear searching/inserting and using List.Sort at the end.
             const int sortLimit = 8;
@@ -1251,7 +1251,7 @@ namespace Topten.RichTextKit
                         {
                             if (stateRunPairedBracketValues[ich] == stateRunPairedBracketValues[statePendingOpeningBrackets[i]])
                             {
-                                // Add this paired bracket set
+                                // Add this paired bracket se
                                 var opener = statePendingOpeningBrackets[i];
                                 if (statePairedBrackets.Count < sortLimit)
                                 {
@@ -1306,7 +1306,7 @@ namespace Topten.RichTextKit
         }
 
         /// <summary>
-        /// Look for a strong type before a paired bracket
+        /// Look for a strong type before a paired bracke
         /// </summary>
         /// <param name="pb">The paired bracket set to be inspected</param>
         /// <param name="sos">The sos in case nothing found before the bracket</param>
@@ -1323,7 +1323,7 @@ namespace Topten.RichTextKit
         }
 
         /// <summary>
-        /// Sets the direction of a bracket pair, including setting the direction of 
+        /// Sets the direction of a bracket pair, including setting the direction of
         /// NSM's inside the brackets and following.
         /// </summary>
         /// <param name="pb">The paired brackets</param>
@@ -1359,17 +1359,17 @@ namespace Topten.RichTextKit
         struct BracketPair
         {
             /// <summary>
-            /// Index of the opening bracket
+            /// Index of the opening bracke
             /// </summary>
             public int OpeningIndex;
 
             /// <summary>
-            /// Index of the closing bracket
+            /// Index of the closing bracke
             /// </summary>
             public int ClosingIndex;
 
             /// <summary>
-            /// Constructs a new paired bracket
+            /// Constructs a new paired bracke
             /// </summary>
             /// <param name="openingIndex">Index of the opening bracket</param>
             /// <param name="closingIndex">Index of the closing bracket</param>
@@ -1408,7 +1408,7 @@ namespace Topten.RichTextKit
                     for (int j = i - 1; j >= 0; --j)
                     {
                         if (IsWhitespace(originalTypes[j]))
-                        { // including format
+                        { // including forma
                           // codes
                             levels[j] = paragraphEmbeddingLevel;
                         }
