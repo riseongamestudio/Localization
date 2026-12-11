@@ -1,0 +1,105 @@
+﻿using System;
+using System.Collections.Generic;
+using TMPro;
+using Topten.RichTextKit;
+using Topten.RichTextKit.Utils;
+using UnityEngine;
+
+namespace RiseOn.Localization {
+    internal static class TmpBidi {
+        // Resolve each paragraph first. UAX #9 L1/L2 then apply to TMP's actual wrapped lines.
+        internal static sbyte[] Levels(int[] scalars, sbyte paragraphLevel = 1) {
+            var types = new Directionality[scalars.Length];
+            var brackets = new PairedBracketType[scalars.Length];
+            var pairs = new int[scalars.Length];
+            var levels = new sbyte[scalars.Length];
+            for (var index = 0; index < scalars.Length; index++) {
+                types[index] = BidiCharacters.Class(scalars[index]);
+                brackets[index] = BidiCharacters.Bracket(scalars[index], out var pair);
+                pairs[index] = brackets[index] is PairedBracketType.o ? Canon(pair) : Canon(scalars[index]);
+            }
+            for (var start = 0; start < scalars.Length;) {
+                var end = start;
+                while (end < scalars.Length && types[end] is not Directionality.B) end++;
+                if (end < scalars.Length) end++;
+                var length = end - start;
+                Bidi.Instance.Value.Process(new Slice<Directionality>(types, start, length), new Slice<PairedBracketType>(brackets, start, length), new Slice<int>(pairs, start, length), paragraphLevel, null, null, null, new Slice<sbyte>(levels, start, length));
+                start = end;
+            }
+            return levels;
+        }
+        private static int Canon(int scalar) { return scalar is 0x3008 ? 0x2329 : scalar is 0x3009 ? 0x232A : scalar; }
+        internal static int[] Order(int[] scalars, sbyte[] paragraphLevels, int start, int count, sbyte paragraphLevel = 1) {
+            var levels = new sbyte[count];
+            Array.Copy(paragraphLevels, start, levels, 0, count);
+            for (var index = count - 1; index >= 0; index--) {
+                var type = BidiCharacters.Class(scalars[start + index]);
+                if (type is not (Directionality.WS or Directionality.S or Directionality.B or Directionality.BN or Directionality.PDF or Directionality.LRE or Directionality.RLE or Directionality.LRO or Directionality.RLO or Directionality.LRI or Directionality.RLI or Directionality.FSI or Directionality.PDI)) break;
+                levels[index] = paragraphLevel;
+            }
+            var order = new int[count];
+            sbyte maximum = 0;
+            for (var index = 0; index < count; index++) { order[index] = index; maximum = Math.Max(maximum, levels[index]); }
+            for (var level = maximum; level >= 1; level--) {
+                for (var index = 0; index < count;) {
+                    if (levels[index] < level) { index++; continue; }
+                    var first = index++;
+                    while (index < count && levels[index] >= level) index++;
+                    Array.Reverse(order, first, index - first);
+                }
+            }
+            return order;
+        }
+        internal static string Mirror(string logical) {
+            var scalars = new List<int>(); var offsets = new List<int>();
+            for (var index = 0; index < logical.Length;) {
+                if (logical[index] is '<' && index + 1 < logical.Length && (char.IsLetter(logical[index + 1]) || logical[index + 1] is '/')) {
+                    var end = logical.IndexOf('>', index + 1);
+                    if (end >= 0) { index = end + 1; continue; }
+                }
+                var scalar = char.ConvertToUtf32(logical, index);
+                offsets.Add(index); scalars.Add(scalar); index += scalar > 0xFFFF ? 2 : 1;
+            }
+            var levels = Levels(scalars.ToArray()); var characters = logical.ToCharArray();
+            for (var index = 0; index < levels.Length; index++) if ((levels[index] & 1) is 1 && scalars[index] <= 0xFFFF) characters[offsets[index]] = (char)BidiCharacters.Mirror(scalars[index]);
+            return new string(characters);
+        }
+        internal static void Apply(TMP_TextInfo info, string logical) {
+            if (info.characterCount is 0) return;
+            var scalars = new int[info.characterCount];
+            for (var index = 0; index < scalars.Length; index++) {
+                var offset = info.characterInfo[index].index;
+                scalars[index] = offset < logical.Length ? char.ConvertToUtf32(logical, offset) : info.characterInfo[index].character;
+            }
+            var levels = Levels(scalars);
+            for (var lineIndex = 0; lineIndex < info.lineCount; lineIndex++) {
+                var line = info.lineInfo[lineIndex];
+                var start = line.firstCharacterIndex;
+                var count = Math.Min(line.lastCharacterIndex + 1, info.characterCount) - start;
+                if (count <= 0) continue;
+                var order = Order(scalars, levels, start, count);
+                var widths = new float[count];
+                var cursor = float.PositiveInfinity;
+                for (var index = 0; index < count; index++) {
+                    var character = info.characterInfo[start + index];
+                    cursor = Math.Min(cursor, character.origin);
+                    widths[index] = (character.textElement?.glyph.metrics.horizontalAdvance ?? 0) * character.scale;
+                    if (scalars[start + index] is '\r' or '\n') widths[index] = 0;
+                }
+                for (var position = 0; position < count; position++) {
+                    var index = start + order[position];
+                    var character = info.characterInfo[index];
+                    var offset = cursor - character.origin;
+                    character.origin += offset; character.xAdvance += offset;
+                    character.bottomLeft.x += offset; character.topLeft.x += offset; character.topRight.x += offset; character.bottomRight.x += offset;
+                    if (character.isVisible) {
+                        var vertices = info.meshInfo[character.materialReferenceIndex].vertices;
+                        for (var vertex = 0; vertex < 4; vertex++) vertices[character.vertexIndex + vertex].x += offset;
+                    }
+                    info.characterInfo[index] = character;
+                    cursor += widths[order[position]];
+                }
+            }
+        }
+    }
+}

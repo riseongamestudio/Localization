@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace RTLTMPro
 {
-    public static class GlyphFixer
+    internal static class GlyphFixer
     {
-        public static Dictionary<char, char> EnglishToFarsiNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<char, char> EnglishToFarsiNumberMap = new Dictionary<char, char>()
         {
             [(char)EnglishNumbers.Zero] = (char)FarsiNumbers.Zero,
             [(char)EnglishNumbers.One] = (char)FarsiNumbers.One,
@@ -19,7 +19,7 @@ namespace RTLTMPro
             [(char)EnglishNumbers.Nine] = (char)FarsiNumbers.Nine,
         };
 
-        public static Dictionary<char, char> EnglishToHinduNumberMap = new Dictionary<char, char>()
+        private static readonly Dictionary<char, char> EnglishToHinduNumberMap = new Dictionary<char, char>()
         {
             [(char)EnglishNumbers.Zero] = (char)HinduNumbers.Zero,
             [(char)EnglishNumbers.One] = (char)HinduNumbers.One,
@@ -42,7 +42,7 @@ namespace RTLTMPro
         /// <param name="preserveNumbers"></param>
         /// <param name="farsi"></param>
         /// <returns></returns>
-        public static void Fix(FastStringBuilder input, FastStringBuilder output, bool preserveNumbers, bool farsi, bool fixTextTags)
+        internal static void Fix(FastStringBuilder input, FastStringBuilder output, bool preserveNumbers, bool farsi, bool fixTextTags)
         {
             FixYah(input, farsi);
 
@@ -107,7 +107,7 @@ namespace RTLTMPro
         /// <param name="text">Input to prepare</param>
         /// <param name="farsi"></param>
         /// <returns>Prepared input in char array</returns>
-        public static void FixYah(FastStringBuilder text, bool farsi)
+        internal static void FixYah(FastStringBuilder text, bool farsi)
         {
             for (int i = 0; i < text.Length; i++)
             {
@@ -172,7 +172,7 @@ namespace RTLTMPro
         /// <param name="text"></param>
         /// <param name="farsi"></param>
         /// <returns>Converted number</returns>
-        public static void FixNumbers(FastStringBuilder text, bool farsi)
+        internal static void FixNumbers(FastStringBuilder text, bool farsi)
         {
             text.Replace((char)EnglishNumbers.Zero, farsi ? (char)FarsiNumbers.Zero : (char)HinduNumbers.Zero);
             text.Replace((char)EnglishNumbers.One, farsi ? (char)FarsiNumbers.One : (char)HinduNumbers.One);
@@ -192,7 +192,7 @@ namespace RTLTMPro
         /// <param name="text"></param>
         /// <param name="farsi"></param>
         /// <returns>Text with converted numbers</returns>
-        public static void FixNumbersOutsideOfTags(FastStringBuilder text, bool farsi)
+        internal static void FixNumbersOutsideOfTags(FastStringBuilder text, bool farsi)
         {
             var englishDigits = new HashSet<char>(EnglishToFarsiNumberMap.Keys);
             for (int i = 0; i < text.Length; i++)

@@ -8,6 +8,7 @@
   "author": {
     "name": "RiseOn"
   },
+  "testables": ["com.riseon.bootstrapper"],
   "dependencies": {
     "com.unity.localization": "1.5.14",
     "com.unity.ugui": "2.0.0",

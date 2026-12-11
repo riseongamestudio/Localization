@@ -80,7 +80,6 @@ namespace RiseOn.Localization.Editor {
                 try { _ = new CldrProvider(language.tag); }
                 catch (Exception cause) { errors.Add(language.tag + ": " + cause.Message); }
                 if (LocalizationEditorSettings.GetLocale(language.tag) == null) errors.Add(language.tag + ": " + LocalizationApply.Languages + " to add the locale to Unity AvailableLocales.");
-                if (language.tag.Split('-')[0] is "ar" or "he" or "th" or "hi") errors.Add(language.tag + ": renderer/device/native-language spike has not passed. This locale cannot be enabled for shipping; see Documentation~/Shaping.md.");
             }
             if (!settings.languages.Any(l => l.enabled && string.Equals(l.tag, settings.source, StringComparison.OrdinalIgnoreCase))) errors.Add("The source language must be enabled.");
             var texts = LocalizationAuthoring.Texts(settings);

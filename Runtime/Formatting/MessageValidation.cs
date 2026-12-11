@@ -41,6 +41,7 @@ namespace RiseOn.Localization {
         internal static void Validate(KeyDefinition key, string value, string locale, bool smart) {
             if (key.smart != smart || key.args.Count > 0 && !smart) throw new FormatException("The table Smart flag must match the key schema.");
             if (string.IsNullOrEmpty(value)) { if (!key.allowEmpty) throw new FormatException("Missing or empty translation."); return; }
+            if (value[0] == '#') throw new FormatException("The translation service returned a cell error instead of text: " + value);
             ValidateTags(value, key.plain);
             if (!smart) { if (key.args.Count > 0) throw new FormatException("Plain text cannot have arguments."); return; }
             var formatter = CreateFormatter();

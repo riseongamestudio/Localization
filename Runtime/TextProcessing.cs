@@ -7,16 +7,15 @@ using UnityEngine;
 namespace RiseOn.Localization {
     internal static class TextProcessing {
         private static PhEngine.ThaiTextCare.PhTokenizer thaiTokenizer;
-        private static readonly object ThaiLock = new();
+        private static readonly object thaiLock = new();
         internal static string Present(string text, string locale, out bool rightToLeft, out long elapsedTicks) {
             var timer = Stopwatch.StartNew();
             rightToLeft = LocaleDirection.IsRightToLeft(locale);
             var result = text ?? "";
             if (rightToLeft) {
-                var input = new RTLTMPro.FastStringBuilder(result);
                 var output = new RTLTMPro.FastStringBuilder(result.Length + 64);
-                RTLTMPro.RTLSupport.FixRTL(input.ToString(), output, true, true, true);
-                output.Reverse();
+                var farsi = string.Equals(LocaleDirection.Language(locale), "fa", StringComparison.OrdinalIgnoreCase);
+                RTLTMPro.RTLSupport.FixRTL(result, output, farsi, true, true);
                 result = output.ToString();
             }
             if (string.Equals(LocaleDirection.Language(locale), "th", StringComparison.OrdinalIgnoreCase) && ContainsThai(result)) {
@@ -32,16 +31,16 @@ namespace RiseOn.Localization {
         }
         internal static string ThaiBreaks(string value) {
             EnsureThaiTokenizer();
-            if (thaiTokenizer == null) return value;
+            if (thaiTokenizer == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
             var result = thaiTokenizer.Tokenize(value, true);
             return string.Join("\u200B", result);
         }
         private static void EnsureThaiTokenizer() {
             if (thaiTokenizer != null) return;
-            lock (ThaiLock) {
+            lock (thaiLock) {
                 if (thaiTokenizer != null) return;
                 var asset = Resources.Load<TextAsset>("thai-dictionary");
-                if (asset == null) return;
+                if (asset == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
                 var words = new List<string>();
                 using var reader = new StringReader(asset.text);
                 string line;

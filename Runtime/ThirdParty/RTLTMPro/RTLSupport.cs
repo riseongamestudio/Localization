@@ -3,9 +3,9 @@
 
 namespace RTLTMPro
 {
-    public static class RTLSupport
+    internal static class RTLSupport
     {
-        public const int DefaultBufferSize = 2048;
+        internal const int DefaultBufferSize = 2048;
 
         private static FastStringBuilder inputBuilder;
         private static FastStringBuilder glyphFixerOutput;
@@ -25,7 +25,7 @@ namespace RTLTMPro
         /// <param name="preserveNumbers"></param>
         /// <param name="farsi"></param>
         /// <returns>Fixed text</returns>
-        public static void FixRTL(
+        internal static void FixRTL(
             string input,
             FastStringBuilder output,
             bool farsi = true,
@@ -41,11 +41,9 @@ namespace RTLTMPro
             
             TashkeelFixer.FixShaddaCombinations(glyphFixerOutput);
             // Fix flow of the text and put the result in FinalLetters field
-            LigatureFixer.Fix(glyphFixerOutput, output, farsi, fixTextTags, preserveNumbers);
-            if (fixTextTags)
-            {
-                RichTextFixer.Fix(output);
-            }
+            output.Clear();
+            for (var index = 0; index < glyphFixerOutput.Length; index++) output.Append(glyphFixerOutput.Get(index));
+            output.RemoveAll(0xFFFF);
             inputBuilder.Clear();
         }
 

@@ -28,47 +28,60 @@ namespace RiseOn.Localization.Editor {
         internal static string Report { get; private set; }
         internal static bool HasFailures { get; private set; }
         internal static CancellationTokenSource cancellation;
+        private sealed class TranslationJob {
+            internal KeyDefinition key;
+            internal LanguageDefinition language;
+            internal StringTable table;
+            internal string revision;
+            internal Task<string> result;
+        }
         internal static async Task Translate(LocalizationSettings settings, string selectedKey, string selectedLocale) {
             if (Busy) throw new InvalidOperationException("A translation request is already running.");
             var service = Service; var apiKey = Key; var region = Region; var model = Model;
-            if (service is not TranslationService.GoogleFree && string.IsNullOrEmpty(Key)) throw new InvalidOperationException("Add a machine API key first.");
+            if (service is not TranslationService.GoogleFree && string.IsNullOrEmpty(apiKey)) throw new InvalidOperationException("Add a machine API key first.");
             if (service is TranslationService.GoogleFree && !GoogleSheetsTranslation.HasSession) throw new InvalidOperationException("Sign in to Google before translating.");
             if (service is TranslationService.Gemini && string.IsNullOrWhiteSpace(model)) throw new InvalidOperationException("Choose a text model with a verified free tier in your Gemini account.");
-            var sourceTable = (StringTable)LocalizationAuthoring.Texts(settings).GetTable(settings.source);
+            var sourceLocale = settings.source;
+            var sourceTable = (StringTable)LocalizationAuthoring.Texts(settings).GetTable(sourceLocale);
             var report = new List<string>(); var filled = 0; var failed = 0; var skipped = 0;
+            var jobs = new List<TranslationJob>();
             Busy = true; cancellation = new CancellationTokenSource();
             GoogleSheetsTranslation.Session sheet = null;
             try {
                 if (service is TranslationService.GoogleFree) sheet = await GoogleSheetsTranslation.Session.Create(cancellation.Token);
                 foreach (var key in settings.keys.Where(k => selectedKey == null || k.id == selectedKey).ToArray()) {
-                    foreach (var language in settings.languages.Where(l => l.enabled && l.tag != settings.source && (selectedLocale == null || l.tag == selectedLocale)).ToArray()) {
+                    foreach (var language in settings.languages.Where(l => l.enabled && l.tag != sourceLocale && (selectedLocale == null || l.tag == selectedLocale)).ToArray()) {
                         var table = (StringTable)LocalizationAuthoring.Texts(settings).GetTable(language.tag);
                         if (key.allowEmpty || !string.IsNullOrEmpty(table?.GetEntry(key.entry)?.LocalizedValue)) { skipped++; continue; }
                         var source = sourceTable.GetEntry(key.entry)?.LocalizedValue;
-                        var revision = JsonUtility.ToJson(key) + source + settings.source;
                         try {
                             cancellation.Token.ThrowIfCancellationRequested();
-                            if (string.IsNullOrEmpty(source)) throw new InvalidOperationException("The source cell is empty.");
+                            MessageValidation.Validate(key, source, sourceLocale, key.smart);
                             var context = key.path + "\n" + key.context + "\nArguments: " + string.Join(", ", key.args.Select(a => a.name + "=" + a.sample));
-                            MessageValidation.Validate(key, source, settings.source, key.smart);
-                            Func<string, string, Task<string>> send = (text, note) => Request(service, apiKey, region, model, settings.source, language.tag, text, context + "\n" + note, cancellation.Token, sheet);
-                            string result;
-                            if (key.smart) {
-                                var parsed = MessageValidation.Parse(source);
-                                try { result = await TranslateFormat(parsed, settings.source, language.tag, send); }
-                                finally { parsed.ReleaseToPool(); }
-                            } else result = await ProtectAndTranslate(source, new Dictionary<string, string>(), send, "Translate the complete UI message.");
-                            MessageValidation.Validate(key, result, language.tag, key.smart);
-                            cancellation.Token.ThrowIfCancellationRequested();
-                            if (settings == null || !settings.keys.Contains(key) || !settings.languages.Contains(language) || !language.enabled || revision != JsonUtility.ToJson(key) + sourceTable.GetEntry(key.entry)?.LocalizedValue + settings.source || !string.IsNullOrEmpty(table.GetEntry(key.entry)?.LocalizedValue)) { skipped++; report.Add(key.path + " / " + language.tag + ": skipped; source/schema/target changed while translating."); continue; }
-                            // Never collapse an async batch over the author's intervening edits.
-                            Undo.IncrementCurrentGroup(); Undo.SetCurrentGroupName("Translate localization cell");
-                            LocalizationAuthoring.SetText(settings, key, language.tag, result); filled++;
-                        } catch (OperationCanceledException) { skipped++; report.Add(key.path + " / " + language.tag + ": canceled; unchanged."); throw; }
+                            Func<string, string, Task<string>> send = (text, note) => Request(service, apiKey, region, model, sourceLocale, language.tag, text, context + "\n" + note, cancellation.Token, sheet);
+                            var job = new TranslationJob { key = key, language = language, table = table, revision = JsonUtility.ToJson(key) + source + sourceLocale };
+                            job.result = TranslateMessage(source, key.smart, sourceLocale, language.tag, send);
+                            jobs.Add(job);
+                            if (service is not TranslationService.GoogleFree) { try { await job.result; } catch (Exception) { /* Report each cell below after the request settles. */ } }
+                        } catch (OperationCanceledException) { skipped++; }
                         catch (Exception error) { failed++; report.Add(key.path + " / " + language.tag + ": " + error.Message); }
                     }
                 }
+                // All protected messages and plural branches share bounded Sheets request waves.
+                try { await Task.WhenAll(jobs.Select(job => job.result)); } catch (Exception) { /* Preserve every failed cell and process the successful cells below. */ }
+                foreach (var job in jobs) {
+                    try {
+                        var result = await job.result;
+                        cancellation.Token.ThrowIfCancellationRequested();
+                        MessageValidation.Validate(job.key, result, job.language.tag, job.key.smart);
+                        if (settings == null || !settings.keys.Contains(job.key) || !settings.languages.Contains(job.language) || !job.language.enabled || job.revision != JsonUtility.ToJson(job.key) + sourceTable.GetEntry(job.key.entry)?.LocalizedValue + settings.source || !string.IsNullOrEmpty(job.table.GetEntry(job.key.entry)?.LocalizedValue)) { skipped++; report.Add(job.key.path + " / " + job.language.tag + ": skipped; source/schema/target changed while translating."); continue; }
+                        Undo.IncrementCurrentGroup(); Undo.SetCurrentGroupName("Translate localization cell");
+                        LocalizationAuthoring.SetText(settings, job.key, job.language.tag, result); filled++;
+                    } catch (OperationCanceledException) { skipped++; report.Add(job.key.path + " / " + job.language.tag + ": canceled; unchanged."); }
+                    catch (Exception error) { failed++; report.Add(job.key.path + " / " + job.language.tag + ": " + error.Message); }
+                }
             } catch (OperationCanceledException) { report.Add("Canceled. Unprocessed cells remain unchanged."); }
+            catch (Exception error) { failed++; report.Add("Translation stopped: " + error.Message); }
             finally {
                 if (sheet != null) {
                     try { await sheet.Dispose(); }
@@ -80,6 +93,12 @@ namespace RiseOn.Localization.Editor {
                 LocalizationValidation.Invalidate();
             }
         }
+        internal static async Task<string> TranslateMessage(string source, bool smart, string sourceLocale, string targetLocale, Func<string, string, Task<string>> send) {
+            if (!smart) return await ProtectAndTranslate(source, new Dictionary<string, string>(), send, "Translate the complete UI message.");
+            var parsed = MessageValidation.Parse(source);
+            try { return await TranslateFormat(parsed, sourceLocale, targetLocale, send); }
+            finally { parsed.ReleaseToPool(); }
+        }
         internal static async Task<string> TranslateFormat(Format format, string sourceLocale, string targetLocale, Func<string, string, Task<string>> send) {
             var tokens = new Dictionary<string, string>(StringComparer.Ordinal);
             var text = new StringBuilder();
@@ -89,13 +108,13 @@ namespace RiseOn.Localization.Editor {
                 if (placeholder.FormatterName is "plural") {
                     var branches = placeholder.Format.Split('|');
                     var sourceCategories = CldrProvider.Categories(sourceLocale); var targetCategories = CldrProvider.Categories(targetLocale);
-                    var translated = new List<string>();
+                    var translated = new List<Task<string>>();
                     foreach (var category in targetCategories) {
                         var index = Array.IndexOf(sourceCategories, category);
                         if (index < 0) index = Array.IndexOf(sourceCategories, "other");
-                        translated.Add(await TranslateFormat(branches[index], sourceLocale, targetLocale, (literal, note) => send(literal, "Plural category " + category + ". " + note)));
+                        translated.Add(TranslateFormat(branches[index], sourceLocale, targetLocale, (literal, note) => send(literal, "Plural category " + category + ". " + note)));
                     }
-                    value = placeholder.baseString.Substring(placeholder.startIndex, placeholder.Format.startIndex - placeholder.startIndex) + string.Join("|", translated) + "}";
+                    value = placeholder.baseString.Substring(placeholder.startIndex, placeholder.Format.startIndex - placeholder.startIndex) + string.Join("|", await Task.WhenAll(translated)) + "}";
                 }
                 var marker = "__ROLOC_" + tokens.Count + "__";
                 if (format.RawText.Contains(marker)) throw new FormatException("Source contains a reserved translation marker.");
@@ -110,6 +129,7 @@ namespace RiseOn.Localization.Editor {
                 tokens.Add(marker, match.Value); return marker;
             });
             var result = await send(text, note);
+            if (!string.IsNullOrEmpty(result) && result[0] == '#') throw new FormatException("The translation service returned a cell error instead of text: " + result);
             var withoutMarkers = result;
             foreach (var token in tokens) withoutMarkers = withoutMarkers.Replace(token.Key, "");
             if (withoutMarkers.Contains('{') || withoutMarkers.Contains('}') || Regex.IsMatch(withoutMarkers, "<[^>]+>")) throw new FormatException("The service added Smart syntax or markup.");

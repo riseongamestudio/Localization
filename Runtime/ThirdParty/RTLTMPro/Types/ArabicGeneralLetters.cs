@@ -3,7 +3,7 @@
     /// <summary>
     /// Letters contextual forms - Isolated
     /// </summary>
-    public enum ArabicGeneralLetters
+    internal enum ArabicGeneralLetters
     {
         Hamza = 0x0621, // ?
         AlefMaddaAbove = 0x0622, // ?

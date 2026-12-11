@@ -2,7 +2,7 @@
 {
     // Note that if you add to these characters, you also need to define
     // characters inside TashkilRanges.txt file and TextMesh Pro font asset unicode range.
-    public enum TashkeelCharacters
+    internal enum TashkeelCharacters
     {
         Fathan = 0x064B,
         Dammatan = 0x064C,

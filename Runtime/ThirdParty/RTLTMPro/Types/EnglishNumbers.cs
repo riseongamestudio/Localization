@@ -1,6 +1,6 @@
 ﻿namespace RTLTMPro
 {
-    public enum EnglishNumbers
+    internal enum EnglishNumbers
     {
         Zero = 0x0030,
         One = 0x0031,

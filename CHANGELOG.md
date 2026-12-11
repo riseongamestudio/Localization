@@ -1,8 +1,13 @@
-# Changelog
+﻿# Changelog
 
 Các thay đổi đáng chú ý dùng bố cục Keep a Changelog.
 
 ## [Unreleased]
+
+### Sửa
+
+- Sửa bidi Arabic theo UAX #9 sau khi TMP xuống dòng, giữ Arabic/Farsi Yeh theo locale và giữ Thai surrogate/grapheme cluster nguyên vẹn.
+- Dịch Google miễn phí gom batch Sheets typed cells, kiểm effective cell error và giới hạn quota trước khi ghi ô đích.
 
 ## [3.1.0] - 2026-12-11
 

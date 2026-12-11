@@ -1,6 +1,6 @@
 ﻿namespace RTLTMPro
 {
-    public enum HinduNumbers
+    internal enum HinduNumbers
     {
         Zero = 0x0660,
         One = 0x0661,

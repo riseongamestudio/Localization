@@ -3,10 +3,10 @@ using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System.Text;
 namespace RTLTMPro {
-    public class FastStringBuilder {
+    internal sealed class FastStringBuilder {
         // Using fields to be as efficient as possible
         private int length;
-        public int Length {
+        internal int Length {
             get { return length; }
             set {
                 if (value <= length) length = value;
@@ -15,7 +15,7 @@ namespace RTLTMPro {
         private int[] array;
         private int capacity;
 
-        public FastStringBuilder(int capacity) {
+        internal FastStringBuilder(int capacity) {
             if (capacity < 0)
                 throw new ArgumentOutOfRangeException(nameof(capacity));
 
@@ -23,10 +23,10 @@ namespace RTLTMPro {
             array = new int[capacity];
         }
 
-        public FastStringBuilder(string text) : this(text, text.Length) {
+        internal FastStringBuilder(string text) : this(text, text.Length) {
         }
 
-        public FastStringBuilder(string text, int capacity) : this(capacity) {
+        internal FastStringBuilder(string text, int capacity) : this(capacity) {
             SetValue(text);
         }
 
@@ -39,16 +39,16 @@ namespace RTLTMPro {
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int Get(int index) {
+        internal int Get(int index) {
             return array[index];
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Set(int index, int ch) {
+        internal void Set(int index, int ch) {
             array[index] = ch;
         }
 
-        public void SetValue(string text) {
+        internal void SetValue(string text) {
             int len = 0;
             length = text.Length;
             EnsureCapacity(length, false);
@@ -64,13 +64,13 @@ namespace RTLTMPro {
             length = len;
         }
 
-        public void SetValue(FastStringBuilder other) {
+        internal void SetValue(FastStringBuilder other) {
             EnsureCapacity(other.length, false);
             Copy(other.array, array);
             length = other.length;
         }
 
-        public void Append(int ch) {
+        internal void Append(int ch) {
             length++;
             if (capacity < length)
                 EnsureCapacity(length, true);
@@ -78,7 +78,7 @@ namespace RTLTMPro {
             array[length - 1] = ch;
         }
 
-        public void Append(char ch) {
+        internal void Append(char ch) {
             length++;
             if (capacity < length)
                 EnsureCapacity(length, true);
@@ -86,7 +86,7 @@ namespace RTLTMPro {
             array[length - 1] = ch;
         }
 
-        public void Insert(int pos, FastStringBuilder str, int offset, int count) {
+        internal void Insert(int pos, FastStringBuilder str, int offset, int count) {
             if (str == this) throw new InvalidOperationException("You cannot pass the same string builder to insert");
             if (count == 0) return;
 
@@ -102,11 +102,11 @@ namespace RTLTMPro {
             }
         }
 
-        public void Insert(int pos, FastStringBuilder str) {
+        internal void Insert(int pos, FastStringBuilder str) {
             Insert(pos, str, 0, str.length);
         }
 
-        public void Insert(int pos, int ch) {
+        internal void Insert(int pos, int ch) {
             length++;
             EnsureCapacity(length, true);
 
@@ -116,7 +116,7 @@ namespace RTLTMPro {
             array[pos] = ch;
         }
 
-        public void RemoveAll(int character) {
+        internal void RemoveAll(int character) {
             int j = 0; // write index
             int i = 0; // read index
             for (; i < length; i++) {
@@ -129,7 +129,7 @@ namespace RTLTMPro {
             length = j;
         }
 
-        public void Remove(int start, int length) {
+        internal void Remove(int start, int length) {
             for (int i = start; i < this.length - length; i++) {
                 array[i] = array[i + length];
             }
@@ -137,7 +137,7 @@ namespace RTLTMPro {
             this.length -= length;
         }
 
-        public void Reverse(int startIndex, int length) {
+        internal void Reverse(int startIndex, int length) {
             for (int i = 0; i < length / 2; i++) {
                 int firstIndex = startIndex + i;
                 int secondIndex = startIndex + length - i - 1;
@@ -150,11 +150,11 @@ namespace RTLTMPro {
             }
         }
 
-        public void Reverse() {
+        internal void Reverse() {
             Reverse(0, length);
         }
 
-        public void Substring(FastStringBuilder output, int start, int length) {
+        internal void Substring(FastStringBuilder output, int start, int length) {
             output.length = 0;
             for (int i = 0; i < length; i++)
                 output.Append(array[start + i]);
@@ -168,7 +168,7 @@ namespace RTLTMPro {
             return sb.ToString();
         }
 
-        public string ToDebugString()
+        internal string ToDebugString()
         {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < length; i++)
@@ -179,14 +179,14 @@ namespace RTLTMPro {
             return sb.ToString();
         }
 
-        public void Replace(int oldChar, int newChar) {
+        internal void Replace(int oldChar, int newChar) {
             for (int i = 0; i < length; i++) {
                 if (array[i] == oldChar)
                     array[i] = newChar;
             }
         }
 
-        public void Replace(FastStringBuilder oldStr, FastStringBuilder newStr)
+        internal void Replace(FastStringBuilder oldStr, FastStringBuilder newStr)
         {
             for (int i = 0; i < length; i++)
             {
@@ -251,7 +251,7 @@ namespace RTLTMPro {
             }
         }
 
-        public void Clear() {
+        internal void Clear() {
             length = 0;
         }
 

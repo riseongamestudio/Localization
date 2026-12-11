@@ -3,7 +3,7 @@
 
 namespace RTLTMPro
 {
-    public static class TashkeelFixer
+    internal static class TashkeelFixer
     {
         private static readonly List<TashkeelLocation> TashkeelLocations = new List<TashkeelLocation>(100);
 
@@ -75,7 +75,7 @@ namespace RTLTMPro
         /// <summary>
         ///     Removes tashkeel from text.
         /// </summary>
-        public static void RemoveTashkeel(FastStringBuilder input)
+        internal static void RemoveTashkeel(FastStringBuilder input)
         {
             TashkeelLocations.Clear();
             int j = 0; // write index
@@ -98,7 +98,7 @@ namespace RTLTMPro
         /// <summary>
         ///     Restores removed tashkeel.
         /// </summary>
-        public static void RestoreTashkeel(FastStringBuilder letters)
+        internal static void RestoreTashkeel(FastStringBuilder letters)
         {
             foreach (TashkeelLocation location in TashkeelLocations)
             {
@@ -109,7 +109,7 @@ namespace RTLTMPro
         /// <summary>
         /// Replace Shadda + Another Tashkeel with combined form 
         /// </summary>
-        public static void FixShaddaCombinations(FastStringBuilder input)
+        internal static void FixShaddaCombinations(FastStringBuilder input)
         {
             /*
              * Fix of https://github.com/mnarimani/RTLTMPro/issues/13

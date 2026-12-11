@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace RTLTMPro
 {
-    public static class TextUtils
+    internal static class TextUtils
     {
         // Every English character is between these two
         private const char LowerCaseA = (char) 0x61;
@@ -31,18 +32,19 @@ namespace RTLTMPro
         private const char ArabicPresentationFormsBBlockLow  = (char)0xFE70;
         private const char ArabicPresentationFormsBBlockHigh = (char)0xFEFF;
 
-        public static bool IsArabicPresentationForm(char ch)
+        internal static bool IsArabicPresentationForm(char ch)
         {
             return ch >= ArabicPresentationFormsABlockLow && ch <= ArabicPresentationFormsABlockHigh
                 || ch >= ArabicPresentationFormsBBlockLow && ch <= ArabicPresentationFormsBBlockHigh;
         }
 
-        public static bool IsPunctuation(char ch)
+        internal static bool IsPunctuation(char ch)
         {
-            throw new NotImplementedException();
+            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            return category is UnicodeCategory.ConnectorPunctuation or UnicodeCategory.DashPunctuation or UnicodeCategory.OpenPunctuation or UnicodeCategory.ClosePunctuation or UnicodeCategory.InitialQuotePunctuation or UnicodeCategory.FinalQuotePunctuation or UnicodeCategory.OtherPunctuation;
         }
 
-        public static bool IsNumber(char ch, bool preserveNumbers, bool farsi)
+        internal static bool IsNumber(char ch, bool preserveNumbers, bool farsi)
         {
             if (preserveNumbers)
                 return IsEnglishNumber(ch);
@@ -53,31 +55,31 @@ namespace RTLTMPro
             return IsHinduNumber(ch);
         }
 
-        public static bool IsEnglishNumber(char ch)
+        internal static bool IsEnglishNumber(char ch)
         {
             return ch >= (char) EnglishNumbers.Zero && ch <= (char) EnglishNumbers.Nine;
         }
 
-        public static bool IsFarsiNumber(char ch)
+        internal static bool IsFarsiNumber(char ch)
         {
             return ch >= (char) FarsiNumbers.Zero && ch <= (char) FarsiNumbers.Nine;
         }
 
-        public static bool IsHinduNumber(char ch)
+        internal static bool IsHinduNumber(char ch)
         {
             return ch >= (char) HinduNumbers.Zero && ch <= (char) HinduNumbers.Nine;
         }
 
-        public static bool IsEnglishLetter(char ch)
+        internal static bool IsEnglishLetter(char ch)
         {
             return ch >= UpperCaseA && ch <= UpperCaseZ || ch >= LowerCaseA && ch <= LowerCaseZ;
         }
 
-        public static bool IsHebrewCharacter(char ch) {
+        internal static bool IsHebrewCharacter(char ch) {
             return ch >= HebrewLow && ch <= HebrewHigh;
         }
 
-        public static bool IsArabicCharacter(char ch) {
+        internal static bool IsArabicCharacter(char ch) {
             return ch >= ArabicBaseBlockLow && ch <= ArabicBaseBlockHigh
                 || ch >= ArabicExtendedABlockLow && ch <= ArabicExtendedABlockHigh
                 || ch >= ArabicExtendedBBlockLow && ch <= ArabicExtendedBBlockHigh
@@ -90,7 +92,7 @@ namespace RTLTMPro
         /// </summary>
         /// <param name="ch">Character to check</param>
         /// <returns><see langword="true" /> if character is supported. otherwise <see langword="false" /></returns>
-        public static bool IsRTLCharacter(char ch) {
+        internal static bool IsRTLCharacter(char ch) {
             if (IsHebrewCharacter(ch)) return true;
             if (IsArabicCharacter(ch)) return true;
             return false;
@@ -101,7 +103,7 @@ namespace RTLTMPro
         /// </summary>
         /// <param name="ch">Character to check</param>
         /// <returns><see langword="true" /> if character is known and will get glyph fixed. otherwise <see langword="false" /></returns>
-        public static bool IsGlyphFixedArabicCharacter(char ch)
+        internal static bool IsGlyphFixedArabicCharacter(char ch)
         {
             switch (ch)
             {
@@ -157,7 +159,7 @@ namespace RTLTMPro
         ///     Checks if the input string starts with supported RTL character or not.
         /// </summary>
         /// <returns><see langword="true" /> if input is RTL. otherwise <see langword="false" /></returns>
-        public static bool IsRTLInput(string input)
+        internal static bool IsRTLInput(string input)
         {
             bool insideTag = false;
             foreach (char character in input)

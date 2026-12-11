@@ -1,6 +1,6 @@
 ﻿namespace RTLTMPro
 {
-    public enum FarsiNumbers
+    internal enum FarsiNumbers
     {
         Zero = 0x6F0,
         One = 0x6F1,

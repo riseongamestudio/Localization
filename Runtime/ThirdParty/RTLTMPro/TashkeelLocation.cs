@@ -1,11 +1,11 @@
 ﻿namespace RTLTMPro
 {
-    public struct TashkeelLocation
+    internal struct TashkeelLocation
     {
-        public char Tashkeel { get; set; }
-        public int Position { get; set; }
+        internal char Tashkeel { get; set; }
+        internal int Position { get; set; }
 
-        public TashkeelLocation(TashkeelCharacters tashkeel, int position) : this()
+        internal TashkeelLocation(TashkeelCharacters tashkeel, int position) : this()
         {
             Tashkeel = (char) tashkeel;
             Position = position;
