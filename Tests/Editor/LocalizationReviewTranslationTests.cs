@@ -40,6 +40,7 @@ namespace RiseOn.Localization.Tests {
         private sealed class Sheets {
             internal readonly List<JObject> writes = new();
             internal int reads, deletes;
+            internal JObject creation;
             internal string error;
             internal bool loading;
             internal long failure;
@@ -55,7 +56,10 @@ namespace RiseOn.Localization.Tests {
                 if (url.EndsWith("/token", StringComparison.Ordinal)) return Task.FromResult(new JObject { ["access_token"] = "mock-access" });
                 if (method is "DELETE") { deletes++; return Task.FromResult(new JObject()); }
                 if (url.Contains("drive/v3/files", StringComparison.Ordinal)) throw new GoogleSheetsTranslation.RequestFailure(404);
-                if (method is "POST" && url.EndsWith("/spreadsheets", StringComparison.Ordinal)) return Task.FromResult(JObject.Parse("{\"spreadsheetId\":\"mock-sheet\",\"sheets\":[{\"properties\":{\"sheetId\":0}}]}"));
+                if (method is "POST" && url.EndsWith("/spreadsheets", StringComparison.Ordinal)) {
+                    creation = JObject.Parse(body);
+                    return Task.FromResult(JObject.Parse("{\"spreadsheetId\":\"mock-sheet\",\"sheets\":[{\"properties\":{\"sheetId\":0}}]}"));
+                }
                 if (method is "POST") {
                     if (failure is not 0) throw new GoogleSheetsTranslation.RequestFailure(failure);
                     var json = JObject.Parse(body); writes.Add(json);
@@ -66,7 +70,7 @@ namespace RiseOn.Localization.Tests {
                 var rows = new JArray();
                 for (var index = 0; index < count; index++) {
                     var value = loading && reads is 1 ? new JObject { ["errorValue"] = new JObject { ["type"] = "LOADING" } }
-                        : error != null ? new JObject { ["errorValue"] = new JObject { ["type"] = error } }
+                        : error != null ? new JObject { ["errorValue"] = new JObject { ["type"] = error, ["message"] = "Formula parse error." } }
                         : new JObject { ["stringValue"] = "translated " + index };
                     rows.Add(new JObject { ["values"] = new JArray(new JObject { ["effectiveValue"] = value }) });
                 }
@@ -76,6 +80,7 @@ namespace RiseOn.Localization.Tests {
         private async Task BatchPreservesLiteralSourceAndDistinctChineseFormulas() {
             var mock = new Sheets(); var session = await GoogleSheetsTranslation.Session.Create(CancellationToken.None, mock.Client());
             try {
+                Assert.That((string)mock.creation["properties"]?["locale"], Is.EqualTo("en_US"), "Comma-separated formula syntax must not inherit the account locale.");
                 var sources = new[] { "=1+1", "00123", "01/02" };
                 var jobs = sources.SelectMany(source => new[] { "zh-Hans", "zh-Hant" }.Select(locale => session.Translate(source, "en", locale, CancellationToken.None))).ToArray();
                 await Task.WhenAll(jobs);
@@ -91,11 +96,12 @@ namespace RiseOn.Localization.Tests {
         }
         private async Task TypedCellErrorsFailTheTranslation(string type) {
             var mock = new Sheets { error = type };
-            await Failure<InvalidOperationException>(async () => {
+            var failure = await Failure<InvalidOperationException>(async () => {
                 var session = await GoogleSheetsTranslation.Session.Create(CancellationToken.None, mock.Client());
                 try { await session.Translate("Hello", "en", "ar", CancellationToken.None); }
                 finally { await session.Dispose(); }
             });
+            Assert.That(failure.Message, Does.Contain("(" + type + ")").And.Contain("Formula parse error."));
             Assert.That(mock.deletes, Is.EqualTo(1));
         }
         private async Task LoadingIsPolledAsOneRangeAndBoundedWavesHaveOneHundredRows() {

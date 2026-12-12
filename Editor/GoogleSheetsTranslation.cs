@@ -106,7 +106,7 @@ namespace RiseOn.Localization.Editor {
                 var access = string.IsNullOrEmpty(refresh) ? await Authorize(client, token) : await Refresh(client, refresh, token);
                 if (client.limitQuota) await TakeQuota(false, token);
                 var result = await Json(client, "POST", client.sheets, new JObject {
-                    ["properties"] = new JObject { ["title"] = "RiseOn Localization temporary translation" },
+                    ["properties"] = new JObject { ["title"] = "RiseOn Localization temporary translation", ["locale"] = "en_US" },
                     ["sheets"] = new JArray(new JObject { ["properties"] = new JObject { ["sheetId"] = 0, ["gridProperties"] = new JObject { ["rowCount"] = 1000, ["columnCount"] = 2 } } })
                 }, access, token);
                 var id = (string)result["spreadsheetId"] ?? throw new FormatException("Google Sheets returned no spreadsheet ID.");
@@ -173,7 +173,7 @@ namespace RiseOn.Localization.Editor {
                         var effective = data != null && index < data.Count ? data[index]?["values"]?[0]?["effectiveValue"] : null;
                         if (effective?["errorValue"] is JObject error) {
                             if ((string)error["type"] is "LOADING") { waiting = true; continue; }
-                            output[index] = new InvalidOperationException("Google Sheets cell failed (" + (string)error["type"] + "); the target remains unchanged.");
+                            output[index] = new InvalidOperationException("Google Sheets cell failed (" + (string)error["type"] + "): " + (string)error["message"] + "; the target remains unchanged.");
                         } else if (effective?["stringValue"]?.Type is JTokenType.String && !string.IsNullOrWhiteSpace((string)effective["stringValue"])) output[index] = (string)effective["stringValue"];
                         else waiting = true;
                     }
