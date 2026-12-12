@@ -6,6 +6,8 @@ Notable changes follow Keep a Changelog.
 
 ### Fixed
 
+- Keep component tint, alpha and vertex gradients live after shaping, including source-tag decoration on ligatures and marks.
+
 - Preserve Arabic joining across accepted color/alpha tags, including source spans and per-character decoration.
 - Prepare shaping data only for localized binding/catalog roots and their fallback/weight graphs; unrelated static fonts no longer block Apply.
 
