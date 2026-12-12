@@ -139,6 +139,57 @@ namespace RiseOn.Localization.Tests {
                         Assert.That(target.text, Is.EqualTo(formatted));
                     }
                     }
+                    var controlOwner = new GameObject("Native color oracle", typeof(RectTransform)); controlOwner.transform.SetParent(canvas.transform, false);
+                    var control = controlOwner.AddComponent<TextMeshProUGUI>(); control.font = primary;
+                    control.fontSize = target.fontSize; control.rectTransform.sizeDelta = target.rectTransform.sizeDelta;
+                    var gradient = ScriptableObject.CreateInstance<TMP_ColorGradient>();
+                    try {
+                        foreach (var message in new[] {
+                            "سلام Shop 123",
+                            "س<color=red>ِ</color>لام Shop 123",
+                            "س<alpha=#80>ِ<alpha=#FF>لام Shop 123",
+                            "<alpha=#80>س<color=red>ِ<color=blue>ل</color>ا</color>م Shop 123",
+                            "س<#FF000080>ِ</color>لام Shop 123"
+                        }) {
+                            target.color = new Color(0, 0, 0, .05f); target.enableVertexGradient = false; target.overrideColorTags = false;
+                            adapter.SetText(message, true);
+                            control.text = message;
+                            for (var appearance = 0; appearance < 7; appearance++) {
+                                target.color = appearance is 0 ? Color.green : appearance is 1 ? new Color(0, 1, 0, .25f) : new Color(.75f, .5f, .25f, .8f);
+                                target.enableVertexGradient = appearance >= 2;
+                                target.colorGradient = new VertexGradient(Color.red, Color.green, Color.blue, new Color(1, 1, 0, .5f));
+                                gradient.topLeft = Color.cyan; gradient.topRight = Color.magenta;
+                                gradient.bottomLeft = new Color(.5f, 1, .5f, .5f); gradient.bottomRight = Color.yellow;
+                                target.colorGradientPreset = appearance >= 3 ? gradient : null;
+                                if (appearance is 4) gradient.topLeft = Color.white;
+                                target.overrideColorTags = appearance is 5;
+                                if (appearance is 6) { target.enableVertexGradient = false; target.colorGradientPreset = null; }
+                                control.color = target.color; control.enableVertexGradient = target.enableVertexGradient;
+                                control.colorGradient = target.colorGradient; control.colorGradientPreset = target.colorGradientPreset;
+                                control.overrideColorTags = target.overrideColorTags;
+                                control.ForceMeshUpdate(true, true);
+                                Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, appearance is 0);
+                                var visible = target.textInfo.characterInfo.Take(target.textInfo.characterCount).Where(c => c.isVisible).ToArray();
+                                Assert.That(visible, Is.Not.Empty);
+                                foreach (var actual in visible) {
+                                    var expected = control.textInfo.characterInfo.Take(control.textInfo.characterCount).First(c => c.index == actual.index);
+                                    Assert.That(actual.color, Is.EqualTo(expected.color), message + " / state " + appearance + " / source " + actual.index);
+                                    var expectedColors = new[] { expected.vertex_BL.color, expected.vertex_TL.color, expected.vertex_TR.color, expected.vertex_BR.color };
+                                    var actualColors = new[] { actual.vertex_BL.color, actual.vertex_TL.color, actual.vertex_TR.color, actual.vertex_BR.color };
+                                    Assert.That(actualColors, Is.EqualTo(expectedColors), "Live native TMP four-vertex decoration");
+                                    var mesh = target.textInfo.meshInfo[actual.materialReferenceIndex].colors32;
+                                    for (var vertex = 0; vertex < 4; vertex++) Assert.That(mesh[actual.vertexIndex + vertex], Is.EqualTo(expectedColors[vertex]));
+                                    if (message is "سلام Shop 123" && appearance < 2) {
+                                        var absolute = (Color32)Color.green; if (appearance is 1) absolute.a = 64;
+                                        Assert.That(actualColors, Is.All.EqualTo(absolute), "Review 9 absolute tint/alpha oracle");
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        target.color = Color.white; target.enableVertexGradient = false; target.colorGradientPreset = null; target.overrideColorTags = false;
+                        UnityEngine.Object.DestroyImmediate(gradient); UnityEngine.Object.DestroyImmediate(controlOwner);
+                    }
                     foreach (var message in new[] { "بسم Shop<br>123", "بسم <uppercase>Shop</uppercase> 123", "بسم <b>Shop</b> 新文 123" }) {
                         adapter.SetText(message,true);target.ForceMeshUpdate(true,true);
                         Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, false);

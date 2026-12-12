@@ -31,7 +31,7 @@ namespace RiseOn.Localization {
             internal int atlasIndex;
             internal readonly Dictionary<uint, (Glyph glyph, TMP_FontAsset asset)> glyphs = new();
         }
-        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; internal Color32 color, bottomLeft, topLeft, topRight, bottomRight; }
+        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; internal Color32 color; internal bool inheritColor, inheritAlpha, colorTag; }
         internal ShapedTmp(TMP_Text target) {
             this.target = target; original = target.font; material = target.fontSharedMaterial; preprocessor = target.textPreprocessor;
             target.OnPreRenderText += Reorder;
@@ -53,6 +53,7 @@ namespace RiseOn.Localization {
                 var layoutError = LayoutError(target);
                 if (layoutError != null) throw new InvalidOperationException(layoutError);
                 if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
+                var decorations = Decorations(logical, parsed);
                 var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
                 var levels = TmpBidi.Levels(scalars, rtl ? (sbyte)1 : (sbyte)0);
                 var semanticText = new StringBuilder(); var offsets = new int[scalars.Length];
@@ -76,7 +77,7 @@ namespace RiseOn.Localization {
                     var character = parsed[first];
                     if ((!NeedsShaping((uint)scalars[first]) && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
                         output.Append(logical, copied, character.index - copied);
-                        items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], glyph = character.textElement.glyphIndex }, character));
+                        items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], glyph = character.textElement.glyphIndex }, character, decorations[first]));
                         output.Append(logical, character.index, character.stringLength);
                         copied = character.index + character.stringLength; first++; continue;
                     }
@@ -131,7 +132,7 @@ namespace RiseOn.Localization {
                                 var value = new TMP_Character(scalar, atlas, alias); atlas.characterTable.Add(value); atlas.characterLookupTable.Add(scalar, value);
                                 aliases.Add(key, scalar);
                             }
-                            items.Add(output.Length, Decorate(new Item { sourceIndex = parsed[spans[shaped.cluster]].index, sourceLength = sourceLength, scalar = (uint)scalars[spans[shaped.cluster]], owner = group.Key, glyph = shaped.id }, parsed[sourceCharacter]));
+                            items.Add(output.Length, Decorate(new Item { sourceIndex = parsed[spans[shaped.cluster]].index, sourceLength = sourceLength, scalar = (uint)scalars[spans[shaped.cluster]], owner = group.Key, glyph = shaped.id }, parsed[sourceCharacter], decorations[sourceCharacter]));
                             output.Append(char.ConvertFromUtf32((int)scalar)); clusterPen += metrics.horizontalAdvance + spacing;
                         }
                     }
@@ -148,11 +149,34 @@ namespace RiseOn.Localization {
                 target.text = logical; target.isRightToLeftText = false;
             } finally { gathering = false; }
             target.ForceMeshUpdate(true, true);
-            static Item Decorate(Item item, TMP_CharacterInfo character) {
-                item.color = character.color;
-                item.bottomLeft = character.vertex_BL.color; item.topLeft = character.vertex_TL.color;
-                item.topRight = character.vertex_TR.color; item.bottomRight = character.vertex_BR.color;
+            static Item Decorate(Item item, TMP_CharacterInfo character, (bool color, bool alpha, bool tag) decoration) {
+                // Keep tag values and inheritance, never resolved component/vertex appearance.
+                item.color = character.color; item.inheritColor = decoration.color;
+                item.inheritAlpha = decoration.alpha; item.colorTag = decoration.tag;
                 return item;
+            }
+            static (bool color, bool alpha, bool tag)[] Decorations(string logical, TMP_CharacterInfo[] parsed) {
+                var result = new (bool, bool, bool)[parsed.Length];
+                var stack = new Stack<(bool color, bool alpha)>(); stack.Push((true, true));
+                var inherited = (color: true, alpha: true); var copied = 0;
+                for (var index = 0; index < parsed.Length; index++) {
+                    // Only parser-consumed gaps contain tags. Literal noparse text is
+                    // part of the character spans and cannot change this state.
+                    for (var start = copied; start < parsed[index].index; start++) {
+                        if (logical[start] is not '<') continue;
+                        var end = logical.IndexOf('>', start + 1);
+                        if (end < 0 || end >= parsed[index].index) break;
+                        var tag = logical.Substring(start + 1, end - start - 1).ToLowerInvariant();
+                        if (tag.StartsWith("color=", StringComparison.Ordinal) || tag.StartsWith("#", StringComparison.Ordinal)) {
+                            inherited = (false, false); stack.Push(inherited);
+                        } else if (tag is "/color") { if (stack.Count > 1) stack.Pop(); inherited = stack.Peek(); }
+                        else if (tag.StartsWith("alpha=", StringComparison.Ordinal)) inherited.alpha = false;
+                        start = end;
+                    }
+                    result[index] = (inherited.color, inherited.alpha, stack.Count > 1);
+                    copied = parsed[index].index + parsed[index].stringLength;
+                }
+                return result;
             }
             static bool IsControl(int scalar) => CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalar), 0) is UnicodeCategory.Control;
             static bool IsWhitespace(int scalar) => char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0);
@@ -219,13 +243,29 @@ namespace RiseOn.Localization {
             for (var index = 0; index < info.characterCount; index++) {
                 var character = info.characterInfo[index];
                 if (!items.TryGetValue(character.index, out var item)) continue;
-                character.color = item.color;
+                var component = (Color32)target.color;
+                var color = item.inheritColor ? component : item.color;
+                color.a = item.inheritAlpha ? component.a : item.color.a;
+                character.color = color;
                 if (character.isVisible) {
-                    character.vertex_BL.color = item.bottomLeft; character.vertex_TL.color = item.topLeft;
-                    character.vertex_TR.color = item.topRight; character.vertex_BR.color = item.bottomRight;
+                    // Match TMP SaveGlyphVertexInfo: component alpha caps tag alpha;
+                    // explicit color tags suppress component gradients unless overridden.
+                    var vertex = target.overrideColorTags ? component : color;
+                    vertex.a = Math.Min(component.a, vertex.a);
+                    var bottomLeft = vertex; var topLeft = vertex; var topRight = vertex; var bottomRight = vertex;
+                    var colorGlyph = character.fontAsset.atlasRenderMode is GlyphRenderMode.COLOR or GlyphRenderMode.COLOR_HINTED;
+                    if (colorGlyph) bottomLeft = topLeft = topRight = bottomRight = new Color32(255, 255, 255, vertex.a);
+                    else if (target.enableVertexGradient && (target.overrideColorTags || !item.colorTag)) {
+                        var preset = target.colorGradientPreset;
+                        var gradient = preset != null ? new VertexGradient(preset.topLeft, preset.topRight, preset.bottomLeft, preset.bottomRight) : target.colorGradient;
+                        bottomLeft = gradient.bottomLeft * vertex; topLeft = gradient.topLeft * vertex;
+                        topRight = gradient.topRight * vertex; bottomRight = gradient.bottomRight * vertex;
+                    }
+                    character.vertex_BL.color = bottomLeft; character.vertex_TL.color = topLeft;
+                    character.vertex_TR.color = topRight; character.vertex_BR.color = bottomRight;
                     var colors = info.meshInfo[character.materialReferenceIndex].colors32;
-                    colors[character.vertexIndex] = item.bottomLeft; colors[character.vertexIndex + 1] = item.topLeft;
-                    colors[character.vertexIndex + 2] = item.topRight; colors[character.vertexIndex + 3] = item.bottomRight;
+                    colors[character.vertexIndex] = bottomLeft; colors[character.vertexIndex + 1] = topLeft;
+                    colors[character.vertexIndex + 2] = topRight; colors[character.vertexIndex + 3] = bottomRight;
                 }
                 character.index = item.sourceIndex;
                 var scalar = item.scalar;
