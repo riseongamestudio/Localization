@@ -15,6 +15,7 @@ namespace RiseOn.Localization {
         private readonly TMP_FontAsset original;
         private readonly Material material;
         private TMP_FontAsset atlas;
+        private Material atlasMaterial;
         private readonly List<Texture2D> textures = new();
         private readonly HashSet<Texture2D> borrowedTextures = new();
         private readonly Dictionary<TMP_FontAsset, Face> faces = new();
@@ -22,7 +23,8 @@ namespace RiseOn.Localization {
         private readonly Dictionary<(uint, float, float, float, int), uint> aliases = new();
         private string source, presentation;
         private readonly ITextPreprocessor preprocessor;
-        private bool gathering, rtl;
+        private bool gathering;
+        private sbyte paragraphLevel;
         private int nextCharacter;
         private sealed class Face {
             internal HarfBuzz shaper;
@@ -37,10 +39,25 @@ namespace RiseOn.Localization {
             target.OnPreRenderText += Reorder;
         }
         internal int SourceIndex(TMP_CharacterInfo character) { return character.index; }
-        internal void SetText(string logical, bool rightToLeft) {
+        internal void SetText(string logical, bool rightToLeft) { SetText(logical, new TextPresentationOptions(rightToLeft ? TextPresentationDirection.RightToLeft : TextPresentationDirection.LeftToRight, target.richText)); }
+        internal void SetText(string logical, TextPresentationOptions options) {
+            var originalSource = logical;
+            int[] sourceMap = null;
+            if (TextProcessing.ContainsThai(logical)) {
+                logical = TextProcessing.ThaiBreaks(logical, options.RichText);
+                sourceMap = new int[logical.Length + 1];
+                var cursor = 0;
+                for (var index = 0; index < logical.Length; index++) {
+                    sourceMap[index] = cursor;
+                    if (cursor < originalSource.Length && logical[index] == originalSource[cursor]) cursor++;
+                    else if (logical[index] is not '\u200B') throw new InvalidOperationException("Thai presentation changed a source scalar.");
+                }
+                sourceMap[logical.Length] = cursor;
+                if (cursor != originalSource.Length) throw new InvalidOperationException("Thai presentation lost source text.");
+            }
             var hasShapedSource = logical.Any(character => NeedsShaping(character));
             if (hasShapedSource && LayoutError(target) is string invalidLayout) throw new InvalidOperationException(invalidLayout);
-            source = logical; rtl = rightToLeft; items.Clear();
+            source = originalSource; paragraphLevel = options.Direction switch { TextPresentationDirection.RightToLeft => 1, TextPresentationDirection.FirstStrong => 2, _ => 0 }; items.Clear();
             gathering = true; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material;
             try {
                 TmpBidi.SetText(target, logical, false); target.ForceMeshUpdate(true, true);
@@ -49,13 +66,18 @@ namespace RiseOn.Localization {
                 // An unshaped message is an exact native TMP operation, including all
                 // rich text, materials, fallback/style selection and textInfo consumers.
                 if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character))) return;
-                MessageValidation.ValidateShapedTags(logical);
+                if (options.RichText) MessageValidation.ValidateShapedTags(logical);
                 var layoutError = LayoutError(target);
                 if (layoutError != null) throw new InvalidOperationException(layoutError);
                 if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
-                var decorations = Decorations(logical, parsed);
+                var decorations = options.RichText ? Decorations(logical, parsed) : Enumerable.Repeat((true, true, false), parsed.Length).ToArray();
                 var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
-                var levels = TmpBidi.Levels(scalars, rtl ? (sbyte)1 : (sbyte)0);
+                var levels = TmpBidi.Levels(scalars, paragraphLevel);
+                var scripts = scalars.Select(scalar => PresentationRequirements.Script((uint)scalar)).ToArray();
+                for (var index = 1; index < scripts.Length; index++) {
+                    var category = CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalars[index]), 0);
+                    if (scripts[index] == PresentationScripts.None && (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark) && levels[index] == levels[index - 1]) scripts[index] = scripts[index - 1];
+                }
                 var semanticText = new StringBuilder(); var offsets = new int[scalars.Length];
                 for (var index = 0; index < scalars.Length; index++) { offsets[index] = semanticText.Length; semanticText.Append(char.ConvertFromUtf32(scalars[index])); }
                 var graphemes = StringInfo.ParseCombiningCharacters(semanticText.ToString());
@@ -75,14 +97,14 @@ namespace RiseOn.Localization {
                 for (var first = 0; first < parsed.Length;) {
                     var end = first + 1;
                     var character = parsed[first];
-                    if ((!NeedsShaping((uint)scalars[first]) && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
+                    if ((scripts[first] == PresentationScripts.None && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
                         output.Append(logical, copied, character.index - copied);
                         items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], glyph = character.textElement.glyphIndex }, character, decorations[first]));
                         output.Append(logical, character.index, character.stringLength);
                         copied = character.index + character.stringLength; first++; continue;
                     }
-                    while (end < parsed.Length && parsed[end].fontAsset == character.fontAsset && parsed[end].pointSize == character.pointSize && parsed[end].style == character.style && levels[end] == levels[first] &&
-                        NeedsShaping((uint)scalars[end]) && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
+                    while (end < parsed.Length && scripts[end] == scripts[first] && parsed[end].fontAsset == character.fontAsset && parsed[end].pointSize == character.pointSize && parsed[end].style == character.style && levels[end] == levels[first] &&
+                        scripts[end] != PresentationScripts.None && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
                     var limit = parsed[end - 1].index + parsed[end - 1].stringLength;
                     output.Append(logical, copied, character.index - copied);
                     var face = GetFace(this, character.fontAsset);
@@ -146,7 +168,8 @@ namespace RiseOn.Localization {
                 target.font = atlas; target.fontSharedMaterial = atlas.material;
                 // GPOS has already been applied by HarfBuzz; synthetic glyphs carry its offsets.
                 presentation = output.ToString(); target.textPreprocessor = this;
-                target.text = logical; target.isRightToLeftText = false;
+                if (sourceMap != null) foreach (var item in items.Values) { var start = item.sourceIndex; item.sourceIndex = sourceMap[start]; item.sourceLength = sourceMap[start + item.sourceLength] - item.sourceIndex; }
+                target.text = source; target.isRightToLeftText = false;
             } finally { gathering = false; }
             target.ForceMeshUpdate(true, true);
             static Item Decorate(Item item, TMP_CharacterInfo character, (bool color, bool alpha, bool tag) decoration) {
@@ -189,7 +212,8 @@ namespace RiseOn.Localization {
                     // fallback/style graph. Only shaped glyph entries are appended.
                     context.atlas = UnityEngine.Object.Instantiate(context.original);
                     context.atlas.name = context.original.name + " (localized shaping)";
-                    context.atlas.material = TmpMaterials.Derive(context.material, context.original.material);
+                    context.atlasMaterial = TmpMaterials.Derive(context.material, context.original.material);
+                    context.atlas.material = context.atlasMaterial;
                     context.atlas.atlasPopulationMode = AtlasPopulationMode.Static;
                     context.atlas.ReadFontAssetDefinition();
                     context.textures.AddRange(context.atlas.atlasTextures);
@@ -230,7 +254,7 @@ namespace RiseOn.Localization {
             return null;
         }
         public string PreprocessText(string text) => text == source ? presentation : throw new InvalidOperationException("Set localized text through its binding, which owns the shaping source mapping.");
-        internal static bool NeedsShaping(uint scalar) => scalar is >= 0x0590 and <= 0x08FF or >= 0x0E00 and <= 0x0E7F or >= 0xFB1D and <= 0xFDFF or >= 0xFE70 and <= 0xFEFF;
+        internal static bool NeedsShaping(uint scalar) => PresentationRequirements.Script(scalar) != PresentationScripts.None;
         private void Reorder(TMP_TextInfo info) {
             if (gathering || items.Count is 0) return;
             var scalars = new int[info.characterCount]; var owners = new int[info.characterCount];
@@ -239,7 +263,7 @@ namespace RiseOn.Localization {
                 if (items.TryGetValue(position, out var item)) { scalars[index] = (int)item.scalar; owners[index] = item.owner; }
                 else { scalars[index] = info.characterInfo[index].character; owners[index] = -index - 1; }
             }
-            if (rtl) TmpBidi.ApplyClusters(info, scalars, owners);
+            TmpBidi.ApplyClusters(info, scalars, owners, paragraphLevel);
             for (var index = 0; index < info.characterCount; index++) {
                 var character = info.characterInfo[index];
                 if (!items.TryGetValue(character.index, out var item)) continue;
@@ -279,12 +303,13 @@ namespace RiseOn.Localization {
             }
         }
         public void Dispose() {
-            target.OnPreRenderText -= Reorder; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material;
+            if (target != null) { target.OnPreRenderText -= Reorder; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material; }
             foreach (var face in faces.Values) {
                 face.shaper.Dispose(); UnityEngine.Object.DestroyImmediate(face.asset.material); UnityEngine.Object.DestroyImmediate(face.asset);
                 if (face.upperAsset != null) { UnityEngine.Object.DestroyImmediate(face.upperAsset.material); UnityEngine.Object.DestroyImmediate(face.upperAsset); }
             } faces.Clear(); items.Clear();
             if (atlas != null) { atlas.atlasTextures = Array.Empty<Texture2D>(); UnityEngine.Object.DestroyImmediate(atlas); atlas = null; }
+            if (atlasMaterial != null) { UnityEngine.Object.DestroyImmediate(atlasMaterial); atlasMaterial = null; }
             foreach (var texture in textures) if (texture != null && !borrowedTextures.Contains(texture)) UnityEngine.Object.DestroyImmediate(texture); textures.Clear(); borrowedTextures.Clear();
         }
     }

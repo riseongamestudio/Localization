@@ -22,10 +22,11 @@ namespace RiseOn.Localization.Editor {
                 data = ScriptableObject.CreateInstance<FontData>(); AssetDatabase.CreateAsset(data, dataPath);
             }
             data.entries.Clear(); FontData.registered.Clear();
-            // Only localized primaries and catalog mappings are preparation roots.
+            // Localized primaries, mappings and declared user-content roots are prepared.
             // Unrelated static fonts need not retain their original font sources.
             var pending = new Stack<TMP_FontAsset>();
             var settings = LocalizationAuthoring.Find();
+            if (settings != null) foreach (var root in settings.presentationFonts) if (root.asset != null) pending.Push(root.asset);
             var assets = settings != null ? LocalizationAuthoring.Assets(settings) : null;
             if (assets != null) foreach (var language in settings.languages.Where(language => language.enabled))
                 foreach (var key in settings.assets.Where(key => key.kind is LocalizedAssetKind.TmpFont))
@@ -77,6 +78,12 @@ namespace RiseOn.Localization.Editor {
                 var glyphSource = AssetDatabase.LoadAssetAtPath<Font>(glyphPath) ?? throw new InvalidOperationException("Cannot import shaping font " + glyphPath);
                 var entry = new FontData.Entry { asset = font, source = source, glyphSource = glyphSource, upperGlyphSource = upperPath != null ? AssetDatabase.LoadAssetAtPath<Font>(upperPath) : null, bytes = bytes };
                 data.entries.Add(entry); FontData.registered[font] = entry;
+            }
+            if (settings != null) {
+                data.declaration = PresentationRequirements.Encode(settings);
+                data.fingerprint = LocalizationPresentationBuild.Fingerprint(data);
+                settings.appliedPresentation = data.fingerprint;
+                EditorUtility.SetDirty(settings);
             }
             EditorUtility.SetDirty(data); AssetDatabase.SaveAssetIfDirty(data);
 

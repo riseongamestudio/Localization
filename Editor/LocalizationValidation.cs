@@ -63,6 +63,8 @@ namespace RiseOn.Localization.Editor {
             var errors = new List<string>();
             if (settings == null) { errors.Add("Create Localization settings."); return errors; }
             errors.AddRange(MetadataErrors(settings));
+            if ((settings.presentationScripts & ~(PresentationScripts.Arabic | PresentationScripts.Hebrew | PresentationScripts.Thai)) != 0) errors.Add("Choose supported presentation scripts only.");
+            errors.AddRange(LocalizationPresentationBuild.DeclarationErrors(settings));
             var identities = settings.keys.Select(k => k.id).Concat(settings.assets.Select(k => k.id)).Concat(settings.languages.Select(l => l.id)).ToArray();
             if (identities.Any(id => !Guid.TryParseExact(id, "N", out _)) || identities.Distinct().Count() != identities.Length) errors.Add("Identity GUIDs must be valid and unique.");
             if (!settings.generatedNamespace.Split('.').All(Identifier)) errors.Add("Generated namespace contains an invalid C# identifier.");
@@ -144,6 +146,7 @@ namespace RiseOn.Localization.Editor {
         }
         internal static IEnumerable<string> IntegrationErrors(LocalizationSettings settings, bool checkFingerprint = true) {
             var errors = new List<string>();
+            if (checkFingerprint) errors.AddRange(LocalizationPresentationBuild.Errors(settings));
             var backend = LocalizationEditorSettings.ActiveLocalizationSettings;
             var addressables = LocalizationAuthoring.Addressables;
             if (backend == null || addressables == null) return errors;
@@ -270,7 +273,7 @@ namespace RiseOn.Localization.Editor {
                 // Inspect a transient atlas, never populate or mutate the author's asset during Check.
                 var probe = TMPro.TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, TMPro.AtlasPopulationMode.Dynamic, true);
                 try {
-                    var corpus = language is "th" ? "\u0E17\u0E35\u0E48\u0E2D\u0E49\u0E19\u0E4D\u0E32" : language is "he" ? "\u05D0\u05B0\u05B1\u05B2\u05B3\u05B4" : "\uFE8F\uFE91\uFE92\uFEB4\uFEE0\u064E\u064F\u0650\u0651\u0652";
+                    var corpus = language is "th" ? "\u0E17\u0E35\u0E48\u0E2D\u0E49\u0E19\u0E4D\u0E32" : language is "he" ? "\u05D0\u05B0\u05B1\u05B2\u05B3\u05B4\u0301\u059D\u0327" : "\uFE8F\uFE91\uFE92\uFEB4\uFEE0\u064E\u064F\u0650\u0651\u0652";
                     probe.TryAddCharacters(corpus, true);
                     return probe.fontFeatureTable.MarkToBaseAdjustmentRecords.Count > 0 && probe.fontFeatureTable.MarkToMarkAdjustmentRecords.Count > 0;
                 } finally {
@@ -302,7 +305,7 @@ namespace RiseOn.Localization.Editor {
 
             static void CheckRoots(GameObject[] roots, string path, LocalizationSettings settings, ICollection<string> errors, bool shapingOnly) {
                 if (shapingOnly) {
-                    if (!settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) is "th"))) return;
+                    if (PresentationRequirements.Required(settings) == PresentationScripts.None) return;
                     foreach (var binding in roots.SelectMany(r => r.GetComponentsInChildren<LocalizedTmpText>(true))) {
                         if (binding.target == null) continue;
                         var message = ShapedTmp.LayoutError(binding.target);
@@ -334,7 +337,7 @@ namespace RiseOn.Localization.Editor {
                                 MessageValidation.ValidateArguments(definition, values);
                             } catch (Exception cause) { errors.Add(path + "/" + binding.name + ": " + cause.Message); }
                         }
-                        if (binding is LocalizedTmpText shapedBinding && shapedBinding.target != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) is "th"))) {
+                        if (binding is LocalizedTmpText shapedBinding && shapedBinding.target != null && PresentationRequirements.Required(settings) != PresentationScripts.None) {
                             var layoutError = ShapedTmp.LayoutError(shapedBinding.target);
                             if (layoutError != null) errors.Add(path + "/" + binding.name + ": " + layoutError);
                         }

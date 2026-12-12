@@ -80,6 +80,15 @@ namespace RiseOn.Localization.Editor {
                 }
             }
             DrawLanguages(settings); DrawTexts(settings); DrawAssets(settings);
+            using (var section = Section.Foldout("RiseOn.Localization.Presentation", "Additional user-content presentation", open: false)) {
+                if (section.Open) {
+                    EditorGUILayout.HelpBox("Declare scripts and font roots for native language names or player names that can appear independently of the selected UI language. Apply catalog declarations after changes. This does not add selectable languages.", MessageType.Info);
+                    using var serialized = new SerializedObject(settings);
+                    EditorGUILayout.PropertyField(serialized.FindProperty("presentationScripts"));
+                    EditorGUILayout.PropertyField(serialized.FindProperty("presentationFonts"), true);
+                    if (serialized.ApplyModifiedProperties()) LocalizationValidation.Invalidate();
+                }
+            }
             using (var section = Section.Foldout("RiseOn.Localization.Exchange", "Import / Export", open: false)) {
                 if (section.Open) {
                     EditorGUILayout.HelpBox("Unity Localization Tables: collection menu > Export > CSV / CSV (With Comments) or XLIFF. Import > CSV / CSV (Merge) or XLIFF into collection. Read Unity's Replace/Merge scope. After import: Use table changes, Preview renames, " + LocalizationApply.Label + ". Asset mappings have no CSV/XLIFF exchange in this page.", MessageType.Info);

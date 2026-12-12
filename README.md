@@ -32,7 +32,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 3.1.0 to the manifest:
+Configure RiseOn's registry and add Localization 3.2.0 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 3.1.0 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.1.0" }
+  "dependencies": { "com.riseon.localization": "3.2.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.1.0/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.2.0/CONTRIBUTING.md).
 
 ## Overview
 
@@ -77,7 +77,7 @@ var change = await LocalizationSdk.SelectLocaleAsync(
     LocaleSelection.Explicit(Languages.Vietnamese));
 ```
 
-Build a language picker with SupportedLocales and Snapshot. `SupportedLocale.IsRightToLeft` supplies direction for game alignment and mirrored layout; the pack handles text presentation on TMP. Observe immediately delivers current state on the main thread and each Version once; dispose when the consumer stops. The pack does not create its own canvas/sorting order.
+Build a language picker with SupportedLocales and Snapshot. For raw native names or player names, see the [presentation API](Documentation~/Shaping.md#raw-tmp-presentation), which operates independently of the selected UI language. `SupportedLocale.IsRightToLeft` supplies direction for game alignment and mirrored layout; the pack handles text presentation on TMP. Observe immediately delivers current state on the main thread and each Version once; dispose when the consumer stops. The pack does not create its own canvas/sorting order.
 
 Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is a nonnegative integer; decimals format numbers only. The provider pins CLDR 49 and covers all 225 CLDR cardinal locales with shared integer rules. Use `LocalizationSdk.FormatNumber` and `LocalizationSdk.FormatDate` for locale display, for example `FormatDate(day, "dd/MM/yyyy")`. See [formatting](Runtime/Formatting/README.md).
 
@@ -92,7 +92,7 @@ Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is
 | [Selection](Runtime/Selection/README.md) | Auto/explicit, read-only native preferences |
 | [Notifications](Runtime/Notifications/README.md) | Optional source resolving title/body/locale at one Version |
 
-Binding failures clear text and retain their cause. Bindings acquire independent asset leases and restore original fonts/materials/sprites before releasing on disable/destroy. String arguments escape angle brackets so player data does not become rich tags. `LocalizedTmpText` performs OpenType shaping through HarfBuzz and Thai dictionary word breaks using zero-width spaces; tables remain logical Unicode. TMP presentation enables mark/mkmk GPOS while preserving game features and restores the original feature list on release. Fonts need appropriate glyphs and GPOS tables. Apply catalog declarations prepares glyph-addressable font banks and a Resources font-data asset under Assets/RiseOn/Localization; keep these generated assets in the game project and rerun the action after changing font files. No font parser or shaping tables are maintained by the game. Players with no shaped locale exclude HarfBuzz automatically; only Thai catalogs include the dictionary. See the [TMP state and validation limits](Documentation~/Shaping.md#tmp-state-and-validation) before using rich text or reveal effects in shaped labels. The game still mirrors layout, alignment, button order, and touch regions when `IsRightToLeft` is true.
+Binding failures clear text and retain their cause. Bindings acquire independent asset leases and restore original fonts/materials/sprites before releasing on disable/destroy. String arguments escape angle brackets so player data does not become rich tags. `LocalizedTmpText` performs OpenType shaping through HarfBuzz and Thai dictionary word breaks using zero-width spaces; tables remain logical Unicode. TMP presentation enables mark/mkmk GPOS while preserving game features and restores the original feature list on release. Fonts need appropriate glyphs and GPOS tables. Apply catalog declarations prepares glyph-addressable font banks and a Resources font-data asset under Assets/RiseOn/Localization; keep these generated assets in the game project and rerun the action after changing font files. No font parser or shaping tables are maintained by the game. Players with neither shaped locales nor declared shaped user content exclude HarfBuzz automatically; Thai locales or declared Thai user content include the dictionary. See the [TMP state and validation limits](Documentation~/Shaping.md#tmp-state-and-validation) before using rich text or reveal effects in shaped labels. The game still mirrors layout, alignment, button order, and touch regions when `IsRightToLeft` is true.
 
 Boot and language switches asynchronously prepare the Thai dictionary before committing the locale. Presentation never loads or builds it; an early Thai request fails explicitly. Resource loading stays on Unity's main thread; UTF-8 decoding and trie construction run on a worker.
 

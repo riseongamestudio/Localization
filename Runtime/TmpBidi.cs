@@ -94,8 +94,8 @@ namespace RiseOn.Localization {
             }
             ApplyClusters(info, scalars, owners);
         }
-        internal static void ApplyClusters(TMP_TextInfo info, int[] scalars, int[] owners) {
-            var levels = Levels(scalars);
+        internal static void ApplyClusters(TMP_TextInfo info, int[] scalars, int[] owners, sbyte paragraphLevel = 1) {
+            var levels = Levels(scalars, paragraphLevel);
             for (var lineIndex = 0; lineIndex < info.lineCount; lineIndex++) {
                 var line = info.lineInfo[lineIndex]; var start = line.firstCharacterIndex;
                 var count = Math.Min(line.lastVisibleCharacterIndex + 1, info.characterCount) - start;
@@ -112,7 +112,14 @@ namespace RiseOn.Localization {
                     advances[cluster] = info.characterInfo[start + end - 1].xAdvance - origins[cluster];
                 }
                 var cursor = origins[0]; var placed = new bool[first.Count];
-                foreach (var position in Order(scalars, levels, start, count)) {
+                var paragraphStart = start;
+                while (paragraphStart > 0 && BidiCharacters.Class(scalars[paragraphStart - 1]) is not Directionality.B) paragraphStart--;
+                var paragraphEnd = start;
+                while (paragraphEnd < scalars.Length && BidiCharacters.Class(scalars[paragraphEnd]) is not Directionality.B) paragraphEnd++;
+                var types = new Directionality[paragraphEnd - paragraphStart];
+                for (var index = 0; index < types.Length; index++) types[index] = BidiCharacters.Class(scalars[paragraphStart + index]);
+                var resolved = paragraphLevel is 2 ? Bidi.ResolveEmbeddingLevel(new Slice<Directionality>(types)) : paragraphLevel;
+                foreach (var position in Order(scalars, levels, start, count, resolved)) {
                     var cluster = clusters[position]; if (placed[cluster]) continue; placed[cluster] = true;
                     var offset = cursor - origins[cluster];
                     var end = cluster + 1 < first.Count ? first[cluster + 1] : count;

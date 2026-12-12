@@ -4,6 +4,16 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Resource-only `PreparePresentationAsync` and a disposable single-owner `TmpTextPresentation` for logical native language names, player names and mixed-script labels, with explicit paragraph direction and plain/rich text options.
+- Applied declarations for additional user-content script capabilities and TMP font roots; native shaping/font data and the Thai dictionary follow their union with enabled UI languages.
+
+### Fixed
+
+- Shape actual Arabic, Hebrew and Thai content even in an English UI, preserving LTR paragraph order around embedded RTL runs and original Thai source indices.
+- Coalesce presentation preparation across callers without allowing individual cancellation or stale reset generations to poison shared resources; share the same presenter with existing catalog TMP bindings.
+
 ## [3.1.0] - 2026-12-12
 
 ### Fixed

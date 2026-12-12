@@ -31,6 +31,8 @@ namespace RiseOn.Localization {
         internal const string PreferenceKey = "riseon.localization.selection";
         internal static Func<string[]> readPreferences = LocalePolicy.ReadPreferences;
         internal static Action<string> savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); };
+        public static Task PreparePresentationAsync(CancellationToken token = default) { CheckThread(); return PresentationPreparation.Prepare(token); }
+        public static TmpTextPresentation CreateTmpPresentation(TMPro.TMP_Text target) { CheckThread(); return new(target); }
         public static LocalizationSnapshot Snapshot { get { CheckThread(); return snapshot; } }
         public static IReadOnlyList<SupportedLocale> SupportedLocales { get { CheckThread(); return supported; } }
         public static string FormatNumber(decimal value, string format = "N0") {
@@ -129,6 +131,7 @@ namespace RiseOn.Localization {
             try {
                 settings = LocalizationSettings.Load();
                 if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException("Localization settings need " + LocalizationApply.Label + ".");
+                await PreparePresentationAsync(token);
                 backend = Backend.GetInstanceDontCreateDefault() ?? throw new InvalidOperationException("Create Unity Localization Settings.");
                 strings = backend.GetStringDatabase(); assets = backend.GetAssetDatabase();
                 if (backend.GetAvailableLocales() is IPreloadRequired preload) {
@@ -259,7 +262,7 @@ namespace RiseOn.Localization {
             var published = snapshot;
             foreach (var subscription in observers.ToArray()) subscription.Deliver(published);
         }
-        private static void CheckThread() { if (Environment.CurrentManagedThreadId != mainThread) throw new InvalidOperationException("LocalizationSdk requires the Unity main thread."); }
+        internal static void CheckThread() { if (Environment.CurrentManagedThreadId != mainThread) throw new InvalidOperationException("LocalizationSdk requires the Unity main thread."); }
         internal static void Require(AsyncOperationHandle handle) {
             if (!handle.IsValid() || handle.Status is not AsyncOperationStatus.Succeeded) throw handle.IsValid() ? handle.OperationException ?? new InvalidOperationException("Localization operation failed.") : new InvalidOperationException("Localization operation handle is invalid.");
         }
@@ -268,6 +271,7 @@ namespace RiseOn.Localization {
         internal static void Reset(bool clearObservers) {
             epoch++;
             mainThread = Environment.CurrentManagedThreadId;
+            if (clearObservers) { TmpTextPresentation.Reset(); PresentationPreparation.Reset(); }
             if (backend != null) Backend.SelectedLocaleChanged -= LocaleChanged;
             current?.Dispose(); current = null; supported = Array.Empty<SupportedLocale>(); changing = false; resumePending = false;
             foreach (var host in UnityEngine.Object.FindObjectsByType<LocalizationHost>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(host.gameObject);

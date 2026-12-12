@@ -13,6 +13,7 @@ namespace RiseOn.Localization {
             }
             foreach (var key in settings.assets.OrderBy(k => k.id, StringComparer.Ordinal)) text.AppendLine(string.Join("|", "A", key.id, key.entry, key.path, (int)key.kind));
             foreach (var entry in settings.entries.OrderBy(e => e.guid, StringComparer.Ordinal)) text.AppendLine("E|" + entry.guid + "|" + EncodeText(entry.address));
+            if (settings.presentationScripts != PresentationScripts.None || settings.presentationFonts.Count > 0) text.AppendLine("U|" + (int)settings.presentationScripts + "|" + string.Join(",", settings.presentationFonts.Select(row => row.identity ?? "").OrderBy(value => value, StringComparer.Ordinal)));
             return text.ToString().Replace("\r\n", "\n");
         }
         private static string EncodeText(string value) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(value ?? "")); }

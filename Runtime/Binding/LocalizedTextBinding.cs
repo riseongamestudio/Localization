@@ -24,6 +24,7 @@ namespace RiseOn.Localization {
         private Dictionary<string, object> boundArguments;
         private IDisposable subscription;
         public LocalizationError LastError { get; private set; }
+        protected string ResolvedLocale { get; private set; }
         public virtual void Bind(TextKey textKey) { key = textKey; boundArguments = new(); Refresh(); }
         public virtual void Bind<TArgs>(TextKey<TArgs> textKey, TArgs args) where TArgs : struct, ILocalizationArgs {
             var values = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -45,7 +46,7 @@ namespace RiseOn.Localization {
                 foreach (var name in values.Keys.ToArray()) if (values[name] is string text) values[name] = MessageValidation.EscapeArgument(text);
                 var result = LocalizationSdk.Resolve(key, values);
                 if (!result.Success) { Fail(result.Error); return; }
-                Present(Preview(result.Value)); LastError = null;
+                ResolvedLocale = result.Locale; Present(Preview(result.Value)); LastError = null;
             } catch (Exception error) { Fail(LocalizationSdk.Error(LocalizationErrorCode.InvalidState, "Binding", error, key.ToString())); }
         }
         private void Fail(LocalizationError error) { Clear(); LastError = error; LocalizationSdk.Report(error); }

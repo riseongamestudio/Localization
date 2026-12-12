@@ -13,7 +13,7 @@ namespace RiseOn.Localization {
         private bool originalRightToLeft;
         private List<OTL_FeatureTag> originalFeatures;
         private AssetLease<TMP_FontAsset> lease;
-        private ShapedTmp shaping;
+        private TmpTextPresentation presentation;
         protected virtual void Reset() { SetupEditor(); }
         [ContextMenu("Setup Target")]
         protected override void SetupEditor() { target = GetComponent<TMP_Text>(); }
@@ -27,7 +27,7 @@ namespace RiseOn.Localization {
                 var acquired = LocalizationSdk.Acquire<TMP_FontAsset>(font.id);
                 if (lease != null && acquired.Value == lease.Value) acquired.Dispose();
                 else {
-                    shaping?.Dispose(); shaping = null;
+                    presentation?.Dispose(); presentation = null;
                     var previous = lease;
                     target.font = acquired.Value;
                     var nextMaterial = TmpMaterials.Derive(originalMaterial != null ? originalMaterial : acquired.Value.material, acquired.Value.material);
@@ -38,13 +38,11 @@ namespace RiseOn.Localization {
                     previous?.Dispose();
                 }
             }
-            var display = TextProcessing.Present(value, LocalizationSdk.Snapshot.Locale, out var rightToLeft, out _);
-            if (rightToLeft || LocaleDirection.Language(LocalizationSdk.Snapshot.Locale) is "th") {
-                shaping ??= new ShapedTmp(target); shaping.SetText(display, rightToLeft);
-            } else { shaping?.Dispose(); shaping = null; TmpBidi.SetText(target, display, false); }
+            presentation ??= LocalizationSdk.CreateTmpPresentation(target);
+            presentation.SetText(value, TextPresentationOptions.ForLocale(ResolvedLocale, target.richText));
         }
         protected override void Clear() {
-            shaping?.Dispose(); shaping = null;
+            presentation?.Dispose(); presentation = null;
             if (target != null) { target.text = ""; target.isRightToLeftText = originalRightToLeft; if (originalFeatures != null) target.fontFeatures = new List<OTL_FeatureTag>(originalFeatures); if (lease != null) { target.font = originalFont; target.fontSharedMaterial = originalMaterial; } }
             if (mappedMaterial != null) { DestroyImmediate(mappedMaterial); mappedMaterial = null; }
             lease?.Dispose(); lease = null;

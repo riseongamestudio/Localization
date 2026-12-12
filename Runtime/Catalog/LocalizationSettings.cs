@@ -50,6 +50,9 @@ namespace RiseOn.Localization {
     internal sealed class LocalizationSettings : ScriptableObject {
         internal const string ResourceName = "RiseOnLocalizationSettings";
         [SerializeField] internal string source = "en";
+        [SerializeField] internal PresentationScripts presentationScripts;
+        [SerializeField] internal List<PresentationFont> presentationFonts = new();
+        [SerializeField] internal string appliedPresentation;
         [SerializeField] internal List<LanguageDefinition> languages = new() { new() };
         [SerializeField] internal List<KeyDefinition> keys = new();
         [SerializeField] internal List<AssetDefinition> assets = new();
