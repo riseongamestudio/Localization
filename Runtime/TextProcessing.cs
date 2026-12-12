@@ -19,6 +19,7 @@ namespace RiseOn.Localization {
             return thaiPreparation ??= PrepareThai(generation);
             static async Task PrepareThai(int epoch) {
                 // Unity resource APIs stay on the main thread; dictionary construction does not.
+                await FontData.Prepare("th");
                 var timer = Stopwatch.StartNew();
                 var request = Resources.LoadAsync<TextAsset>("thai-dictionary");
                 ThaiPreparationMainThreadMs = timer.Elapsed.TotalMilliseconds;
@@ -32,9 +33,11 @@ namespace RiseOn.Localization {
                 if (asset == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
                 // TextAsset.text decodes UTF-8 on the caller. Copy bytes and decode on the worker.
                 var bytes = asset.bytes;
+                var expected = FontData.DictionaryFingerprint;
                 ThaiPreparationMainThreadMs = Math.Max(ThaiPreparationMainThreadMs, timer.Elapsed.TotalMilliseconds);
                 var prepared = await Task.Run(() => {
                     ThaiPreparationThread = Environment.CurrentManagedThreadId;
+                    if (string.IsNullOrEmpty(expected) || FontData.ContentFingerprint(bytes) != expected) throw new InvalidOperationException("Thai presentation dictionary changed; Apply Localization catalog declarations before preparing it.");
                     var words = new List<string>();
                     using var stream = new MemoryStream(bytes, false);
                     using var reader = new StreamReader(stream, System.Text.Encoding.UTF8, true);

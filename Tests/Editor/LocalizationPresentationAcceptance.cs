@@ -48,6 +48,14 @@ namespace RiseOn.Localization.Tests {
                 return font;
             }
         }
+        internal static bool RefreshPreparation(string resultPath) {
+            var settings = Editor.LocalizationAuthoring.Find();
+            var font = settings.presentationFonts[0].asset;
+            TMP_Settings.fallbackFontAssets.Clear(); TMP_Settings.fallbackFontAssets.AddRange(font.fallbackFontAssetTable);
+            EditorUtility.SetDirty(TMP_Settings.instance); AssetDatabase.SaveAssets();
+            Editor.LocalizationAuthoring.Apply(settings);
+            File.WriteAllText(resultPath, "{\"ok\":true}"); return true;
+        }
         internal static bool PrepareRuntime(string resultPath) { LocalizationAcceptance.PrepareDebug(); File.WriteAllText(resultPath, "{\"ok\":true}"); return true; }
         internal static bool BuildContent(string resultPath) { var settings = Editor.LocalizationAuthoring.Find(); Editor.LocalizationAuthoring.Apply(settings); Editor.LocalizationNativeBuild.Configure(settings); Editor.LocalizationContentBuild.Build(); UnityEngine.Debug.Log("LOCALIZATION_PRESENTATION_CONTENT_BUILT"); File.WriteAllText(resultPath, "{\"ok\":true}"); return true; }
     }

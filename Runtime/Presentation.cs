@@ -141,17 +141,21 @@ namespace RiseOn.Localization {
                     if (!target.isActiveAndEnabled) throw new InvalidOperationException("Enable the TMP target before presenting shaped text.");
                     shaping ??= new ShapedTmp(target); shaping.SetText(text, options);
                 } else {
-                    shaping?.Dispose(); shaping = null;
+                    ReleaseShaping();
                     target.isRightToLeftText = false; target.text = text;
                 }
-            } catch { shaping?.Dispose(); shaping = null; target.text = ""; throw; }
+            } catch { ReleaseShaping(); target.text = ""; throw; }
         }
         public void Dispose() {
             LocalizationSdk.CheckThread();
             if (disposed) return;
             disposed = true; owners.Remove(target);
-            shaping?.Dispose(); shaping = null;
+            ReleaseShaping();
             if (target != null) { target.font = font; target.fontSharedMaterial = material; target.textPreprocessor = preprocessor; target.fontFeatures = new(features); target.isRightToLeftText = rtl; target.richText = richText; }
+        }
+        private void ReleaseShaping() {
+            shaping?.Dispose(); shaping = null;
+            if (target != null) target.fontFeatures = new(features);
         }
         internal static void Reset() { foreach (var owner in owners.Values.ToArray()) owner.Dispose(); owners.Clear(); }
     }

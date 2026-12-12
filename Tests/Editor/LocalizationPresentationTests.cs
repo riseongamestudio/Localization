@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Linq;
+using System.IO;
+using TMPro;
+using UnityEditor;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -52,6 +55,45 @@ namespace RiseOn.Localization.Tests {
                 settings.appliedPresentation = "stale";
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Not.Empty);
             } finally { settings.appliedPresentation = stamp; }
+            var global = TMP_Settings.fallbackFontAssets; var originalGlobal = global.ToArray();
+            Assert.That(originalGlobal.Length, Is.GreaterThanOrEqualTo(2), "The focused fixture supplies two real ordered global fallback roots");
+            var outputPath = Editor.LocalizationShapingBuild.DictionaryPath;
+            var sourcePath = Editor.LocalizationShapingBuild.DictionarySource;
+            var outputFile = Physical(outputPath); var sourceFile = Physical(sourcePath);
+            var outputBytes = File.ReadAllBytes(outputFile); var sourceBytes = File.ReadAllBytes(sourceFile);
+            var extra = UnityEngine.Object.Instantiate(original);
+            var extraPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PresentationProof/UnpreparedFallback.asset");
+            try {
+                AssetDatabase.CreateAsset(extra, extraPath);
+                global.Add(extra);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "A newly reachable real font without a prepared entry must invalidate Apply");
+                global.Clear(); global.AddRange(originalGlobal);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
+                global.RemoveAt(0);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Removing global membership invalidates the applied input graph");
+                global.Clear(); global.AddRange(originalGlobal.Reverse());
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Changing lookup order invalidates preparation even when the prepared entry set is identical");
+                global.Clear(); global.AddRange(originalGlobal);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
+                File.WriteAllBytes(outputFile, outputBytes.Concat(System.Text.Encoding.UTF8.GetBytes("\nchanged-output\n")).ToArray());
+                AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceSynchronousImport);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("dictionary"), "Existing dictionary output with modified bytes is stale");
+                File.WriteAllBytes(outputFile, outputBytes); AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceSynchronousImport);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
+                File.WriteAllBytes(sourceFile, sourceBytes.Concat(System.Text.Encoding.UTF8.GetBytes("\nchanged-source\n")).ToArray());
+                AssetDatabase.ImportAsset(sourcePath, ImportAssetOptions.ForceSynchronousImport);
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("dictionary"), "Changing the authoritative source invalidates an unchanged generated output");
+            } finally {
+                global.Clear(); global.AddRange(originalGlobal);
+                File.WriteAllBytes(outputFile, outputBytes); File.WriteAllBytes(sourceFile, sourceBytes);
+                AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceSynchronousImport); AssetDatabase.ImportAsset(sourcePath, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.DeleteAsset(extraPath);
+            }
+            Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty, "All temporary inputs are restored before Play acceptance");
+            static string Physical(string path) {
+                var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(path);
+                return package == null ? Path.GetFullPath(path) : Path.Combine(package.resolvedPath, path.Substring(package.assetPath.Length + 1));
+            }
         }
     }
 }

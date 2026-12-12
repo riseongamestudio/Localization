@@ -22,39 +22,8 @@ namespace RiseOn.Localization.Editor {
                 data = ScriptableObject.CreateInstance<FontData>(); AssetDatabase.CreateAsset(data, dataPath);
             }
             data.entries.Clear(); FontData.registered.Clear();
-            // Localized primaries, mappings and declared user-content roots are prepared.
-            // Unrelated static fonts need not retain their original font sources.
-            var pending = new Stack<TMP_FontAsset>();
             var settings = LocalizationAuthoring.Find();
-            if (settings != null) foreach (var root in settings.presentationFonts) if (root.asset != null) pending.Push(root.asset);
-            var assets = settings != null ? LocalizationAuthoring.Assets(settings) : null;
-            if (assets != null) foreach (var language in settings.languages.Where(language => language.enabled))
-                foreach (var key in settings.assets.Where(key => key.kind is LocalizedAssetKind.TmpFont))
-                    if (LocalizationAuthoring.MappedAsset(assets.GetTable(language.tag) as UnityEngine.Localization.Tables.AssetTable, key.entry, typeof(TMP_FontAsset)) is TMP_FontAsset mapped) pending.Push(mapped);
-            foreach (var path in AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath)) {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (prefab != null) AddBindings(pending, new[] { prefab });
-            }
-            var openPaths = new HashSet<string>(StringComparer.Ordinal);
-            for (var index = 0; index < UnityEngine.SceneManagement.SceneManager.sceneCount; index++) {
-                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(index);
-                if (!scene.isLoaded) continue;
-                openPaths.Add(scene.path); AddBindings(pending, scene.GetRootGameObjects());
-            }
-            var stage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
-            if (stage != null) AddBindings(pending, new[] { stage.prefabContentsRoot });
-            foreach (var path in EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).Distinct().Where(path => !openPaths.Contains(path))) {
-                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(path);
-                try { AddBindings(pending, scene.GetRootGameObjects()); }
-                finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
-            }
-            if (pending.Count > 0 && TMP_Settings.fallbackFontAssets != null) foreach (var fallback in TMP_Settings.fallbackFontAssets) pending.Push(fallback);
-            var needed = new HashSet<TMP_FontAsset>();
-            while (pending.Count > 0) {
-                var current = pending.Pop(); if (current == null || !needed.Add(current)) continue;
-                if (current.fallbackFontAssetTable != null) foreach (var fallback in current.fallbackFontAssetTable) pending.Push(fallback);
-                foreach (var pair in current.fontWeightTable) { if (pair.regularTypeface != null) pending.Push(pair.regularTypeface); if (pair.italicTypeface != null) pending.Push(pair.italicTypeface); }
-            }
+            var needed = Discover(out data.graph);
             foreach (var font in needed) {
                 var source = font.sourceFontFile != null ? font.sourceFontFile : AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(font.creationSettings.sourceFontFileGUID));
                 if (source == null) throw new InvalidOperationException("Cannot prepare a shaping fallback without its source font: " + font.name);
@@ -80,6 +49,10 @@ namespace RiseOn.Localization.Editor {
                 data.entries.Add(entry); FontData.registered[font] = entry;
             }
             if (settings != null) {
+                var thai = (PresentationRequirements.Required(settings) & PresentationScripts.Thai) != 0;
+                data.thaiSource = thai ? FontData.ContentFingerprint(AssetDatabase.LoadAssetAtPath<TextAsset>(LocalizationShapingBuild.DictionarySource).bytes) : null;
+                data.thaiDictionary = thai ? FontData.ContentFingerprint(AssetDatabase.LoadAssetAtPath<TextAsset>(LocalizationShapingBuild.DictionaryPath).bytes) : null;
+                if (thai && data.thaiSource != data.thaiDictionary) throw new InvalidOperationException("Prepared Thai dictionary differs from its authoritative source.");
                 data.declaration = PresentationRequirements.Encode(settings);
                 data.fingerprint = LocalizationPresentationBuild.Fingerprint(data);
                 settings.appliedPresentation = data.fingerprint;
@@ -87,11 +60,51 @@ namespace RiseOn.Localization.Editor {
             }
             EditorUtility.SetDirty(data); AssetDatabase.SaveAssetIfDirty(data);
 
+        }
+        internal static TMP_FontAsset[] Discover(out string graph) {
+            var pending = new Stack<TMP_FontAsset>();
+            var settings = LocalizationAuthoring.Find();
+            if (settings != null) foreach (var root in settings.presentationFonts) if (root.asset != null) pending.Push(root.asset);
+            var assets = settings != null ? LocalizationAuthoring.Assets(settings) : null;
+            if (assets != null) foreach (var language in settings.languages.Where(language => language.enabled))
+                foreach (var key in settings.assets.Where(key => key.kind is LocalizedAssetKind.TmpFont))
+                    if (LocalizationAuthoring.MappedAsset(assets.GetTable(language.tag) as UnityEngine.Localization.Tables.AssetTable, key.entry, typeof(TMP_FontAsset)) is TMP_FontAsset mapped) pending.Push(mapped);
+            foreach (var path in AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath).OrderBy(path => path, StringComparer.Ordinal)) {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab != null) AddBindings(pending, new[] { prefab });
+            }
+            var openPaths = new HashSet<string>(StringComparer.Ordinal);
+            for (var index = 0; index < UnityEngine.SceneManagement.SceneManager.sceneCount; index++) {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(index);
+                if (!scene.isLoaded) continue;
+                openPaths.Add(scene.path); AddBindings(pending, scene.GetRootGameObjects());
+            }
+            var stage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null) AddBindings(pending, new[] { stage.prefabContentsRoot });
+            foreach (var path in EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).Distinct().Where(path => !openPaths.Contains(path))) {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(path);
+                try { AddBindings(pending, scene.GetRootGameObjects()); }
+                finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+            }
+            var roots = string.Join(",", pending.Select(LocalizationAuthoring.GuidOf));
+            var global = pending.Count > 0 && TMP_Settings.fallbackFontAssets != null ? TMP_Settings.fallbackFontAssets.ToArray() : Array.Empty<TMP_FontAsset>();
+            foreach (var fallback in global) pending.Push(fallback);
+            var needed = new HashSet<TMP_FontAsset>();
+            while (pending.Count > 0) {
+                var current = pending.Pop(); if (current == null || !needed.Add(current)) continue;
+                if (current.fallbackFontAssetTable != null) foreach (var fallback in current.fallbackFontAssetTable) pending.Push(fallback);
+                foreach (var pair in current.fontWeightTable) { if (pair.regularTypeface != null) pending.Push(pair.regularTypeface); if (pair.italicTypeface != null) pending.Push(pair.italicTypeface); }
+            }
+            var edges = needed.OrderBy(LocalizationAuthoring.GuidOf, StringComparer.Ordinal).Select(font => LocalizationAuthoring.GuidOf(font) + ":" +
+                string.Join(",", (font.fallbackFontAssetTable ?? new List<TMP_FontAsset>()).Select(LocalizationAuthoring.GuidOf)) + ":" +
+                string.Join(",", font.fontWeightTable.Select(pair => LocalizationAuthoring.GuidOf(pair.regularTypeface) + "/" + LocalizationAuthoring.GuidOf(pair.italicTypeface))));
+            graph = LocalizationAuthoring.Hash("roots:" + roots + "\nglobal:" + string.Join(",", global.Select(LocalizationAuthoring.GuidOf)) + "\n" + string.Join("\n", edges));
+            return needed.ToArray();
+
             static void AddBindings(Stack<TMP_FontAsset> fonts, GameObject[] roots) {
                 foreach (var binding in roots.SelectMany(root => root.GetComponentsInChildren<LocalizedTmpText>(true)))
                     if (binding.target != null && binding.target.font != null) fonts.Push(binding.target.font);
             }
-
         }
     }
 }

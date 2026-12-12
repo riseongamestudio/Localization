@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Security.Cryptography;
 using UnityEngine;
 using TMPro;
 
@@ -14,9 +15,14 @@ namespace RiseOn.Localization {
             [SerializeField] internal byte[] bytes;
         }
         [SerializeField] internal List<Entry> entries = new();
-        [SerializeField] internal string declaration, fingerprint;
+        [SerializeField] internal string declaration, fingerprint, graph, thaiSource, thaiDictionary;
         internal static string Declaration => loaded != null ? loaded.declaration : null;
         internal static string Fingerprint => loaded != null ? loaded.fingerprint : null;
+        internal static string DictionaryFingerprint => loaded != null ? loaded.thaiDictionary : null;
+        internal static string ContentFingerprint(byte[] bytes) {
+            using var hash = SHA256.Create();
+            return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "");
+        }
         private static FontData loaded;
         private static int generation;
         internal static void Reset() { generation++; loaded = null; registered.Clear(); }

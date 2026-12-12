@@ -42,6 +42,7 @@ namespace RiseOn.Localization.Tests {
             var owner = new GameObject("Raw label", typeof(RectTransform)); owner.transform.SetParent(canvas.transform, false);
             var target = owner.AddComponent<TextMeshProUGUI>(); target.font = Resources.Load<TMP_FontAsset>("notosansthai");
             var original = target.font; var material = target.fontSharedMaterial; var rich = target.richText;
+            target.fontFeatures = target.fontFeatures.Where(feature => feature is not (UnityEngine.TextCore.OTL_FeatureTag.mark or UnityEngine.TextCore.OTL_FeatureTag.mkmk)).ToList();
             Material shapedMaterial = null;
             try {
                 using (var presenter = LocalizationSdk.CreateTmpPresentation(target)) {
@@ -66,6 +67,18 @@ namespace RiseOn.Localization.Tests {
                             Assert.That(word.First().origin, Is.GreaterThan(word.Last().origin), "Arabic source order is visually RTL even in an English LTR paragraph");
                         }
                     }
+                    presenter.SetText("Native <name> Á", TextPresentationOptions.ForUserText());
+                    Assert.That(shapedMaterial == null, Is.True, "Switching to native text releases owned shaping material");
+                    Assert.That(target.font, Is.SameAs(original)); Assert.That(target.fontSharedMaterial, Is.SameAs(material));
+                    Assert.That(target.textPreprocessor, Is.SameAs(preprocessor)); Assert.That(target.fontFeatures, Is.EqualTo(features), "Shaped-to-plain reuse restores exact original native features before owner disposal");
+                    presenter.SetText("سلام", TextPresentationOptions.ForLocale("ar")); shapedMaterial = target.fontSharedMaterial;
+                    Assert.Throws<NotSupportedException>(() => presenter.SetText("नमस्ते", TextPresentationOptions.ForUserText()));
+                    Assert.That(target.text, Is.Empty); Assert.That(shapedMaterial == null, Is.True);
+                    Assert.That(target.font, Is.SameAs(original)); Assert.That(target.fontSharedMaterial, Is.SameAs(material));
+                    Assert.That(target.textPreprocessor, Is.SameAs(preprocessor)); Assert.That(target.fontFeatures, Is.EqualTo(features), "A failed shaped owner releases feature changes too");
+                    Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target), "Failure clears presentation but retains the one-writer lease");
+                    presenter.SetText("Recovery Á", TextPresentationOptions.ForUserText()); Assert.That(target.fontFeatures, Is.EqualTo(features));
+                    presenter.SetText("سلام", TextPresentationOptions.ForLocale("ar")); shapedMaterial = target.fontSharedMaterial;
                 }
                 Assert.That(shapedMaterial == null, Is.True, "Dispose releases its owned atlas material");
                 Assert.That(target.font, Is.SameAs(original)); Assert.That(target.fontSharedMaterial, Is.SameAs(material)); Assert.That(target.richText, Is.EqualTo(rich));
