@@ -155,7 +155,9 @@ namespace RiseOn.Localization.Tests {
                             adapter.SetText(message, true);
                             control.text = message;
                             for (var appearance = 0; appearance < 7; appearance++) {
-                                target.color = appearance is 0 ? Color.green : appearance is 1 ? new Color(0, 1, 0, .25f) : new Color(.75f, .5f, .25f, .8f);
+                                if (appearance is 0) target.color = Color.green;
+                                else if (appearance is 1) target.alpha = .25f;
+                                else target.color = new Color(.75f, .5f, .25f, .8f);
                                 target.enableVertexGradient = appearance >= 2;
                                 target.colorGradient = new VertexGradient(Color.red, Color.green, Color.blue, new Color(1, 1, 0, .5f));
                                 gradient.topLeft = Color.cyan; gradient.topRight = Color.magenta;
