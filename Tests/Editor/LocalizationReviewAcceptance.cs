@@ -110,12 +110,17 @@ namespace RiseOn.Localization.Tests {
             const string scenePath = "Assets/LocalizationReview/Corpus.unity"; EditorSceneManager.SaveScene(scene, scenePath);
             var output = Path.Combine(LocalizationAcceptance.Evidence, "Build", target.ToString()); Directory.CreateDirectory(output);
             var previousScenes = EditorBuildSettings.scenes;
+            // A standalone corpus owns its preparation; an unrelated Auto boot
+            // must not still be loading bundles when the corpus quits.
+            var setupType = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("RiseOn.Bootstrapper.Testing.BootTestSetup")).First(type => type != null);
+            var setup = (UnityEngine.TestTools.IPrebuildSetup)Activator.CreateInstance(setupType);
+            setup.Setup();
             try {
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { target = target, scenes = new[] { scenePath }, locationPathName = Path.Combine(output, target is BuildTarget.Android ? "LocalizationCorpus.apk" : "LocalizationCorpus.exe"), options = BuildOptions.IncludeTestAssemblies });
                 File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "build-" + target + ".json"), JsonUtility.ToJson(new BuildRow { target = target.ToString(), result = report.summary.result.ToString(), errors = report.summary.totalErrors, seconds = report.summary.totalTime.TotalSeconds }, true));
                 if (report.summary.result is not BuildResult.Succeeded) throw new InvalidOperationException("Corpus Player build failed.");
-            } finally { EditorBuildSettings.scenes = previousScenes; }
+            } finally { EditorBuildSettings.scenes = previousScenes; ((UnityEngine.TestTools.IPostBuildCleanup)setup).Cleanup(); }
         }
         [Serializable] private sealed class BuildRow { public string target, result; public int errors; public double seconds; }
         internal static async void GoogleLive() {
