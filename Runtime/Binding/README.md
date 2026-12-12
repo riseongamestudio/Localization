@@ -1,7 +1,7 @@
-# Binding text và asset
+# Text and asset bindings
 
-Dev gắn [component](../../README.md#thành-phần), chọn key/font qua picker và sync args. Gameplay đổi args gọi Bind; scene chờ Boot.
+Developers attach [components](../../README.md#components), select text/font keys with the picker, and supply matching arguments. Call Bind when gameplay arguments change; scenes wait for Boot.
 
-Binding giữ subscription và asset lease riêng; disable/destroy trả reference gốc trước release, enable nhận current. Không gắn raw Unity localizer cùng property.
+Each binding owns its subscription and asset lease. Disable/destroy restores the original references before releasing them; enabling receives the current state. Do not attach a raw Unity localizer to the same property.
 
-Lỗi clear text và lưu LastError, không echo key/English. Binding không thay layout. Logical Unicode dùng cho SDK/Notifications; pseudo chỉ trình bày UI tools.
+Failures clear text and retain LastError without echoing a key or English fallback. The binding does not mirror layout. SDK/Notifications values remain logical Unicode; pseudo localization affects only tools presentation. TMP presentation enables mark and mkmk without removing game features, and restores the original feature list on release.

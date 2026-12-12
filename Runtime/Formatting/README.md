@@ -1,7 +1,7 @@
-# Smart và CLDR
+# Smart strings and CLDR
 
-Người viết câu đọc [hướng dẫn](../../README.md#hướng-dẫn-nhanh). Grammar là Unity Smart, không ICU. Provider dùng CustomPluralRuleProvider, pin integer cardinal CLDR 49 và culture full tag. Rule chưa hỗ trợ là lỗi.
+Content authors read the [quick start](../../README.md#quick-start). The grammar is Unity Smart, not ICU. The provider uses CustomPluralRuleProvider, pinned integer cardinal CLDR 49 rules, and the full culture tag. Unsupported rules fail explicitly.
 
-Rule có: en/de/nl/sv/da/no/fi, vi/hi, fr/pt/pt-PT/es/it, ru/pl/ar/he và only-other ja/ko/zh/th/id/ms. Rule plural không chứng nhận renderer. V1 không có decimal/ordinal/range plural.
+Rules cover en/de/nl/sv/da/no/fi, vi/hi, fr/pt/pt-PT/es/it, ru/pl/ar/he/tr, and only-other ja/ko/zh/th/id/ms. Plural rules do not certify rendering. Decimal, ordinal, and range plurals are not supported.
 
-Nhánh theo category CLDR locale; dịch tự động đổi category rồi kiểm parser Unity. Giá IAP là string, không parse lại.
+Branches follow the locale's CLDR categories. Automatic translation maps categories and validates the Unity parser. IAP prices remain strings and are not parsed again. Format display numbers and dates with LocalizationSdk.FormatNumber and FormatDate.

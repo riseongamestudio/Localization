@@ -1,7 +1,7 @@
-# SDK và vòng đời
+# SDK lifecycle
 
-Dev đọc [hướng dẫn chính](../../README.md) để cấu hình Boot và dùng result. API chạy trên Unity main thread. Trước Boot không tải ngầm; failure giữ code/cause, chỉ đọc Value khi Success.
+Developers read the [main guide](../../README.md) to configure Boot and handle results. APIs require Unity's main thread. Nothing loads implicitly before Boot; failures retain code/cause, and Value is readable only on Success.
 
-Observe giao current Version ngay và mỗi Version một lần; dispose khi dừng consumer. Busy giữ committed text. Lỗi tải/lưu giữ state cũ khi restore được; restore fail chuyển InvalidState. Recovery qua Boot/restart.
+Observe delivers the current Version immediately and each subsequent Version once; dispose when the consumer stops. Busy retains committed text. Load/save failures retain the old state when restoration succeeds; failed restoration enters InvalidState. Recover through Boot/restart.
 
-State acquire lượt table/cache Unity; binding acquire thêm asset operation trước gán. Candidate lỗi nhả partial loads, state cũ nhả sau observer. Không ReleaseAllTables của game.
+State acquires Unity table/cache operations; bindings acquire separate asset operations before assignment. Failed candidates release partial loads; old state is released after observers. The pack does not call ReleaseAllTables on game content. Boot and language switches await text preparation before committing a locale; Thai resource loading is asynchronous and dictionary decoding/trie construction run on a worker.

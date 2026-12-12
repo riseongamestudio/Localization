@@ -1,5 +1,5 @@
-# Chọn locale
+# Locale selection
 
-Dev dùng [SDK](../Sdk/README.md), LocaleSelection.Auto hoặc Explicit(Languages.X). Preference lưu full tag, không index. Auto không ghi ngược OS.
+Developers use the [SDK](../Sdk/README.md), LocaleSelection.Auto, or Explicit(Languages.X). Preferences store the full tag, never a list index. Auto does not write OS settings.
 
-Negotiation thử từng preference và giữ script/region, phân biệt zh-Hans/zh-Hant. Explicit retired giữ requested selection, resolve source có reason. Malformed/native error là failure; reset preference là action riêng.
+Negotiation tries preferences in order, preserving script/region and distinguishing zh-Hans from zh-Hant. Retired explicit selections retain the requested selection and resolve the source locale with a reason. Malformed preferences/native errors fail; resetting a preference is a separate action.

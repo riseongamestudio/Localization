@@ -1,5 +1,5 @@
-# Key có kiểu
+# Typed keys
 
-Dev dùng [Apply catalog declarations và rename](../../README.md#kiểm-dữ-liệu), không gõ GUID. Shop/Buy sinh TextKeys.Shop.Buy; Languages và AssetKeys là root độc lập. Serialized reference giữ identity qua rename.
+Developers use [Apply catalog declarations and rename](../../README.md#data-validation), rather than typing GUIDs. Shop/Buy generates TextKeys.Shop.Buy; Languages and AssetKeys are independent roots. Serialized references retain identity through renames.
 
-Args chỉ string/integer/decimal/Count. Gameplay đổi dữ liệu gọi Bind hoặc resolve lại; locale event không tự đọc object gameplay bằng reflection.
+Arguments support only string/integer/decimal/Count. Call Bind or resolve again when gameplay data changes; locale events do not read gameplay objects through reflection.
