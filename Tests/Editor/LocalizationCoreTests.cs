@@ -122,7 +122,7 @@ namespace RiseOn.Localization.Tests {
             Assert.Throws<FormatException>(() => MessageValidation.Validate(key, "", "en", false));
         }
         [Test] public void DisabledUnknownLanguageDoesNotPreventAuthoring() {
-            var settings = MakeSettings("en", "cs");
+            var settings = MakeSettings("en", "zz");
             try {
                 settings.languages[1].enabled = false;
                 Assert.That(Editor.LocalizationValidation.DataErrors(settings).Any(error => error.Contains("Unsupported CLDR")), Is.False);
