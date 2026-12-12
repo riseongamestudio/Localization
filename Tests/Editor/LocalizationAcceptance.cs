@@ -61,7 +61,7 @@ namespace RiseOn.Localization.Tests {
             LocalizationAuthoring.SetText(settings, hello, "zh-Hans", "你好，世界！"); LocalizationAuthoring.SetText(settings, items, "zh-Hans", "{count} 個");
             Directory.CreateDirectory("Assets/LocalizationAcceptance");
             var fontPath = "Assets/LocalizationAcceptance/Arial.ttf";
-            File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf"), fontPath, true); AssetDatabase.ImportAsset(fontPath);
+            File.Copy(Path.Combine(Fonts, "notosanssc.ttf"), fontPath, true); AssetDatabase.ImportAsset(fontPath);
             if (TMPro.TMP_Settings.instance == null) throw new InvalidOperationException("Run tools/verify-unity.ps1 -Operation Prepare to import the pinned TMP Essential Resources before this Unity invocation.");
             var sourceFont = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
             var font = TMPro.TMP_FontAsset.CreateFontAsset(sourceFont);

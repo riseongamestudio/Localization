@@ -6,6 +6,10 @@ Notable changes follow Keep a Changelog.
 
 ### Fixed
 
+- Keep native TMP runs and logical source text intact during shaped rendering; preserve parsed case/line-break semantics, original material appearance and fallback/style font coverage. Reject shaped tags/layout state that cannot be preserved at Apply.
+- Cover all 225 CLDR 49 cardinal locales using generated shared integer rules and the complete CLDR integer-sample oracle.
+- Exclude shaping native libraries from Players with no shaped language, and emit the Thai dictionary only for Thai catalogs.
+
 - Replace the table-based Arabic shaper with standard HarfBuzz OpenType shaping and source-cluster ownership, retaining the official TMP package.
 - Keep TMP special-character allocation on a separate atlas texture so ellipsis and underline insertion cannot overwrite shaped glyphs. Check actual mesh bounds and atlas allocation in the independent mark regression.
 - Enable TMP mark-to-base and mark-to-mark GPOS before bidi layout, preserve game font features, and restore the original component features when a binding releases them.

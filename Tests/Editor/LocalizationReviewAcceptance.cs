@@ -36,6 +36,7 @@ namespace RiseOn.Localization.Tests {
                 if (!font.fallbackFontAssetTable.Contains(symbols)) { font.fallbackFontAssetTable.Add(symbols); EditorUtility.SetDirty(font); }
             }
             AssetDatabase.SaveAssets();
+            LocalizationShapingBuild.Prepare();
             LocalizationFontData.Prepare();
             return families.Select(family => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/" + family + ".asset")).ToArray();
         }

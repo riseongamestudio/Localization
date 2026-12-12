@@ -6,7 +6,7 @@ namespace RiseOn.Localization {
     // A mechanical binding to the standard HarfBuzz C API; shaping policy stays in HarfBuzz.
     internal sealed class HarfBuzz : IDisposable {
 #if UNITY_IOS && !UNITY_EDITOR
-        private const string Library = "__Internal";
+        private const string Library = "@rpath/libHarfBuzzSharp.framework/libHarfBuzzSharp";
 #else
         private const string Library = "libHarfBuzzSharp";
 #endif

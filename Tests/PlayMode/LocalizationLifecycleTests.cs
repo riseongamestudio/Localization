@@ -129,6 +129,7 @@ namespace RiseOn.Localization.Tests {
             var text = owner.AddComponent<TMPro.TextMeshProUGUI>();
             using var original = LocalizationSdk.Acquire<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
             text.font = original.Value; text.isRightToLeftText = true;
+            var preset = new Material(original.Value.material); preset.SetFloat("_OutlineWidth", .25f); preset.SetColor("_FaceColor", Color.red); preset.EnableKeyword("OUTLINE_ON"); text.fontSharedMaterial = preset;
             var features = new List<UnityEngine.TextCore.OTL_FeatureTag> { UnityEngine.TextCore.OTL_FeatureTag.kern };
             text.fontFeatures = features;
             var binding = owner.AddComponent<LocalizedTmpText>(); binding.target = text;
@@ -138,6 +139,9 @@ namespace RiseOn.Localization.Tests {
                 for (var index = 0; index < 2; index++) {
                     owner.SetActive(true); text.ForceMeshUpdate(true, true);
                     Assert.That(binding.LastError, Is.Null);
+                    Assert.That(text.fontSharedMaterial.GetFloat("_OutlineWidth"), Is.EqualTo(.25f));
+                    Assert.That(text.fontSharedMaterial.GetColor("_FaceColor"), Is.EqualTo(Color.red));
+                    Assert.That(text.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"), Is.True);
                     Assert.That(text.text, Is.EqualTo("Hello"));
                     Assert.That(text.isRightToLeftText, Is.False, "The binding must own logical TMP layout");
                     Assert.That(text.fontFeatures, Does.Contain(UnityEngine.TextCore.OTL_FeatureTag.mark));
@@ -148,10 +152,10 @@ namespace RiseOn.Localization.Tests {
                     Assert.That(text.text, Is.Empty);
                     Assert.That(text.fontFeatures, Is.EqualTo(features));
                     Assert.That(text.isRightToLeftText, Is.True, "Restore the developer's original TMP state");
-                    Assert.That(text.font, Is.SameAs(original.Value));
+                    Assert.That(text.font, Is.SameAs(original.Value)); Assert.That(text.fontSharedMaterial, Is.SameAs(preset));
                     yield return null;
                 }
-            } finally { UnityEngine.Object.DestroyImmediate(canvas); }
+            } finally { UnityEngine.Object.DestroyImmediate(canvas); UnityEngine.Object.DestroyImmediate(preset); }
         }
         [UnityTest] public IEnumerator CjkTextAndFontResolveFromExistingBundle() {
             var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("88888888888888888888888888888888")));yield return Complete(task);

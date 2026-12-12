@@ -1,0 +1,43 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+
+namespace RiseOn.Localization.Editor {
+    [InitializeOnLoad]
+    internal sealed class LocalizationShapingBuild : IPreprocessBuildWithReport {
+        static LocalizationShapingBuild() { Register(); }
+        public int callbackOrder => -1000;
+        internal static bool Required() {
+            var settings = LocalizationAuthoring.Find();
+            return settings != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"));
+        }
+        internal static void Register() {
+            foreach (var path in AssetDatabase.GetAllAssetPaths().Where(p => p.Contains("/ThirdParty/HarfBuzz/"))) {
+                if (AssetImporter.GetAtPath(path) is PluginImporter importer) importer.SetIncludeInBuildDelegate(_ => Required());
+            }
+        }
+        internal static void Prepare() {
+            const string root = "Assets/RiseOn/Localization/Resources/";
+            var settings = LocalizationAuthoring.Find();
+            var thai = settings != null && settings.languages.Any(l => l.enabled && LocaleDirection.Language(l.tag) == "th");
+            var destination = root + "thai-dictionary.txt";
+            if (thai) {
+                var source = AssetDatabase.GetAllAssetPaths().Single(p => p.EndsWith("/Editor/ThaiDictionary.txt", StringComparison.Ordinal));
+                Directory.CreateDirectory(root);
+                if (!File.Exists(destination) || !File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(destination))) {
+                    File.Copy(source, destination, true); AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceSynchronousImport);
+                }
+            } else if (File.Exists(destination)) AssetDatabase.DeleteAsset(destination);
+            if (!Required()) {
+                var path = root + "LocalizationFontData.asset";
+                if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+                FontData.registered.Clear();
+            }
+            Register();
+        }
+        public void OnPreprocessBuild(BuildReport report) { Register(); }
+    }
+}

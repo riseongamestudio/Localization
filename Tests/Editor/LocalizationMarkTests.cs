@@ -91,8 +91,8 @@ namespace RiseOn.Localization.Tests {
                 UnityEngine.Object.DestroyImmediate(fallback.material); UnityEngine.Object.DestroyImmediate(fallback); AssetDatabase.DeleteAsset(fallbackPath);
             }
         }
-        [TestCase(0)][TestCase(12)]
-        public void MarksMatchIndependentLogicalHarfBuzzLayout(int spacing) {
+        [TestCase(0, 36, 3)][TestCase(12, 90, 9)]
+        public void MarksMatchIndependentLogicalHarfBuzzLayout(int spacing, int pointSize, int padding) {
             var oracle = JsonUtility.FromJson<Oracle>(File.ReadAllText("Packages/com.riseon.localization/Tests/Editor/MarkOracle.json"));
             var receipt = new Receipt();
             var errors = new List<string>();
@@ -103,7 +103,7 @@ namespace RiseOn.Localization.Tests {
                 var sourcePath = "Assets/MarkOracle.ttf";
                 File.Copy(Path.Combine(LocalizationAcceptance.Fonts, sample.family + ".ttf"), sourcePath, true);
                 AssetDatabase.ImportAsset(sourcePath, ImportAssetOptions.ForceSynchronousImport);
-                var font = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(sourcePath), 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
+                var font = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(sourcePath), pointSize, padding, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
                 var canvas = new GameObject("Mark oracle canvas", typeof(Canvas));
                 canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
                 var owner = new GameObject("Mark oracle", typeof(RectTransform));
@@ -138,12 +138,12 @@ namespace RiseOn.Localization.Tests {
                         var glyph = marks.Single(c => shaped.SourceIndex(c) == mark.index);
                         var baseGlyph = target.textInfo.characterInfo.Take(target.textInfo.characterCount).First(c => shaped.SourceIndex(c) == mark.baseIndex);
                         var vertices = target.textInfo.meshInfo[glyph.materialReferenceIndex].vertices;
-                        var padding = ShaderUtilities.GetPadding(target.fontSharedMaterial, target.extraPadding, false) * glyph.scale;
+                        var meshPadding = ShaderUtilities.GetPadding(target.fontSharedMaterial, target.extraPadding, false) * glyph.scale;
                         var actual = new Position { source = sample.source, locale = sample.locale, index = mark.index, spacing = spacing,
-                            gid = glyph.textElement.glyphIndex, x = vertices[glyph.vertexIndex].x + padding - baseGlyph.origin,
-                            y = vertices[glyph.vertexIndex].y + padding - baseGlyph.baseLine,
-                            width = vertices[glyph.vertexIndex + 2].x - vertices[glyph.vertexIndex].x - 2 * padding,
-                            height = vertices[glyph.vertexIndex + 2].y - vertices[glyph.vertexIndex].y - 2 * padding };
+                            gid = glyph.textElement.glyphIndex, x = vertices[glyph.vertexIndex].x + meshPadding - baseGlyph.origin,
+                            y = vertices[glyph.vertexIndex].y + meshPadding - baseGlyph.baseLine,
+                            width = vertices[glyph.vertexIndex + 2].x - vertices[glyph.vertexIndex].x - 2 * meshPadding,
+                            height = vertices[glyph.vertexIndex + 2].y - vertices[glyph.vertexIndex].y - 2 * meshPadding };
                         receipt.positions.Add(actual);
                         if (actual.gid != mark.gid || Math.Abs(actual.x - mark.x) > 1 || Math.Abs(actual.y - mark.y) > 1 || Math.Abs(actual.width - mark.width) > 1 || Math.Abs(actual.height - mark.height) > 1)
                             errors.Add(sample.source + " index=" + mark.index + " gid=" + actual.gid + "/" + mark.gid + " actual=" + actual.x + "," + actual.y + "," + actual.width + "," + actual.height + " expected=" + mark.x + "," + mark.y + "," + mark.width + "," + mark.height);

@@ -42,6 +42,7 @@ namespace RiseOn.Localization {
             if (key.smart != smart || key.args.Count > 0 && !smart) throw new FormatException("The table Smart flag must match the key schema.");
             if (string.IsNullOrEmpty(value)) { if (!key.allowEmpty) throw new FormatException("Missing or empty translation."); return; }
             ValidateTags(value, key.plain);
+            if (LocaleDirection.IsRightToLeft(locale) || LocaleDirection.Language(locale) == "th") ValidateShapedTags(value);
             if (!smart) { if (key.args.Count > 0) throw new FormatException("Plain text cannot have arguments."); return; }
             var formatter = CreateFormatter();
             var parsed = formatter.Parser.ParseFormat(value, formatter.GetNotEmptyFormatterExtensionNames());
@@ -90,6 +91,15 @@ namespace RiseOn.Localization {
                 } else stack.Push(tag);
             }
             if (stack.Count is not 0) throw new FormatException("Rich-text tags are not closed.");
+        }
+        internal static void ValidateShapedTags(string value) {
+            // TMP still owns these tags. Reject constructs whose semantic source
+            // spans or separate meshes cannot survive glyph substitution.
+            foreach (Match match in Regex.Matches(value, "<(/?)([A-Za-z][A-Za-z0-9-]*)(?:=[^<>]*| [^<>]*)?(/?)>")) {
+                var tag = match.Groups[2].Value.ToLowerInvariant();
+                if (tag is not ("b" or "i" or "color" or "alpha" or "size" or "sub" or "sup" or "uppercase" or "lowercase" or "allcaps" or "smallcaps" or "br" or "space" or "nobr" or "noparse" or "align" or "indent" or "line-indent" or "margin" or "margin-left" or "margin-right" or "line-height" or "cspace" or "mspace" or "voffset" or "pos" or "width" or "page"))
+                    throw new FormatException("TMP <" + tag + "> cannot be preserved by shaped localization. Remove this tag from the Arabic/Hebrew/Thai translation or use separate native TMP labels.");
+            }
         }
         internal static string EscapeArgument(string value) { return value?.Replace("<", "\uFF1C").Replace(">", "\uFF1E"); }
     }

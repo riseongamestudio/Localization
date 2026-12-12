@@ -9,7 +9,7 @@ namespace RiseOn.Localization {
         [SerializeField] protected internal TMP_Text target;
         [SerializeField] protected internal AssetKey<TMP_FontAsset> font;
         private TMP_FontAsset originalFont;
-        private Material originalMaterial;
+        private Material originalMaterial, mappedMaterial;
         private bool originalRightToLeft;
         private List<OTL_FeatureTag> originalFeatures;
         private AssetLease<TMP_FontAsset> lease;
@@ -30,7 +30,10 @@ namespace RiseOn.Localization {
                     shaping?.Dispose(); shaping = null;
                     var previous = lease;
                     target.font = acquired.Value;
-                    target.fontSharedMaterial = acquired.Value.material;
+                    var nextMaterial = TmpMaterials.Derive(originalMaterial != null ? originalMaterial : acquired.Value.material, acquired.Value.material);
+                    target.fontSharedMaterial = nextMaterial;
+                    if (mappedMaterial != null) DestroyImmediate(mappedMaterial);
+                    mappedMaterial = nextMaterial;
                     lease = acquired;
                     previous?.Dispose();
                 }
@@ -43,6 +46,7 @@ namespace RiseOn.Localization {
         protected override void Clear() {
             shaping?.Dispose(); shaping = null;
             if (target != null) { target.text = ""; target.isRightToLeftText = originalRightToLeft; if (originalFeatures != null) target.fontFeatures = new List<OTL_FeatureTag>(originalFeatures); if (lease != null) { target.font = originalFont; target.fontSharedMaterial = originalMaterial; } }
+            if (mappedMaterial != null) { DestroyImmediate(mappedMaterial); mappedMaterial = null; }
             lease?.Dispose(); lease = null;
         }
     }

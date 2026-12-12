@@ -10,16 +10,18 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace RiseOn.Localization {
     // TMP supplies semantic runs and layout; HarfBuzz supplies glyph IDs, clusters and positioning.
-    internal sealed class ShapedTmp : IDisposable {
+    internal sealed class ShapedTmp : IDisposable, ITextPreprocessor {
         private readonly TMP_Text target;
         private readonly TMP_FontAsset original;
         private readonly Material material;
         private TMP_FontAsset atlas;
         private readonly List<Texture2D> textures = new();
+        private readonly HashSet<Texture2D> borrowedTextures = new();
         private readonly Dictionary<TMP_FontAsset, Face> faces = new();
         private readonly Dictionary<int, Item> items = new();
         private readonly Dictionary<(uint, float, float, float, int), uint> aliases = new();
-        private string source;
+        private string source, presentation;
+        private readonly ITextPreprocessor preprocessor;
         private bool gathering, rtl;
         private int nextCharacter;
         private sealed class Face {
@@ -29,39 +31,66 @@ namespace RiseOn.Localization {
             internal int atlasIndex;
             internal readonly Dictionary<uint, (Glyph glyph, TMP_FontAsset asset)> glyphs = new();
         }
-        private sealed class Item { internal int sourceIndex, owner; internal uint glyph; }
+        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; }
         internal ShapedTmp(TMP_Text target) {
-            this.target = target; original = target.font; material = target.fontSharedMaterial;
+            this.target = target; original = target.font; material = target.fontSharedMaterial; preprocessor = target.textPreprocessor;
             target.OnPreRenderText += Reorder;
         }
         internal int SourceIndex(TMP_CharacterInfo character) { return character.index; }
         internal void SetText(string logical, bool rightToLeft) {
-            source = logical; rtl = rightToLeft;
-            gathering = true; target.font = original; target.fontSharedMaterial = material;
+            var hasShapedSource = logical.Any(character => NeedsShaping(character));
+            if (hasShapedSource && LayoutError(target) is string invalidLayout) throw new InvalidOperationException(invalidLayout);
+            source = logical; rtl = rightToLeft; items.Clear();
+            gathering = true; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material;
             try {
                 TmpBidi.SetText(target, logical, false); target.ForceMeshUpdate(true, true);
                 var parsed = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
-                if (parsed.Length is 0 || parsed.All(c => char.IsWhiteSpace(logical, c.index))) { items.Clear(); return; }
-                var scalars = parsed.Select(c => char.ConvertToUtf32(logical, c.index)).ToArray();
+                if (hasShapedSource && parsed.Length == 0) throw new InvalidOperationException("Enable the TMP target before presenting shaped localization; its parser has not initialized.");
+                // An unshaped message is an exact native TMP operation, including all
+                // rich text, materials, fallback/style selection and textInfo consumers.
+                if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character))) return;
+                MessageValidation.ValidateShapedTags(logical);
+                var layoutError = LayoutError(target);
+                if (layoutError != null) throw new InvalidOperationException(layoutError);
+                if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
+                var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
                 var levels = TmpBidi.Levels(scalars, rtl ? (sbyte)1 : (sbyte)0);
                 var graphemes = StringInfo.ParseCombiningCharacters(logical);
+                if (atlas != null) {
+                    foreach (var entry in original.characterTable) if (!atlas.characterLookupTable.ContainsKey(entry.unicode)) {
+                        var originalTexture = original.atlasTextures[entry.glyph.atlasIndex];
+                        var page = textures.IndexOf(originalTexture);
+                        if (page < 0) { page = textures.Count; textures.Add(originalTexture); borrowedTextures.Add(originalTexture); atlas.atlasTextures = textures.ToArray(); }
+                        var nativeGlyph = new Glyph(entry.glyphIndex, entry.glyph.metrics, entry.glyph.glyphRect, entry.glyph.scale, page);
+                        if (!atlas.glyphLookupTable.ContainsKey(nativeGlyph.index)) { atlas.glyphTable.Add(nativeGlyph); atlas.glyphLookupTable.Add(nativeGlyph.index, nativeGlyph); }
+                        var nativeCharacter = new TMP_Character(entry.unicode, atlas, nativeGlyph);
+                        atlas.characterTable.Add(nativeCharacter); atlas.characterLookupTable.Add(entry.unicode, nativeCharacter);
+                    }
+                }
                 var output = new StringBuilder(); var copied = 0; items.Clear();
                 for (var first = 0; first < parsed.Length;) {
                     var end = first + 1;
                     var character = parsed[first];
-                    if (char.IsControl(logical, character.index) || char.IsWhiteSpace(logical, character.index) || logical[character.index] is '\u200B') {
+                    if ((!NeedsShaping((uint)scalars[first]) && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
                         output.Append(logical, copied, character.index - copied);
-                        items.Add(output.Length, new Item { sourceIndex = character.index, owner = character.index, glyph = character.textElement.glyphIndex });
-                        output.Append(char.ConvertFromUtf32(scalars[first]));
-                        copied = character.index + (scalars[first] > 0xFFFF ? 2 : 1); first++; continue;
+                        items.Add(output.Length, new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = Owner(graphemes, character.index), glyph = character.textElement.glyphIndex });
+                        output.Append(logical, character.index, character.stringLength);
+                        copied = character.index + character.stringLength; first++; continue;
                     }
                     while (end < parsed.Length && parsed[end].fontAsset == character.fontAsset && parsed[end].pointSize == character.pointSize && parsed[end].style == character.style && levels[end] == levels[first] &&
-                        parsed[end].index == parsed[end - 1].index + (scalars[end - 1] > 0xFFFF ? 2 : 1) && !char.IsControl(logical, parsed[end].index) && !char.IsWhiteSpace(logical, parsed[end].index) && logical[parsed[end].index] is not '\u200B') end++;
-                    var limit = parsed[end - 1].index + (scalars[end - 1] > 0xFFFF ? 2 : 1);
+                        parsed[end].index == parsed[end - 1].index + parsed[end - 1].stringLength && NeedsShaping((uint)scalars[end]) && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
+                    var limit = parsed[end - 1].index + parsed[end - 1].stringLength;
                     output.Append(logical, copied, character.index - copied);
                     var face = GetFace(this, character.fontAsset);
-                    var glyphs = face.shaper.Shape(logical.Substring(character.index, limit - character.index), (levels[first] & 1) is 1);
-                    var groups = glyphs.GroupBy(g => Owner(graphemes, character.index + g.cluster)).OrderBy(g => g.Key);
+                    var semantic = new StringBuilder(); var spans = new List<int>();
+                    for (var index = first; index < end; index++) {
+                        var scalar = char.ConvertFromUtf32(scalars[index]);
+                        foreach (var unit in scalar) spans.Add(index);
+                        semantic.Append(scalar);
+                    }
+                    var glyphs = face.shaper.Shape(semantic.ToString(), (levels[first] & 1) is 1);
+                    var boundaries = glyphs.Select(g => g.cluster).Distinct().OrderBy(c => c).Concat(new[] { semantic.Length }).ToArray();
+                    var groups = glyphs.GroupBy(g => Owner(graphemes, parsed[spans[g.cluster]].index)).OrderBy(g => g.Key);
                     foreach (var group in groups) {
                         var advance = group.Sum(g => g.advance);
                         var pen = group.Where(g => g.advance > 0).Select(g => g.pen).DefaultIfEmpty(group.Min(g => g.pen)).Min();
@@ -69,6 +98,9 @@ namespace RiseOn.Localization {
                         var clusterPen = 0f;
                         for (var index = 0; index < ordered.Length; index++) {
                             var shaped = ordered[index];
+                            var nextCluster = boundaries.First(c => c > shaped.cluster);
+                            var lastSourceCharacter = parsed[spans[nextCluster - 1]];
+                            var sourceLength = lastSourceCharacter.index + lastSourceCharacter.stringLength - parsed[spans[shaped.cluster]].index;
                             var glyph = GetGlyph(this, face, shaped.id);
                             var scale = atlas.faceInfo.pointSize / face.shaper.UnitsPerEm;
                             var spacing = target.characterSpacing * .01f * atlas.faceInfo.pointSize;
@@ -85,7 +117,7 @@ namespace RiseOn.Localization {
                                 var value = new TMP_Character(scalar, atlas, alias); atlas.characterTable.Add(value); atlas.characterLookupTable.Add(scalar, value);
                                 aliases.Add(key, scalar);
                             }
-                            items.Add(output.Length, new Item { sourceIndex = character.index + shaped.cluster, owner = group.Key, glyph = shaped.id });
+                            items.Add(output.Length, new Item { sourceIndex = parsed[spans[shaped.cluster]].index, sourceLength = sourceLength, scalar = (uint)scalars[spans[shaped.cluster]], owner = group.Key, glyph = shaped.id });
                             output.Append(char.ConvertFromUtf32((int)scalar)); clusterPen += metrics.horizontalAdvance + spacing;
                         }
                     }
@@ -94,26 +126,31 @@ namespace RiseOn.Localization {
                 output.Append(logical, copied, logical.Length - copied);
                 target.font = atlas; target.fontSharedMaterial = atlas.material;
                 // GPOS has already been applied by HarfBuzz; synthetic glyphs carry its offsets.
-                target.text = output.ToString(); target.isRightToLeftText = false;
+                presentation = output.ToString(); target.textPreprocessor = this;
+                target.text = logical; target.isRightToLeftText = false;
             } finally { gathering = false; }
             target.ForceMeshUpdate(true, true);
+            static bool IsControl(int scalar) => CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalar), 0) is UnicodeCategory.Control;
+            static bool IsWhitespace(int scalar) => char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0);
             static int Owner(int[] starts, int offset) { var index = Array.BinarySearch(starts, offset); return starts[index < 0 ? ~index - 1 : index]; }
             static Face GetFace(ShapedTmp context, TMP_FontAsset font) {
                 if (context.faces.TryGetValue(font, out var result)) return result;
                 var data = FontData.Get(font);
                 if (context.atlas == null) {
-                    context.atlas = TMP_FontAsset.CreateFontAsset(data.source, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
+                    // A clone keeps TMP's native metrics, character/feature tables and
+                    // fallback/style graph. Only shaped glyph entries are appended.
+                    context.atlas = UnityEngine.Object.Instantiate(context.original);
                     context.atlas.name = context.original.name + " (localized shaping)";
-                    // TMP requests ellipsis/underline even on a static font. Keep their
-                    // allocator on its own texture; it must never write a face's atlas.
-                    context.atlas.TryAddCharacters(" \u00A0\u2026_", false);
+                    context.atlas.material = TmpMaterials.Derive(context.material, context.original.material);
                     context.atlas.atlasPopulationMode = AtlasPopulationMode.Static;
+                    context.atlas.ReadFontAssetDefinition();
                     context.textures.AddRange(context.atlas.atlasTextures);
+                    foreach (var texture in context.atlas.atlasTextures) context.borrowedTextures.Add(texture);
                 }
                 if (data.glyphSource == null) throw new InvalidOperationException("The shaping font has no glyph-addressable source. Run " + LocalizationApply.Label + ".");
                 result = new Face { shaper = new HarfBuzz(data.bytes),
-                    asset = TMP_FontAsset.CreateFontAsset(data.glyphSource, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true) };
-                if (data.upperGlyphSource != null) result.upperAsset = TMP_FontAsset.CreateFontAsset(data.upperGlyphSource, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
+                    asset = TMP_FontAsset.CreateFontAsset(data.glyphSource, Mathf.RoundToInt(context.original.faceInfo.pointSize), context.original.atlasPadding, context.original.atlasRenderMode, context.original.atlasWidth, context.original.atlasHeight, AtlasPopulationMode.Dynamic, true) };
+                if (data.upperGlyphSource != null) result.upperAsset = TMP_FontAsset.CreateFontAsset(data.upperGlyphSource, Mathf.RoundToInt(context.original.faceInfo.pointSize), context.original.atlasPadding, context.original.atlasRenderMode, context.original.atlasWidth, context.original.atlasHeight, AtlasPopulationMode.Dynamic, true);
                 context.faces.Add(font, result); return result;
             }
             static Glyph GetGlyph(ShapedTmp context, Face face, uint id) {
@@ -135,12 +172,23 @@ namespace RiseOn.Localization {
                 face.atlasIndex = textureIndex; face.glyphs.Add(id, (result, source)); return result;
             }
         }
+        internal static string LayoutError(TMP_Text text) {
+            if (text.maxVisibleCharacters < 99999 || text.maxVisibleWords < 99999 || text.firstVisibleCharacter != 0)
+                return "Shaped localization cannot preserve TMP character/word reveal limits across ligatures. Use separate complete labels instead of a typewriter reveal.";
+            if ((text.fontStyle & (FontStyles.Underline | FontStyles.Strikethrough)) != 0)
+                return "Shaped localization cannot preserve TMP underline/strikethrough decoration meshes. Remove these component styles.";
+            if (text.overflowMode == TextOverflowModes.Linked) return "Shaped localization cannot preserve linked TMP overflow. Use independent localized labels.";
+            if (text.textPreprocessor != null && text.textPreprocessor is not ShapedTmp) return "Remove the additional TMP text preprocessor from a shaped localized target.";
+            return null;
+        }
+        public string PreprocessText(string text) => text == source ? presentation : throw new InvalidOperationException("Set localized text through its binding, which owns the shaping source mapping.");
+        internal static bool NeedsShaping(uint scalar) => scalar is >= 0x0590 and <= 0x08FF or >= 0x0E00 and <= 0x0E7F or >= 0xFB1D and <= 0xFDFF or >= 0xFE70 and <= 0xFEFF;
         private void Reorder(TMP_TextInfo info) {
             if (gathering || items.Count is 0) return;
             var scalars = new int[info.characterCount]; var owners = new int[info.characterCount];
             for (var index = 0; index < info.characterCount; index++) {
                 var position = info.characterInfo[index].index;
-                if (items.TryGetValue(position, out var item)) { scalars[index] = char.ConvertToUtf32(source, item.sourceIndex); owners[index] = item.owner; }
+                if (items.TryGetValue(position, out var item)) { scalars[index] = (int)item.scalar; owners[index] = item.owner; }
                 else { scalars[index] = info.characterInfo[index].character; owners[index] = -index - 1; }
             }
             if (rtl) TmpBidi.ApplyClusters(info, scalars, owners);
@@ -148,8 +196,9 @@ namespace RiseOn.Localization {
                 var character = info.characterInfo[index];
                 if (!items.TryGetValue(character.index, out var item)) continue;
                 character.index = item.sourceIndex;
-                var scalar = char.ConvertToUtf32(source, item.sourceIndex);
-                character.character = source[item.sourceIndex];
+                var scalar = item.scalar;
+                character.stringLength = item.sourceLength;
+                character.character = scalar <= 0xFFFF ? (char)scalar : source[item.sourceIndex];
                 if (character.textElement != null) {
                     var glyph = character.textElement.glyph;
                     character.textElement = new TMP_Character((uint)scalar, atlas, new Glyph(item.glyph, glyph.metrics, glyph.glyphRect, glyph.scale, glyph.atlasIndex));
@@ -158,13 +207,13 @@ namespace RiseOn.Localization {
             }
         }
         public void Dispose() {
-            target.OnPreRenderText -= Reorder; target.font = original; target.fontSharedMaterial = material;
+            target.OnPreRenderText -= Reorder; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material;
             foreach (var face in faces.Values) {
                 face.shaper.Dispose(); UnityEngine.Object.DestroyImmediate(face.asset.material); UnityEngine.Object.DestroyImmediate(face.asset);
                 if (face.upperAsset != null) { UnityEngine.Object.DestroyImmediate(face.upperAsset.material); UnityEngine.Object.DestroyImmediate(face.upperAsset); }
             } faces.Clear(); items.Clear();
-            if (atlas != null) { UnityEngine.Object.DestroyImmediate(atlas.material); UnityEngine.Object.DestroyImmediate(atlas); atlas = null; }
-            foreach (var texture in textures) UnityEngine.Object.DestroyImmediate(texture); textures.Clear();
+            if (atlas != null) { atlas.atlasTextures = Array.Empty<Texture2D>(); UnityEngine.Object.DestroyImmediate(atlas); atlas = null; }
+            foreach (var texture in textures) if (texture != null && !borrowedTextures.Contains(texture)) UnityEngine.Object.DestroyImmediate(texture); textures.Clear(); borrowedTextures.Clear();
         }
     }
 }

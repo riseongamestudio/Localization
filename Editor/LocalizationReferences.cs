@@ -27,7 +27,7 @@ namespace RiseOn.Localization.Editor {
                 Inspect(stage.assetPath, new[] { stage.prefabContentsRoot }, null, requested, usages);
                 openPaths.Add(stage.assetPath);
             }
-            foreach (var path in AssetFindUtils.Paths("").OrderBy(path => path, StringComparer.Ordinal)) {
+            foreach (var path in AssetDatabase.FindAssets("").Select(AssetDatabase.GUIDToAssetPath).OrderBy(path => path, StringComparer.Ordinal)) {
                 if (!path.StartsWith("Assets/", StringComparison.Ordinal) || path.StartsWith(LocalizationAuthoring.Root + "/", StringComparison.Ordinal) || AssetDatabase.IsValidFolder(path) || openPaths.Contains(path)) continue;
                 if (Path.GetExtension(path) is ".unity") {
                     var scene = default(Scene);

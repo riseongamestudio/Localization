@@ -16,7 +16,7 @@ namespace RiseOn.Localization.Tests {
         internal static readonly string[] Texts = {
             "السَّلَامُ عَلَيْكُمْ (123) Shop $4.99 لاعب واحد، 22 لاعبًا",
             "علي في دبي يشتري 123 Shop",
-            "المتجر Shop 123 (Level 22) — السعر $4.99!\n123 Shop: اللاعب 22، ABC 45.",
+            "المتجر <uppercase>Shop</uppercase> 123 (Level 22)<br>السعر $4.99! 123 Shop: اللاعب 22، ABC 45.",
             "สวัสดีผู้เล่นเก้าอี้น้ำชาผู้เล่นระดับที่ 22 (123) Shop",
             "你好，世界！玩家 22 人。（商店）这是很长的句子，用于测试自动换行。",
             "こんにちは、世界！プレイヤー 22 人。（ショップ）長い文章の改行を確認します。Shop 123",
@@ -66,17 +66,24 @@ namespace RiseOn.Localization.Tests {
                     var go = new GameObject("Corpus text", typeof(RectTransform)); go.transform.SetParent(canvas.transform, false);
                     var target = go.AddComponent<TextMeshProUGUI>(); target.font = assets[sample]; target.fontSize = 32; target.color = Color.black;
                     target.rectTransform.sizeDelta = new Vector2(280, 450); target.margin = Vector4.zero;
+                    Material preset = null;
+                    if (Tags[sample] == "ar-mixed") {
+                        preset = new Material(target.fontSharedMaterial); preset.SetFloat("_OutlineWidth", .25f); preset.EnableKeyword("OUTLINE_ON"); preset.SetColor("_FaceColor", Color.red);
+                        target.fontSharedMaterial = preset; target.color = Color.white;
+                    }
                     var tag = Tags[sample].StartsWith("ar", StringComparison.Ordinal) ? "ar" : Tags[sample] is "th-astral" ? "th" : Tags[sample];
                     var logical = TextProcessing.Present(Texts[sample], tag, out var rtl, out _);
                     target.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-                    using var shaping = rtl || tag is "th" ? new ShapedTmp(target) : null;
+                    var shaping = rtl || tag is "th" ? new ShapedTmp(target) : null;
+                    try {
                     if (shaping != null) shaping.SetText(logical, rtl); else TmpBidi.SetText(target, logical, false);
                     Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, true); camera.Render();
+                    if (preset != null && (target.fontSharedMaterial.GetFloat("_OutlineWidth") != .25f || target.fontSharedMaterial.GetColor("_FaceColor") != Color.red || !target.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"))) throw new InvalidOperationException("Shaping changed the material preset.");
                     var info = target.textInfo;
                     var row = new Row { tag = Tags[sample], logical = Texts[sample], presented = logical, characters = info.characterCount, lines = info.lineCount };
                     evidence.rows.Add(row);
                     row.missing = Enumerable.Range(0, info.characterCount).Count(index => info.characterInfo[index].isVisible && (info.characterInfo[index].textElement == null || info.characterInfo[index].textElement.glyphIndex is 0));
-                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).Select(character => shaping?.SourceIndex(character) ?? character.index).Distinct().Select(offset => char.ConvertFromUtf32(char.ConvertToUtf32(logical, offset))))));
+                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).GroupBy(character => shaping?.SourceIndex(character) ?? character.index).Select(group => group.First()).Select(character => char.ConvertFromUtf32((int)(character.textElement?.unicode ?? (uint)char.ConvertToUtf32(logical, shaping?.SourceIndex(character) ?? character.index)))))));
                     Capture(camera, render, Path.Combine(output, "tmp-" + Tags[sample] + ".png"));
                     if (row.missing > 0 || row.characters is 0) throw new InvalidOperationException("Missing glyphs or empty mesh: " + row.tag + " / " + row.missing);
                     if (sample is 0) {
@@ -84,6 +91,7 @@ namespace RiseOn.Localization.Tests {
                         evidence.bidi1000Ms = timer.Elapsed.TotalMilliseconds;
                     }
                     go.SetActive(false);
+                    } finally { shaping?.Dispose(); if (preset != null) DestroyImmediate(preset); }
                 }
             } catch (Exception error) { evidence.error = error.ToString(); UnityEngine.Debug.LogException(error); }
             finally {

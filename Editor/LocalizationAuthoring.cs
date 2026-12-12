@@ -27,7 +27,7 @@ namespace RiseOn.Localization.Editor {
             return canonical != null ? canonical : SettingsAssets().FirstOrDefault();
         }
         internal static IEnumerable<LocalizationSettings> SettingsAssets() {
-            return AssetFindUtils.Paths("t:LocalizationSettings").Where(path => path.StartsWith("Assets/", StringComparison.Ordinal)).OrderBy(path => path == SettingsPath ? 0 : 1).ThenBy(path => path, StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<LocalizationSettings>).Where(asset => asset != null);
+            return AssetDatabase.FindAssets("t:LocalizationSettings").Select(AssetDatabase.GUIDToAssetPath).Where(path => path.StartsWith("Assets/", StringComparison.Ordinal)).OrderBy(path => path == SettingsPath ? 0 : 1).ThenBy(path => path, StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<LocalizationSettings>).Where(asset => asset != null);
         }
         internal static void MoveSettings(LocalizationSettings settings) {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)); AssetDatabase.Refresh();
@@ -232,12 +232,13 @@ namespace RiseOn.Localization.Editor {
             File.WriteAllText("UserSettings/RiseOnLocalizationSchema.json", EditorJsonUtility.ToJson(settings), new UTF8Encoding(false));
         }
         internal static void Apply(LocalizationSettings settings) {
-            var errors = LocalizationValidation.DataErrors(settings).Concat(LocalizationValidation.IntegrationErrors(settings, false)).ToArray();
+            var errors = LocalizationValidation.DataErrors(settings).Concat(LocalizationValidation.IntegrationErrors(settings, false)).Concat(LocalizationValidation.BindingErrors(true)).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
             LocalizationRename.Validate(settings);
             var input = AuthoringSchema.Encode(settings);
             if (!settings.output.StartsWith("Assets/", StringComparison.Ordinal) || !settings.output.EndsWith(".RiseOnLocalizationGenerator.additionalfile", StringComparison.Ordinal) || settings.output.Contains("..")) throw new InvalidOperationException("Choose an additionalfile under Assets with the generator suffix.");
-            LocalizationFontData.Prepare();
+            LocalizationShapingBuild.Prepare();
+            if (LocalizationShapingBuild.Required()) LocalizationFontData.Prepare();
             Undo.RecordObject(settings, LocalizationApply.Label);
             var previousRows = (settings.appliedSchema ?? "").Split('\n').Where(l => l.Length > 0).Select(l => l.Split('|')).ToArray();
             foreach (var removed in previousRows.Where(r => r[0] is "T" or "A")) {

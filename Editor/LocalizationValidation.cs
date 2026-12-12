@@ -280,27 +280,36 @@ namespace RiseOn.Localization.Editor {
                 }
             }
         }
-        internal static IEnumerable<string> BindingErrors() {
+        internal static IEnumerable<string> BindingErrors(bool shapingOnly = false) {
             var errors = new List<string>();
             var settings = LocalizationAuthoring.Find();
             if (settings == null) return new[] { "Create Localization settings before validating bindings." };
-            foreach (var path in AssetFindUtils.Paths("t:Prefab")) {
+            foreach (var path in AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath)) {
                 if (!path.StartsWith("Assets/", StringComparison.Ordinal)) continue;
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path); if (prefab == null) continue;
-                CheckRoots(new[] { prefab }, path, settings, errors);
+                CheckRoots(new[] { prefab }, path, settings, errors, shapingOnly);
             }
             foreach (var path in EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).Distinct()) {
                 if (!File.Exists(path)) { errors.Add(path + ": enabled build scene is missing."); continue; }
                 var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(path);
-                try { CheckRoots(scene.GetRootGameObjects(), path, settings, errors); }
+                try { CheckRoots(scene.GetRootGameObjects(), path, settings, errors, shapingOnly); }
                 finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
             }
-            foreach (var path in AssetFindUtils.Paths("t:ScriptableObject").Where(p => p.StartsWith("Assets/", StringComparison.Ordinal) && !p.StartsWith(LocalizationAuthoring.Root + "/", StringComparison.Ordinal))) {
+            if (!shapingOnly) foreach (var path in AssetDatabase.FindAssets("t:ScriptableObject").Select(AssetDatabase.GUIDToAssetPath).Where(p => p.StartsWith("Assets/", StringComparison.Ordinal) && !p.StartsWith(LocalizationAuthoring.Root + "/", StringComparison.Ordinal))) {
                 foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path).OfType<ScriptableObject>()) CheckSerialized(asset, path, settings, errors);
             }
             return errors;
 
-            static void CheckRoots(GameObject[] roots, string path, LocalizationSettings settings, ICollection<string> errors) {
+            static void CheckRoots(GameObject[] roots, string path, LocalizationSettings settings, ICollection<string> errors, bool shapingOnly) {
+                if (shapingOnly) {
+                    if (!settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"))) return;
+                    foreach (var binding in roots.SelectMany(r => r.GetComponentsInChildren<LocalizedTmpText>(true))) {
+                        if (binding.target == null) continue;
+                        var message = ShapedTmp.LayoutError(binding.target);
+                        if (message != null) errors.Add(path + "/" + binding.name + ": " + message);
+                    }
+                    return;
+                }
                 var textTargets = new HashSet<UnityEngine.Object>(); var imageTargets = new HashSet<UnityEngine.Object>();
                 var rawText = roots.SelectMany(root => root.GetComponentsInChildren<LocalizeStringEvent>(true)).ToArray();
                 var rawSprites = roots.SelectMany(root => root.GetComponentsInChildren<LocalizeSpriteEvent>(true)).ToArray();
@@ -324,6 +333,10 @@ namespace RiseOn.Localization.Editor {
                                 foreach (var argument in binding.arguments) values.Add(argument.name, argument.kind switch { ArgumentKind.String => (object)argument.text, ArgumentKind.Integer or ArgumentKind.Count => argument.integer, _ => decimal.Parse(argument.number, CultureInfo.InvariantCulture) });
                                 MessageValidation.ValidateArguments(definition, values);
                             } catch (Exception cause) { errors.Add(path + "/" + binding.name + ": " + cause.Message); }
+                        }
+                        if (binding is LocalizedTmpText shapedBinding && shapedBinding.target != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"))) {
+                            var layoutError = ShapedTmp.LayoutError(shapedBinding.target);
+                            if (layoutError != null) errors.Add(path + "/" + binding.name + ": " + layoutError);
                         }
                         if (binding is LocalizedTmpText tmpBinding && tmpBinding.target != null && string.IsNullOrEmpty(tmpBinding.font.id)) {
                             if (tmpBinding.target.font == null) errors.Add(path + "/" + binding.name + ": TMP font is missing.");
