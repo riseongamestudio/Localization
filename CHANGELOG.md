@@ -4,8 +4,12 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-12
+
 ### Fixed
 
+- The CLDR provider accepts `tr`; README no longer categorically blocks `ar`/`th`.
+- Keep temporary Google Sheets formula syntax independent of the account locale, report provider cell errors, and verify cleanup in live acceptance.
 - Keep component tint, alpha and vertex gradients live after shaping, including source-tag decoration on ligatures and marks.
 
 - Preserve Arabic joining across accepted color/alpha tags, including source spans and per-character decoration.
@@ -26,17 +30,11 @@ Notable changes follow Keep a Changelog.
 - Batch free Google translation through typed Sheets cells, inspect effective cell errors, and respect quota before writing target cells.
 - Translate package documentation into English, preserving released history and stated acceptance limits.
 
-## [3.1.0] - 2026-12-11
-
 ### Added
 
-- `LocalizedTmpText` handles Arabic RTL/contextual shaping through MIT RTLTMPro and Thai word boundaries through zero-width spaces with the MIT ThaiTextCare dictionary; targets `ar` and `th` among the 15 FishSort locales on TMP uGUI.
+- `LocalizedTmpText` handles Arabic RTL/contextual OpenType shaping through HarfBuzz and Thai word boundaries through zero-width spaces with the MIT ThaiTextCare dictionary on TMP uGUI.
 - `SupportedLocale.IsRightToLeft`, `LocalizationSdk.FormatNumber`, and `LocalizationSdk.FormatDate`.
 - Font/fallback guidance, CJK kinsoku, and layout-mirroring limits in `Documentation~/Shaping.md`.
-
-### Fixed
-
-- The CLDR provider accepts `tr`; README no longer categorically blocks `ar`/`th`.
 
 ### Translation service
 
