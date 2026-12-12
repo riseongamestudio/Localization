@@ -146,9 +146,9 @@ namespace RiseOn.Localization.Tests {
                 if (!result.deleted) throw new InvalidOperationException("Temporary spreadsheet still exists.");
             } catch (Exception error) { result.error = error.GetType().Name + ": " + error.Message; }
             finally {
-                if (session != null) { try { await session.Dispose(); result.deleted = await session.VerifyDeleted(CancellationToken.None); if (!result.deleted) throw new InvalidOperationException("Temporary spreadsheet still exists."); } catch (Exception error) { result.cleanupError = error.Message; } }
+                if (session != null) { result.deleted = false; try { await session.Dispose(); result.deleted = await session.VerifyDeleted(CancellationToken.None); if (!result.deleted) throw new InvalidOperationException("Temporary spreadsheet still exists."); } catch (Exception error) { result.cleanupError = error.Message; } }
                 File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "google-live.json"), JsonUtility.ToJson(result, true), new System.Text.UTF8Encoding(false));
-                EditorApplication.Exit(result.error == null ? 0 : 1);
+                EditorApplication.Exit(result.error == null && result.cleanupError == null && result.deleted && result.count is 12 ? 0 : 1);
             }
         }
         [Serializable] private sealed class LiveRow { public string error, cleanupError; public int count; public bool deleted; public string[] translations; }
