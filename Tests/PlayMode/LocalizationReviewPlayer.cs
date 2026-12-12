@@ -67,7 +67,7 @@ namespace RiseOn.Localization.Tests {
                     var target = go.AddComponent<TextMeshProUGUI>(); target.font = assets[sample]; target.fontSize = 32; target.color = Color.black;
                     target.rectTransform.sizeDelta = new Vector2(280, 450); target.margin = Vector4.zero;
                     Material preset = null;
-                    if (Tags[sample] == "ar-mixed") {
+                    if (Tags[sample] is "ar-mixed") {
                         preset = new Material(target.fontSharedMaterial); preset.SetFloat("_OutlineWidth", .25f); preset.EnableKeyword("OUTLINE_ON"); preset.SetColor("_FaceColor", Color.red);
                         target.fontSharedMaterial = preset; target.color = Color.white;
                     }
@@ -78,7 +78,7 @@ namespace RiseOn.Localization.Tests {
                     try {
                     if (shaping != null) shaping.SetText(logical, rtl); else TmpBidi.SetText(target, logical, false);
                     Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, true); camera.Render();
-                    if (preset != null && (target.fontSharedMaterial.GetFloat("_OutlineWidth") != .25f || target.fontSharedMaterial.GetColor("_FaceColor") != Color.red || !target.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"))) throw new InvalidOperationException("Shaping changed the material preset.");
+                    if (preset != null && (target.fontSharedMaterial.GetFloat("_OutlineWidth") is not .25f || target.fontSharedMaterial.GetColor("_FaceColor") != Color.red || !target.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"))) throw new InvalidOperationException("Shaping changed the material preset.");
                     var info = target.textInfo;
                     var row = new Row { tag = Tags[sample], logical = Texts[sample], presented = logical, characters = info.characterCount, lines = info.lineCount };
                     evidence.rows.Add(row);

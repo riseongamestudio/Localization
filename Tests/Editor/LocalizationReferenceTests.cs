@@ -43,7 +43,7 @@ namespace RiseOn.Localization.Tests {
             Assert.That(usages, Does.Contain(consumer)); Assert.That(usages, Does.Not.Contain(basePath));
             AssertBlocked(consumer);
             Assert.That(scene.isDirty, Is.True); Assert.That(live.key.id, Is.EqualTo(LocalizationAcceptance.SpriteId));
-            Assert.That(PrefabUtility.GetPropertyModifications(instance).Any(modification => modification.propertyPath is "key.id" && modification.value == LocalizationAcceptance.SpriteId), Is.True);
+            Assert.That(PrefabUtility.GetPropertyModifications(instance).Any(modification => modification.propertyPath is "key.id" && modification.value is LocalizationAcceptance.SpriteId), Is.True);
             Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(kind.EndsWith("Additive", StringComparison.Ordinal) ? context : scene));
             if (before != null) Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
             else Assert.That(File.Exists(path), Is.False);
@@ -195,7 +195,7 @@ namespace RiseOn.Localization.Tests {
             AssertBlocked(path);
         }
         private static void AssertBlocked(string consumer) {
-            var settings = LocalizationAuthoring.Find(); var key = settings.assets.Single(key => key.id == LocalizationAcceptance.SpriteId);
+            var settings = LocalizationAuthoring.Find(); var key = settings.assets.Single(key => key.id is LocalizationAcceptance.SpriteId);
             var index = settings.assets.IndexOf(key); var snapshot = settings.appliedSchema;
             var shared = LocalizationAuthoring.Assets(settings).SharedData;
             var paths = LocalizationAuthoring.Assets(settings).AssetTables.Select(AssetDatabase.GetAssetPath)

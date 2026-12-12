@@ -10,9 +10,9 @@ def atom(s):
  for val in vals.split(','):
   if '..' in val:
    lo,hi=val.split('..'); test=f'({var} >= {lo} && {var} <= {hi})'
-  else:test=f'{var} == {val}'
-  if mod:test=test.replace(var,f'(n % {mod})')
-  elif var in 'ni':test=test.replace(var,'n')
+  else:test=f'{var} is {val}'
+  if mod:test=re.sub(r'\b'+var+r'\b',f'(n % {mod})',test)
+  elif var in 'ni':test=re.sub(r'\b'+var+r'\b','n',test)
   else:
    # Count is an integer, with no fractional digits or compact exponent.
    a=0;parts=val.split('..');test='true' if (int(parts[0])<=a<=int(parts[-1])) else 'false'
@@ -45,12 +45,12 @@ shared={}
 for rules,tags in groups.items():
     compiled=[]
     for category,expr in rules:
-        expression_py=expr.replace('&&',' and ').replace('||',' or ')
+        expression_py=expr.replace(' is ', ' == ').replace('&&',' and ').replace('||',' or ')
         expression_py=re.sub(r'!(?!=)', ' not ',expression_py).replace('true','True').replace('false','False')
         compiled.append((category,compile(expression_py.strip(),'<cldr49>','eval')))
     # These are exactly the finite-prefix and periodic operands in CLDR 49.
     period=max([int(m) for _,e in rules for m in re.findall(r'n % (\d+)',e)] or [1])
-    prefix=max([int(m) for _,e in rules for m in re.findall(r'(?<![%\w])n (?:==|>=|<=) (\d+)',e)] or [0])+1
+    prefix=max([int(m) for _,e in rules for m in re.findall(r'(?<![%\w])n (?:is|>=|<=) (\d+)',e)] or [0])+1
     signature=bytearray()
     environment={'__builtins__':{}}
     for n in range(prefix+period):
@@ -64,7 +64,7 @@ for rules,tags in groups.items():
     if key in shared:shared[key][1].extend(tags)
     else:shared[key]=[rules,list(tags)]
 groups={rules:tags for rules,tags in shared.values()}
-lines=['// Generated from CLDR 49 cardinal rules by tools/generate-cldr.py. Do not edit.','using System;','', 'namespace RiseOn.Localization {','    internal static class CldrRules {','        internal static int Rule(string tag) {','            var full = LocalePolicy.Normalize(tag);','            if (full == "pt-PT") return '+str(next(i for i,(rules,tags) in enumerate(groups.items()) if 'pt-PT' in tags))+';','            return full.Split(\'-\')[0] switch {']
+lines=['// Generated from CLDR 49 cardinal rules by tools/generate-cldr.py. Do not edit.','using System;','', 'namespace RiseOn.Localization {','    internal static class CldrRules {','        internal static int Rule(string tag) {','            var full = LocalePolicy.Normalize(tag);','            if (full is "pt-PT") return '+str(next(i for i,(rules,tags) in enumerate(groups.items()) if 'pt-PT' in tags))+';','            return full.Split(\'-\')[0] switch {']
 for i,(rules,tags) in enumerate(groups.items()):lines.append('                '+' or '.join('"'+x+'"' for x in tags if x!='pt-PT')+' => '+str(i)+',')
 lines+=['                _ => throw new NotSupportedException("Unsupported CLDR 49 cardinal rule: " + tag + ". Add its CLDR rule before declaring this language." )','            };','        }','        internal static string[] Categories(int rule) => rule switch {']
 for i,(rules,tags) in enumerate(groups.items()):lines.append('            '+str(i)+' => new[] { '+', '.join('"'+k+'"' for k,_ in rules)+' },')

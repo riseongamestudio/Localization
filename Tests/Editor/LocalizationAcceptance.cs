@@ -37,8 +37,8 @@ namespace RiseOn.Localization.Tests {
             }
             if (LocalizationAuthoring.Find() == null) LocalizationAuthoring.CreateSettings();
             var settings = LocalizationAuthoring.Find();
-            if (settings.keys.Any(k => k.id == Hello)) {
-                var helloKey = settings.keys.Single(k => k.id == Hello);
+            if (settings.keys.Any(k => k.id is Hello)) {
+                var helloKey = settings.keys.Single(k => k.id is Hello);
                 LocalizationAuthoring.SetText(settings, helloKey, "en", "Hello");
                 foreach (var entry in settings.entries.Where(entry => AssetDatabase.GUIDToAssetPath(entry.guid).StartsWith("Assets/LocalizationAcceptance/", StringComparison.Ordinal))) {
                     entry.created = true; entry.group = LocalizationAuthoring.Group(settings).Guid;
@@ -107,8 +107,8 @@ namespace RiseOn.Localization.Tests {
                 var sourcePath = "Assets/LocalizationAcceptance/" + (cjk ? "NotoSansSC.ttf" : "Arial.ttf");
                 var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(fontPath) ?? throw new InvalidOperationException("Cannot load staged font: " + fontPath);
                 var source = AssetDatabase.LoadAssetAtPath<Font>(sourcePath) ?? throw new InvalidOperationException("Cannot load staged source font: " + sourcePath);
-                LocalizationAuthoring.SetAsset(settings, settings.assets.Single(key => key.id == FontId), language.tag, font);
-                LocalizationAuthoring.SetAsset(settings, settings.assets.Single(key => key.id == LegacyFontId), language.tag, source);
+                LocalizationAuthoring.SetAsset(settings, settings.assets.Single(key => key.id is FontId), language.tag, font);
+                LocalizationAuthoring.SetAsset(settings, settings.assets.Single(key => key.id is LegacyFontId), language.tag, source);
             }
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             LocalizationAuthoring.Apply(settings);
@@ -217,7 +217,7 @@ namespace RiseOn.Localization.Tests {
         }
         [Test] public void UnityCsvRoundTripPreservesIdentitySmartAndMultiline() {
             var settings = LocalizationAuthoring.Find(); var collection = LocalizationAuthoring.Texts(settings);
-            var key = settings.keys.First(k => k.id == LocalizationAcceptance.Hello);
+            var key = settings.keys.First(k => k.id is LocalizationAcceptance.Hello);
             var table = (StringTable)collection.GetTable("en"); var entry = table.GetEntry(key.entry); var original = entry.Value;
             var payload = original + " Comma, quote \"here\"\nsecond line, 1234567890123456789";
             try {
@@ -246,7 +246,7 @@ namespace RiseOn.Localization.Tests {
             } finally { target.GetEntry(key.entry).Value = original; EditorUtility.SetDirty(target); }
         }
         [Test] public void SemanticLeafRenameFindsAndRewritesOnlyCallsite() {
-            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(k => k.id == LocalizationAcceptance.Hello);
+            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(k => k.id is LocalizationAcceptance.Hello);
             const string path = "Assets/LocalizationAcceptance/RenameCaller.cs";
             var source = File.ReadAllBytes(path); var original = key.path; var id = key.entry;
             try {
@@ -260,7 +260,7 @@ namespace RiseOn.Localization.Tests {
             } finally { key.path = original; File.WriteAllBytes(path, source); }
         }
         [Test] public void SemanticRenamePreviewRejectsEditedSource() {
-            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(k => k.id == LocalizationAcceptance.Hello);
+            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(k => k.id is LocalizationAcceptance.Hello);
             const string path = "Assets/LocalizationAcceptance/RenameCaller.cs"; var source = File.ReadAllBytes(path); var original = key.path;
             try { key.path = "UI/Welcome"; var preview = LocalizationRename.Create(settings); File.AppendAllText(path, "\n// Changed after preview"); Assert.Throws<InvalidOperationException>(() => LocalizationRename.Refactor(settings, preview)); }
             finally { key.path = original; File.WriteAllBytes(path, source); }

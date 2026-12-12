@@ -104,7 +104,7 @@ namespace RiseOn.Localization.Tests {
         [TestCase("Variant")] [TestCase("NestedVariant")] [TestCase("Scene")]
         [TestCase("InheritedVariant")] [TestCase("InheritedScene")]
         public void ResolvedPrefabReferencesBlockApplyBeforeDeletingEntries(string kind) {
-            var settings = LocalizationAuthoring.Find(); var key = settings.assets.Single(key => key.id == LocalizationAcceptance.SpriteId);
+            var settings = LocalizationAuthoring.Find(); var key = settings.assets.Single(key => key.id is LocalizationAcceptance.SpriteId);
             var inherited = kind.StartsWith("Inherited", StringComparison.Ordinal); var inScene = kind.EndsWith("Scene", StringComparison.Ordinal);
             var basePath = Folder + "/Base.prefab"; var variantPath = Folder + "/Variant.prefab";
             var consumerPath = inScene ? Folder + "/DisabledBuildScene.unity" : kind is "NestedVariant" ? Folder + "/Nested.prefab" : variantPath;
@@ -276,13 +276,13 @@ namespace RiseOn.Localization.Tests {
             } finally { LocalizationAuthoring.RepairEntries(settings); }
         }
         [Test] public void UnsupportedSemanticMoveIsRejectedBeforeWritingCallers() {
-            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(key => key.id == LocalizationAcceptance.Hello); var original = key.path;
+            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(key => key.id is LocalizationAcceptance.Hello); var original = key.path;
             const string caller = "Assets/LocalizationAcceptance/RenameCaller.cs"; var bytes = File.ReadAllBytes(caller);
             try { key.path = "Other/Hello"; Assert.Throws<InvalidOperationException>(() => LocalizationRename.Create(settings)); Assert.That(File.ReadAllBytes(caller), Is.EqualTo(bytes)); }
             finally { key.path = original; }
         }
         [Test] public void DeletingKeyWithCallersDoesNotRefactorThemToAnInvalidSymbol() {
-            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(key => key.id == LocalizationAcceptance.Hello); var index = settings.keys.IndexOf(key);
+            var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(key => key.id is LocalizationAcceptance.Hello); var index = settings.keys.IndexOf(key);
             const string caller = "Assets/LocalizationAcceptance/RenameCaller.cs"; var bytes = File.ReadAllBytes(caller);
             try { settings.keys.Remove(key); Assert.Throws<InvalidOperationException>(() => LocalizationRename.Create(settings)); Assert.That(File.ReadAllBytes(caller), Is.EqualTo(bytes)); }
             finally { settings.keys.Insert(index, key); }

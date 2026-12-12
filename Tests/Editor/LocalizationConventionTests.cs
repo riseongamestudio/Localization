@@ -12,7 +12,7 @@ namespace RiseOn.Localization.Tests {
             var snapshot = EditorJsonUtility.ToJson(settings);
             const string snapshotPath = "UserSettings/RiseOnLocalizationSchema.json";
             var original = File.Exists(snapshotPath) ? File.ReadAllBytes(snapshotPath) : null;
-            var key = settings.keys.Single(k => k.id == LocalizationAcceptance.Hello);
+            var key = settings.keys.Single(k => k.id is LocalizationAcceptance.Hello);
             var path = key.path;
             var table = LocalizationAuthoring.Texts(settings).StringTables.First();
             var entry = table.GetEntry(key.entry); var value = entry.Value;

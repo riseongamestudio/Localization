@@ -62,7 +62,7 @@ namespace RiseOn.Localization.Tests {
         [Test] public void UnsupportedShapedMeshesFailAtMessageValidation() {
             var key = new KeyDefinition { path = "UI/Rich" };
             foreach (var tag in new[] { "font", "material", "style", "gradient", "sprite", "link", "u", "s", "strikethrough", "mark", "unknown" }) {
-                var value = tag == "sprite" ? "<sprite=0>بسم" : "<" + tag + ">بسم</" + tag + ">";
+                var value = tag is "sprite" ? "<sprite=0>بسم" : "<" + tag + ">بسم</" + tag + ">";
                 Assert.DoesNotThrow(() => MessageValidation.Validate(key, value, "en", false));
                 foreach (var locale in new[] { "ar", "he", "fa", "ur", "th" })
                     Assert.That(Assert.Throws<FormatException>(() => MessageValidation.Validate(key, value, locale, false)).Message, Does.Contain("<" + tag + ">"));
@@ -92,11 +92,53 @@ namespace RiseOn.Localization.Tests {
             var canvas = new GameObject("Semantic canvas", typeof(Canvas)); canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             var owner = new GameObject("Semantic", typeof(RectTransform)); owner.transform.SetParent(canvas.transform, false); var material = new Material(primary.material);
             material.SetFloat("_OutlineWidth", .25f); material.SetColor("_FaceColor", Color.red);
+            var unused = UnityEngine.Object.Instantiate(primary); unused.name = "Unused static localization font";
+            var creation = unused.creationSettings; creation.sourceFontFileGUID = ""; unused.creationSettings = creation;
+            unused.atlasPopulationMode = AtlasPopulationMode.Static;
+            const string unusedPath = "Assets/LocalizationUnusedStatic.asset";
+            AssetDatabase.CreateAsset(unused, unusedPath);
             try {
+                var target=owner.AddComponent<TextMeshProUGUI>();target.font=primary;target.fontSharedMaterial=material;target.fontSize=32;target.rectTransform.sizeDelta=new Vector2(600,200);
+                owner.SetActive(false);
+                var binding = owner.AddComponent<LocalizedTmpText>(); binding.enabled = false; binding.target = target;
+                owner.SetActive(true);
                 primary.fallbackFontAssetTable.Insert(0, arabic); Editor.LocalizationFontData.Prepare();
                 Assert.That(FontData.registered.ContainsKey(primary), Is.True);
-                var target=owner.AddComponent<TextMeshProUGUI>();target.font=primary;target.fontSharedMaterial=material;target.fontSize=32;target.rectTransform.sizeDelta=new Vector2(600,200);
+                Assert.That(FontData.registered.ContainsKey(arabic), Is.True, "Reachable Arabic fallback remains required");
+                Assert.That(FontData.registered.ContainsKey(unused), Is.False, "Unrelated static assets are not preparation roots");
+                target.font = unused;
+                Assert.That(Assert.Throws<InvalidOperationException>(() => Editor.LocalizationFontData.Prepare()).Message, Does.Contain(unused.name), "A required static root must still fail explicitly");
+                target.font = primary; Editor.LocalizationFontData.Prepare();
                 using (var adapter=new ShapedTmp(target)) {
+                    foreach (var word in new[] { "سلام", "سِلام" }) {
+                    adapter.SetText(word, true); target.ForceMeshUpdate(true, true);
+                    var plain = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
+                    using (var oracle = new HarfBuzz(FontData.Get(arabic).bytes))
+                        Assert.That(plain.Select(c => c.textElement.glyphIndex).OrderBy(id => id), Is.EqualTo(oracle.Shape(word, true).Select(g => g.id).OrderBy(id => id)));
+                    foreach (var formatted in new[] { word[0] + "<color=red>" + word[1] + "</color>" + word.Substring(2), word[0] + "<alpha=#80>" + word[1] + "<alpha=#FF>" + word.Substring(2) }) {
+                        adapter.SetText(formatted, true); target.ForceMeshUpdate(true, true);
+                        for (var rebuild = 0; rebuild < 2; rebuild++) {
+                            var colored = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
+                            Assert.That(colored.Length, Is.EqualTo(plain.Length));
+                            for (var index = 0; index < colored.Length; index++) {
+                                var actual = colored[index]; var expected = plain[index];
+                                Assert.That(actual.textElement.glyphIndex, Is.EqualTo(expected.textElement.glyphIndex), "Non-shaping tags must preserve whole-word joining");
+                                Assert.That(Vector3.Distance(actual.bottomLeft, expected.bottomLeft), Is.LessThan(.01f));
+                                Assert.That(Vector3.Distance(actual.topRight, expected.topRight), Is.LessThan(.01f));
+                                Assert.That(actual.index, Is.EqualTo(formatted.IndexOf(word[index])));
+                                var sourceEnd = index + 1 < word.Length ? formatted.IndexOf(word[index + 1]) : formatted.Length;
+                                Assert.That(actual.stringLength, Is.GreaterThan(0).And.LessThanOrEqualTo(sourceEnd - actual.index));
+                                var color = formatted.Contains("color") && index is 1 ? (Color32)Color.red : (Color32)Color.white;
+                                if (formatted.Contains("alpha") && index is 1) color.a = 128;
+                                Assert.That(actual.color, Is.EqualTo(color));
+                                var vertices = target.textInfo.meshInfo[actual.materialReferenceIndex].colors32;
+                                for (var vertex = 0; vertex < 4; vertex++) Assert.That(vertices[actual.vertexIndex + vertex], Is.EqualTo(color));
+                            }
+                            Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, false);
+                        }
+                        Assert.That(target.text, Is.EqualTo(formatted));
+                    }
+                    }
                     foreach (var message in new[] { "بسم Shop<br>123", "بسم <uppercase>Shop</uppercase> 123", "بسم <b>Shop</b> 新文 123" }) {
                         adapter.SetText(message,true);target.ForceMeshUpdate(true,true);
                         Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, false);
@@ -110,7 +152,11 @@ namespace RiseOn.Localization.Tests {
                     }
                 }
                 Assert.That(target.font,Is.SameAs(primary));Assert.That(target.fontSharedMaterial,Is.SameAs(material));
-            } finally { primary.fallbackFontAssetTable=previous;UnityEngine.Object.DestroyImmediate(canvas);UnityEngine.Object.DestroyImmediate(material); }
+            } finally {
+                primary.fallbackFontAssetTable=previous;
+                unused.atlasTextures = Array.Empty<Texture2D>(); unused.material = null; AssetDatabase.DeleteAsset(unusedPath);
+                UnityEngine.Object.DestroyImmediate(canvas);UnityEngine.Object.DestroyImmediate(material);
+            }
         }
         [Test] public void EveryCldr49LocaleMatchesItsOwnIntegerSamplesAndCategoryList() {
             var path=AssetDatabase.GetAllAssetPaths().First(p=>p.EndsWith("/Runtime/Formatting/CldrProvider.cs",StringComparison.Ordinal));
@@ -125,14 +171,14 @@ namespace RiseOn.Localization.Tests {
                     var text=(string)rule.Value;var start=text.IndexOf("@integer",StringComparison.Ordinal);if(start<0)continue;
                     var integer=text.Substring(start+8).Split('@')[0];
                     foreach(var token in integer.Split(',')) {
-                        var value=token.Trim();if(value.Length==0 || value=="…")continue;
+                        var value=token.Trim();if(value.Length is 0 || value is "…")continue;
                         var limits=value.Split('~');var first=Number(limits[0]);var last=Number(limits[limits.Length-1]);
                         for(var n=first;n<=last;n++) { Assert.That(CldrProvider.Category(locale.Name,n),Is.EqualTo(rule.Name.Replace("pluralRule-count-","")),locale.Name+" / "+n);samples++; }
                     }
                 }
             }
             UnityEngine.Debug.Log("CLDR49_INTEGER_SAMPLES "+samples);
-            static decimal Number(string value) { var parts=value.Split('c','e');return decimal.Parse(parts[0],System.Globalization.CultureInfo.InvariantCulture)*(parts.Length==1?1:(decimal)Math.Pow(10,int.Parse(parts[1]))); }
+            static decimal Number(string value) { var parts=value.Split('c','e');return decimal.Parse(parts[0],System.Globalization.CultureInfo.InvariantCulture)*(parts.Length is 1?1:(decimal)Math.Pow(10,int.Parse(parts[1]))); }
         }
     }
 }

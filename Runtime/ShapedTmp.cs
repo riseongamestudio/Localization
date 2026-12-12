@@ -31,7 +31,7 @@ namespace RiseOn.Localization {
             internal int atlasIndex;
             internal readonly Dictionary<uint, (Glyph glyph, TMP_FontAsset asset)> glyphs = new();
         }
-        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; }
+        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; internal Color32 color, bottomLeft, topLeft, topRight, bottomRight; }
         internal ShapedTmp(TMP_Text target) {
             this.target = target; original = target.font; material = target.fontSharedMaterial; preprocessor = target.textPreprocessor;
             target.OnPreRenderText += Reorder;
@@ -45,7 +45,7 @@ namespace RiseOn.Localization {
             try {
                 TmpBidi.SetText(target, logical, false); target.ForceMeshUpdate(true, true);
                 var parsed = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
-                if (hasShapedSource && parsed.Length == 0) throw new InvalidOperationException("Enable the TMP target before presenting shaped localization; its parser has not initialized.");
+                if (hasShapedSource && parsed.Length is 0) throw new InvalidOperationException("Enable the TMP target before presenting shaped localization; its parser has not initialized.");
                 // An unshaped message is an exact native TMP operation, including all
                 // rich text, materials, fallback/style selection and textInfo consumers.
                 if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character))) return;
@@ -55,7 +55,10 @@ namespace RiseOn.Localization {
                 if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
                 var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
                 var levels = TmpBidi.Levels(scalars, rtl ? (sbyte)1 : (sbyte)0);
-                var graphemes = StringInfo.ParseCombiningCharacters(logical);
+                var semanticText = new StringBuilder(); var offsets = new int[scalars.Length];
+                for (var index = 0; index < scalars.Length; index++) { offsets[index] = semanticText.Length; semanticText.Append(char.ConvertFromUtf32(scalars[index])); }
+                var graphemes = StringInfo.ParseCombiningCharacters(semanticText.ToString());
+                var owners = offsets.Select(offset => Owner(graphemes, offset)).ToArray();
                 if (atlas != null) {
                     foreach (var entry in original.characterTable) if (!atlas.characterLookupTable.ContainsKey(entry.unicode)) {
                         var originalTexture = original.atlasTextures[entry.glyph.atlasIndex];
@@ -73,12 +76,12 @@ namespace RiseOn.Localization {
                     var character = parsed[first];
                     if ((!NeedsShaping((uint)scalars[first]) && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
                         output.Append(logical, copied, character.index - copied);
-                        items.Add(output.Length, new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = Owner(graphemes, character.index), glyph = character.textElement.glyphIndex });
+                        items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], glyph = character.textElement.glyphIndex }, character));
                         output.Append(logical, character.index, character.stringLength);
                         copied = character.index + character.stringLength; first++; continue;
                     }
                     while (end < parsed.Length && parsed[end].fontAsset == character.fontAsset && parsed[end].pointSize == character.pointSize && parsed[end].style == character.style && levels[end] == levels[first] &&
-                        parsed[end].index == parsed[end - 1].index + parsed[end - 1].stringLength && NeedsShaping((uint)scalars[end]) && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
+                        NeedsShaping((uint)scalars[end]) && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
                     var limit = parsed[end - 1].index + parsed[end - 1].stringLength;
                     output.Append(logical, copied, character.index - copied);
                     var face = GetFace(this, character.fontAsset);
@@ -90,7 +93,8 @@ namespace RiseOn.Localization {
                     }
                     var glyphs = face.shaper.Shape(semantic.ToString(), (levels[first] & 1) is 1);
                     var boundaries = glyphs.Select(g => g.cluster).Distinct().OrderBy(c => c).Concat(new[] { semantic.Length }).ToArray();
-                    var groups = glyphs.GroupBy(g => Owner(graphemes, parsed[spans[g.cluster]].index)).OrderBy(g => g.Key);
+                    var decorated = first;
+                    var groups = glyphs.GroupBy(g => owners[spans[g.cluster]]).OrderBy(g => g.Key);
                     foreach (var group in groups) {
                         var advance = group.Sum(g => g.advance);
                         var pen = group.Where(g => g.advance > 0).Select(g => g.pen).DefaultIfEmpty(group.Min(g => g.pen)).Min();
@@ -98,6 +102,16 @@ namespace RiseOn.Localization {
                         var clusterPen = 0f;
                         for (var index = 0; index < ordered.Length; index++) {
                             var shaped = ordered[index];
+                            var sourceCharacter = spans[shaped.cluster];
+                            // Replay source tags independently of semantic shaping runs. A
+                            // ligature uses its first source character's decoration.
+                            while (decorated <= sourceCharacter) {
+                                if (decorated > first) {
+                                    var gap = parsed[decorated - 1].index + parsed[decorated - 1].stringLength;
+                                    output.Append(logical, gap, parsed[decorated].index - gap);
+                                }
+                                decorated++;
+                            }
                             var nextCluster = boundaries.First(c => c > shaped.cluster);
                             var lastSourceCharacter = parsed[spans[nextCluster - 1]];
                             var sourceLength = lastSourceCharacter.index + lastSourceCharacter.stringLength - parsed[spans[shaped.cluster]].index;
@@ -117,9 +131,13 @@ namespace RiseOn.Localization {
                                 var value = new TMP_Character(scalar, atlas, alias); atlas.characterTable.Add(value); atlas.characterLookupTable.Add(scalar, value);
                                 aliases.Add(key, scalar);
                             }
-                            items.Add(output.Length, new Item { sourceIndex = parsed[spans[shaped.cluster]].index, sourceLength = sourceLength, scalar = (uint)scalars[spans[shaped.cluster]], owner = group.Key, glyph = shaped.id });
+                            items.Add(output.Length, Decorate(new Item { sourceIndex = parsed[spans[shaped.cluster]].index, sourceLength = sourceLength, scalar = (uint)scalars[spans[shaped.cluster]], owner = group.Key, glyph = shaped.id }, parsed[sourceCharacter]));
                             output.Append(char.ConvertFromUtf32((int)scalar)); clusterPen += metrics.horizontalAdvance + spacing;
                         }
+                    }
+                    while (decorated < end) {
+                        var gap = parsed[decorated - 1].index + parsed[decorated - 1].stringLength;
+                        output.Append(logical, gap, parsed[decorated].index - gap); decorated++;
                     }
                     copied = limit; first = end;
                 }
@@ -130,6 +148,12 @@ namespace RiseOn.Localization {
                 target.text = logical; target.isRightToLeftText = false;
             } finally { gathering = false; }
             target.ForceMeshUpdate(true, true);
+            static Item Decorate(Item item, TMP_CharacterInfo character) {
+                item.color = character.color;
+                item.bottomLeft = character.vertex_BL.color; item.topLeft = character.vertex_TL.color;
+                item.topRight = character.vertex_TR.color; item.bottomRight = character.vertex_BR.color;
+                return item;
+            }
             static bool IsControl(int scalar) => CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalar), 0) is UnicodeCategory.Control;
             static bool IsWhitespace(int scalar) => char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0);
             static int Owner(int[] starts, int offset) { var index = Array.BinarySearch(starts, offset); return starts[index < 0 ? ~index - 1 : index]; }
@@ -173,11 +197,11 @@ namespace RiseOn.Localization {
             }
         }
         internal static string LayoutError(TMP_Text text) {
-            if (text.maxVisibleCharacters < 99999 || text.maxVisibleWords < 99999 || text.firstVisibleCharacter != 0)
+            if (text.maxVisibleCharacters < 99999 || text.maxVisibleWords < 99999 || text.firstVisibleCharacter is not 0)
                 return "Shaped localization cannot preserve TMP character/word reveal limits across ligatures. Use separate complete labels instead of a typewriter reveal.";
-            if ((text.fontStyle & (FontStyles.Underline | FontStyles.Strikethrough)) != 0)
+            if ((text.fontStyle & (FontStyles.Underline | FontStyles.Strikethrough)) is not 0)
                 return "Shaped localization cannot preserve TMP underline/strikethrough decoration meshes. Remove these component styles.";
-            if (text.overflowMode == TextOverflowModes.Linked) return "Shaped localization cannot preserve linked TMP overflow. Use independent localized labels.";
+            if (text.overflowMode is TextOverflowModes.Linked) return "Shaped localization cannot preserve linked TMP overflow. Use independent localized labels.";
             if (text.textPreprocessor != null && text.textPreprocessor is not ShapedTmp) return "Remove the additional TMP text preprocessor from a shaped localized target.";
             return null;
         }
@@ -195,6 +219,14 @@ namespace RiseOn.Localization {
             for (var index = 0; index < info.characterCount; index++) {
                 var character = info.characterInfo[index];
                 if (!items.TryGetValue(character.index, out var item)) continue;
+                character.color = item.color;
+                if (character.isVisible) {
+                    character.vertex_BL.color = item.bottomLeft; character.vertex_TL.color = item.topLeft;
+                    character.vertex_TR.color = item.topRight; character.vertex_BR.color = item.bottomRight;
+                    var colors = info.meshInfo[character.materialReferenceIndex].colors32;
+                    colors[character.vertexIndex] = item.bottomLeft; colors[character.vertexIndex + 1] = item.topLeft;
+                    colors[character.vertexIndex + 2] = item.topRight; colors[character.vertexIndex + 3] = item.bottomRight;
+                }
                 character.index = item.sourceIndex;
                 var scalar = item.scalar;
                 character.stringLength = item.sourceLength;

@@ -6,6 +6,9 @@ Notable changes follow Keep a Changelog.
 
 ### Fixed
 
+- Preserve Arabic joining across accepted color/alpha tags, including source spans and per-character decoration.
+- Prepare shaping data only for localized binding/catalog roots and their fallback/weight graphs; unrelated static fonts no longer block Apply.
+
 - Keep native TMP runs and logical source text intact during shaped rendering; preserve parsed case/line-break semantics, original material appearance and fallback/style font coverage. Reject shaped tags/layout state that cannot be preserved at Apply.
 - Cover all 225 CLDR 49 cardinal locales using generated shared integer rules and the complete CLDR integer-sample oracle.
 - Exclude shaping native libraries from Players with no shaped language, and emit the Thai dictionary only for Thai catalogs.

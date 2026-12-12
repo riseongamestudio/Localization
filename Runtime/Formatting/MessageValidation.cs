@@ -42,7 +42,7 @@ namespace RiseOn.Localization {
             if (key.smart != smart || key.args.Count > 0 && !smart) throw new FormatException("The table Smart flag must match the key schema.");
             if (string.IsNullOrEmpty(value)) { if (!key.allowEmpty) throw new FormatException("Missing or empty translation."); return; }
             ValidateTags(value, key.plain);
-            if (LocaleDirection.IsRightToLeft(locale) || LocaleDirection.Language(locale) == "th") ValidateShapedTags(value);
+            if (LocaleDirection.IsRightToLeft(locale) || LocaleDirection.Language(locale) is "th") ValidateShapedTags(value);
             if (!smart) { if (key.args.Count > 0) throw new FormatException("Plain text cannot have arguments."); return; }
             var formatter = CreateFormatter();
             var parsed = formatter.Parser.ParseFormat(value, formatter.GetNotEmptyFormatterExtensionNames());

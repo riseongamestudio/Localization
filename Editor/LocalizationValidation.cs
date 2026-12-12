@@ -35,7 +35,7 @@ namespace RiseOn.Localization.Editor {
                 return cached = issues;
             }
             if (LocalizationAuthoring.SettingsAssets().Count() is not 1) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Multiple Localization catalog settings exist. Keep one runtime catalog before building.", "Select catalog", () => Selection.activeObject = settings));
-            if (AssetDatabase.GetAssetPath(settings) != LocalizationAuthoring.SettingsPath) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "The catalog settings must use the canonical Resources path so Localization Boot loads this asset.", "Move settings", () => LocalizationAuthoring.MoveSettings(settings)));
+            if (AssetDatabase.GetAssetPath(settings) is not LocalizationAuthoring.SettingsPath) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "The catalog settings must use the canonical Resources path so Localization Boot loads this asset.", "Move settings", () => LocalizationAuthoring.MoveSettings(settings)));
             try { LocalizationNativeBuild.Validate(settings); }
             catch (BuildFailedException cause) { issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, cause.Message, "Configure Native Languages", () => LocalizationNativeBuild.Configure(settings))); }
             if (LocalizationAuthoring.Addressables == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity Addressables settings are missing. Creating them uses Unity's default local profile; existing game settings are retained.", "Create Addressables Settings", LocalizationAuthoring.CreateAddressables));
@@ -302,7 +302,7 @@ namespace RiseOn.Localization.Editor {
 
             static void CheckRoots(GameObject[] roots, string path, LocalizationSettings settings, ICollection<string> errors, bool shapingOnly) {
                 if (shapingOnly) {
-                    if (!settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"))) return;
+                    if (!settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) is "th"))) return;
                     foreach (var binding in roots.SelectMany(r => r.GetComponentsInChildren<LocalizedTmpText>(true))) {
                         if (binding.target == null) continue;
                         var message = ShapedTmp.LayoutError(binding.target);
@@ -334,7 +334,7 @@ namespace RiseOn.Localization.Editor {
                                 MessageValidation.ValidateArguments(definition, values);
                             } catch (Exception cause) { errors.Add(path + "/" + binding.name + ": " + cause.Message); }
                         }
-                        if (binding is LocalizedTmpText shapedBinding && shapedBinding.target != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"))) {
+                        if (binding is LocalizedTmpText shapedBinding && shapedBinding.target != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) is "th"))) {
                             var layoutError = ShapedTmp.LayoutError(shapedBinding.target);
                             if (layoutError != null) errors.Add(path + "/" + binding.name + ": " + layoutError);
                         }

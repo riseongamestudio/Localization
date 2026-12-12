@@ -692,7 +692,7 @@ namespace Topten.RichTextKit
                 int level = stateResolvedLevels[mapX9(i)];
                 if (level != currentLevel)
                 {
-                    if (currentLevel != -1)
+                    if (currentLevel is not -1)
                     {
                         AddLevelRun(runStart, i - runStart, currentLevel);
                     }
@@ -702,7 +702,7 @@ namespace Topten.RichTextKit
             }
 
             // Don't forget the final level run
-            if (currentLevel != -1)
+            if (currentLevel is not -1)
             {
                 AddLevelRun(runStart, stateX9Map.Length - runStart, currentLevel);
             }
@@ -1239,7 +1239,7 @@ namespace Topten.RichTextKit
                 switch (stateRunPairedBracketTypes[ich])
                 {
                     case PairedBracketType.o:
-                        if (statePendingOpeningBrackets.Count == MaxPairedBracketDepth)
+                        if (statePendingOpeningBrackets.Count is MaxPairedBracketDepth)
                             goto exit;
 
                         statePendingOpeningBrackets.Insert(0, ich);

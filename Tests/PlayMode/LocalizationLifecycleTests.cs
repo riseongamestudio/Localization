@@ -95,7 +95,7 @@ namespace RiseOn.Localization.Tests {
         }
         [UnityTest] public IEnumerator UnknownAndMissingEntriesNeverEchoOrFallback() {
             Assert.That(LocalizationSdk.Text(new TextKey("unknown")).Error.Code, Is.EqualTo(LocalizationErrorCode.UnknownKey));
-            var settings = LocalizationSettings.Load(); var definition = settings.keys.Find(k => k.id == Hello);
+            var settings = LocalizationSettings.Load(); var definition = settings.keys.Find(k => k.id is Hello);
             var operation = Backend.StringDatabase.GetTableAsync(new Guid(settings.stringCollection), Backend.SelectedLocale); yield return operation;
             var entry = operation.Result.GetEntry(definition.entry); var original = entry.Value;
             try { entry.Value = ""; var result = LocalizationSdk.Text(new TextKey(Hello)); Assert.That(result.Success, Is.False); Assert.That(result.Error.Code, Is.EqualTo(LocalizationErrorCode.MissingTranslation)); }

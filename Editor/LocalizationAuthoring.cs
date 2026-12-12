@@ -27,7 +27,7 @@ namespace RiseOn.Localization.Editor {
             return canonical != null ? canonical : SettingsAssets().FirstOrDefault();
         }
         internal static IEnumerable<LocalizationSettings> SettingsAssets() {
-            return AssetDatabase.FindAssets("t:LocalizationSettings").Select(AssetDatabase.GUIDToAssetPath).Where(path => path.StartsWith("Assets/", StringComparison.Ordinal)).OrderBy(path => path == SettingsPath ? 0 : 1).ThenBy(path => path, StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<LocalizationSettings>).Where(asset => asset != null);
+            return AssetDatabase.FindAssets("t:LocalizationSettings").Select(AssetDatabase.GUIDToAssetPath).Where(path => path.StartsWith("Assets/", StringComparison.Ordinal)).OrderBy(path => path is SettingsPath ? 0 : 1).ThenBy(path => path, StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<LocalizationSettings>).Where(asset => asset != null);
         }
         internal static void MoveSettings(LocalizationSettings settings) {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)); AssetDatabase.Refresh();

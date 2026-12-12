@@ -12,7 +12,7 @@ namespace RiseOn.Localization.Editor {
         public int callbackOrder => -1000;
         internal static bool Required() {
             var settings = LocalizationAuthoring.Find();
-            return settings != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) == "th"));
+            return settings != null && settings.languages.Any(l => l.enabled && (LocaleDirection.IsRightToLeft(l.tag) || LocaleDirection.Language(l.tag) is "th"));
         }
         internal static void Register() {
             foreach (var path in AssetDatabase.GetAllAssetPaths().Where(p => p.Contains("/ThirdParty/HarfBuzz/"))) {
@@ -22,7 +22,7 @@ namespace RiseOn.Localization.Editor {
         internal static void Prepare() {
             const string root = "Assets/RiseOn/Localization/Resources/";
             var settings = LocalizationAuthoring.Find();
-            var thai = settings != null && settings.languages.Any(l => l.enabled && LocaleDirection.Language(l.tag) == "th");
+            var thai = settings != null && settings.languages.Any(l => l.enabled && LocaleDirection.Language(l.tag) is "th");
             var destination = root + "thai-dictionary.txt";
             if (thai) {
                 var source = AssetDatabase.GetAllAssetPaths().Single(p => p.EndsWith("/Editor/ThaiDictionary.txt", StringComparison.Ordinal));

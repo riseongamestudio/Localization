@@ -39,7 +39,7 @@ namespace RiseOn.Localization.Tests {
             PlayerSettings.SetManagedStrippingLevel(BuildPipeline.GetBuildTargetGroup(target),ManagedStrippingLevel.High);
             PlayerSettings.stripEngineCode=true;
             var folder=Path.Combine(LocalizationAcceptance.Evidence,"Build");Directory.CreateDirectory(folder);
-            var output=Path.Combine(folder,target==BuildTarget.iOS?"Xcode":target==BuildTarget.Android?"Plain.apk":"Plain.exe");
+            var output=Path.Combine(folder,target is BuildTarget.iOS?"Xcode":target is BuildTarget.Android?"Plain.apk":"Plain.exe");
             var setupType=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("RiseOn.Bootstrapper.Testing.BootTestSetup")).First(t=>t!=null);
             var setup=(UnityEngine.TestTools.IPrebuildSetup)Activator.CreateInstance(setupType);setup.Setup();
             var previous=EditorBuildSettings.scenes;
