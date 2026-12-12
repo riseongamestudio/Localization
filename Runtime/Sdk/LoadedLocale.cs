@@ -49,6 +49,8 @@ namespace RiseOn.Localization {
                         if (handle.Result == null) throw new InvalidOperationException($"Missing localized asset: {key.path}, {language.tag}");
                     }
                 }
+                await FontData.Prepare(language.tag);
+                await TextProcessing.Prepare(language.tag);
                 return result;
             } catch { result.Dispose(); throw; }
         }

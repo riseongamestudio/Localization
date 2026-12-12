@@ -2,22 +2,53 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Localization {
     internal static class TextProcessing {
         private static PhEngine.ThaiTextCare.PhTokenizer thaiTokenizer;
-        private static readonly object thaiLock = new();
+        private static Task thaiPreparation;
+        internal static double ThaiPreparationMainThreadMs { get; private set; }
+        internal static int ThaiPreparationThread { get; private set; }
+        internal static Task Prepare(string locale) {
+            if (!string.Equals(LocaleDirection.Language(locale), "th", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
+            if (thaiPreparation?.IsFaulted is true) thaiPreparation = null;
+            return thaiPreparation ??= PrepareThai();
+            static async Task PrepareThai() {
+                // Unity resource APIs stay on the main thread; dictionary construction does not.
+                var timer = Stopwatch.StartNew();
+                var request = Resources.LoadAsync<TextAsset>("thai-dictionary");
+                ThaiPreparationMainThreadMs = timer.Elapsed.TotalMilliseconds;
+                if (!request.isDone) {
+                    var completion = new TaskCompletionSource<bool>();
+                    request.completed += _ => completion.TrySetResult(true);
+                    await completion.Task;
+                }
+                timer.Restart();
+                var asset = request.asset as TextAsset;
+                if (asset == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
+                // TextAsset.text decodes UTF-8 on the caller. Copy bytes and decode on the worker.
+                var bytes = asset.bytes;
+                ThaiPreparationMainThreadMs = Math.Max(ThaiPreparationMainThreadMs, timer.Elapsed.TotalMilliseconds);
+                thaiTokenizer = await Task.Run(() => {
+                    ThaiPreparationThread = Environment.CurrentManagedThreadId;
+                    var words = new List<string>();
+                    using var stream = new MemoryStream(bytes, false);
+                    using var reader = new StreamReader(stream, System.Text.Encoding.UTF8, true);
+                    string line;
+                    while ((line = reader.ReadLine()) != null) {
+                        line = line.Trim();
+                        if (line.Length > 0 && !line.StartsWith("/", StringComparison.Ordinal)) words.Add(line);
+                    }
+                    return new PhEngine.ThaiTextCare.PhTokenizer(words);
+                });
+            }
+        }
         internal static string Present(string text, string locale, out bool rightToLeft, out long elapsedTicks) {
             var timer = Stopwatch.StartNew();
             rightToLeft = LocaleDirection.IsRightToLeft(locale);
             var result = text ?? "";
-            if (rightToLeft) {
-                var output = new RTLTMPro.FastStringBuilder(result.Length + 64);
-                var farsi = string.Equals(LocaleDirection.Language(locale), "fa", StringComparison.OrdinalIgnoreCase);
-                RTLTMPro.RTLSupport.FixRTL(result, output, farsi, true, true);
-                result = output.ToString();
-            }
             if (string.Equals(LocaleDirection.Language(locale), "th", StringComparison.OrdinalIgnoreCase) && ContainsThai(result)) {
                 result = ThaiBreaks(result);
             }
@@ -30,26 +61,9 @@ namespace RiseOn.Localization {
             return false;
         }
         internal static string ThaiBreaks(string value) {
-            EnsureThaiTokenizer();
-            if (thaiTokenizer == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
+            if (thaiTokenizer == null) throw new InvalidOperationException("Thai text was requested before locale preparation completed. Await Localization Boot or the language switch first.");
             var result = thaiTokenizer.Tokenize(value, true);
             return string.Join("\u200B", result);
-        }
-        private static void EnsureThaiTokenizer() {
-            if (thaiTokenizer != null) return;
-            lock (thaiLock) {
-                if (thaiTokenizer != null) return;
-                var asset = Resources.Load<TextAsset>("thai-dictionary");
-                if (asset == null) throw new InvalidOperationException("Thai dictionary resource thai-dictionary is missing; Thai word breaking cannot continue.");
-                var words = new List<string>();
-                using var reader = new StringReader(asset.text);
-                string line;
-                while ((line = reader.ReadLine()) != null) {
-                    line = line.Trim();
-                    if (line.Length > 0 && !line.StartsWith("/", StringComparison.Ordinal)) words.Add(line);
-                }
-                thaiTokenizer = new PhEngine.ThaiTextCare.PhTokenizer(words);
-            }
         }
     }
     public static class LocaleDirection {

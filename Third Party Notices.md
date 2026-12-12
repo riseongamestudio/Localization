@@ -6,9 +6,9 @@ Unicode data/software use Unicode License v3; the complete license is in Documen
 
 Unity dependencies retain their package licenses. Noto fonts used for local acceptance retain OFL notices and are not distributed in this package.
 
-## RTLTMPro
+## HarfBuzz
 
-`Runtime/ThirdParty/RTLTMPro` includes the MIT-licensed runtime from [pnarimani/RTLTMPro](https://github.com/pnarimani/RTLTMPro), commit `f480419bbbffed1be3c129d68cc0182afcfbcac1`. The original notice is in `Runtime/ThirdParty/RTLTMPro-LICENSE.txt`.
+OpenType shaping uses HarfBuzz 14.2.1 through its C API. Native libraries are mirrored from the pinned CodeOneLabs/OneText revision recorded, with hashes, in `Runtime/ThirdParty/HarfBuzz/provenance.json`. HarfBuzz and HarfBuzzSharp licenses are retained in that directory. This package uses the official TMP package and its public font/character APIs; it does not replace uGUI.
 
 ## ThaiTextCare
 

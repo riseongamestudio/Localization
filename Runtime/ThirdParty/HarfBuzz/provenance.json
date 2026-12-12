@@ -1,0 +1,93 @@
+{
+  "repository": "CodeOneLabs/OneText",
+  "commit": "a9dbf9d47c395d7d6d3577bc1cb1566776c50139",
+  "files": [
+    {
+      "path": "Android/arm64-v8a/libHarfBuzzSharp.so",
+      "sha256": "6018f66262199de3197697e4ccf5c472cefb906a1f42e4b899e5555725c64eb9",
+      "size": 2999640
+    },
+    {
+      "path": "Android/armeabi-v7a/libHarfBuzzSharp.so",
+      "sha256": "cc5f4c43ac56f6b535b84166a00e53f62bc2b097d5232f8f56535deec84f5a4a",
+      "size": 2164072
+    },
+    {
+      "path": "Android/x86_64/libHarfBuzzSharp.so",
+      "sha256": "a14756f78efda92cefe15babfc0016161d40c23db56ddfce9570cb0793b96b9e",
+      "size": 2940352
+    },
+    {
+      "path": "HarfBuzz-LICENSE.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+      "size": 1971
+    },
+    {
+      "path": "HarfBuzzSharp-LICENSE.txt",
+      "sha256": "56467502cd10facb07b64548757c1046d347d8360ad51a8ed91690b8aaacd222",
+      "size": 1128,
+      "upstreamSha256": "89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938",
+      "modification": "Removed trailing whitespace; license wording preserved."
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/Info.plist",
+      "sha256": "467c4d4e28d93b9a0724f164e2863af7989f3556471bc375b4bc9ff9296b9fde",
+      "size": 1238
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64/libHarfBuzzSharp.framework/Headers/libHarfBuzzSharp.h",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64/libHarfBuzzSharp.framework/Info.plist",
+      "sha256": "ef74edcd59e6491cf80dcc5e8a0479d981f08b1fa606d1fd3992174f8f086c8e",
+      "size": 727
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64/libHarfBuzzSharp.framework/libHarfBuzzSharp",
+      "sha256": "c208c0837c80d043854ef780f130f47e507581859aac3d4d44dcad025bc7649e",
+      "size": 1402960
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64/libHarfBuzzSharp.framework/Modules/module.modulemap",
+      "sha256": "f33e1586d163a199e136ab83689bc296602fd3d33799099538795b1266779e1c",
+      "size": 113
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64_x86_64-simulator/libHarfBuzzSharp.framework/Headers/libHarfBuzzSharp.h",
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64_x86_64-simulator/libHarfBuzzSharp.framework/Info.plist",
+      "sha256": "9a273d6b3eac3efb0f2ab8922086240d69d6d518a032bec1f29bdde7dbac3490",
+      "size": 754
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64_x86_64-simulator/libHarfBuzzSharp.framework/libHarfBuzzSharp",
+      "sha256": "32b83d38b520797f73ed2d7136a13b7b5f65eb0d40ecaf35e3e3fdd9b01b4193",
+      "size": 2811984
+    },
+    {
+      "path": "iOS/libHarfBuzzSharp.xcframework/ios-arm64_x86_64-simulator/libHarfBuzzSharp.framework/Modules/module.modulemap",
+      "sha256": "f33e1586d163a199e136ab83689bc296602fd3d33799099538795b1266779e1c",
+      "size": 113
+    },
+    {
+      "path": "Linux/x86_64/libHarfBuzzSharp.so",
+      "sha256": "b23826d6bf9efe1eae3fd1c4521f1c0deb8d24b1bc8f9b74c97c09e5e185fb80",
+      "size": 2315120
+    },
+    {
+      "path": "macOS/libHarfBuzzSharp.dylib",
+      "sha256": "00de56ab56dff06c1ded6f4dc5610a1f5ec0c8934301f312c68da73de5310d66",
+      "size": 2843344
+    },
+    {
+      "path": "Windows/x86_64/libHarfBuzzSharp.dll",
+      "sha256": "605d533007e484b65d48d36e1941d34426ae601ff28a3795795641086e93e935",
+      "size": 2038112
+    }
+  ]
+}

@@ -36,9 +36,11 @@ namespace RiseOn.Localization.Tests {
                 if (!font.fallbackFontAssetTable.Contains(symbols)) { font.fallbackFontAssetTable.Add(symbols); EditorUtility.SetDirty(font); }
             }
             AssetDatabase.SaveAssets();
+            LocalizationFontData.Prepare();
             return families.Select(family => AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/" + family + ".asset")).ToArray();
         }
-        internal static void Capture() {
+        internal static async Task Capture() {
+            await TextProcessing.Prepare("th");
             if (!LocalizationReviewPlayer.Run(Fonts(), LocalizationAcceptance.Evidence)) throw new InvalidOperationException("Corpus render failed; inspect its JSON.");
         }
         internal static void UnicodeConformance() {

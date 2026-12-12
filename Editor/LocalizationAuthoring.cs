@@ -237,6 +237,7 @@ namespace RiseOn.Localization.Editor {
             LocalizationRename.Validate(settings);
             var input = AuthoringSchema.Encode(settings);
             if (!settings.output.StartsWith("Assets/", StringComparison.Ordinal) || !settings.output.EndsWith(".RiseOnLocalizationGenerator.additionalfile", StringComparison.Ordinal) || settings.output.Contains("..")) throw new InvalidOperationException("Choose an additionalfile under Assets with the generator suffix.");
+            LocalizationFontData.Prepare();
             Undo.RecordObject(settings, LocalizationApply.Label);
             var previousRows = (settings.appliedSchema ?? "").Split('\n').Where(l => l.Length > 0).Select(l => l.Split('|')).ToArray();
             foreach (var removed in previousRows.Where(r => r[0] is "T" or "A")) {

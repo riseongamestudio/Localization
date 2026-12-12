@@ -61,8 +61,9 @@ internal static class ApplyContractChecks {
         Require(Unscoped(Prose("| Action |\n| --- |\n| **Apply** |", false), labels), "Table cells must be inspected.");
         Require(Unscoped(Prose("Choose [Apply][action].\n\n[action]: https://example.invalid", false), labels), "Reference links must be inspected.");
         Require(!Unscoped("ApplyModifiedProperties", labels), "API names are not bare operation words.");
+        Require(!Unscoped("Exemptions apply to adapters; apply Unicode bidi order.", labels), "An ordinary English verb is not the capitalized UI action label.");
         Require(failures.Count is 0, string.Join("\n", failures));
-        Console.WriteLine("Apply contract checks passed: " + sources.Length + " sources, " + documents.Length + " documents; 20 scanner controls.");
+        Console.WriteLine("Apply contract checks passed: " + sources.Length + " sources, " + documents.Length + " documents; 21 scanner controls.");
 
         static string Prose(string source, bool unreleased) {
             var document = Markdown.Parse(source, new MarkdownPipelineBuilder().UsePipeTables().Build());
@@ -99,7 +100,7 @@ internal static class ApplyContractChecks {
     }
     private static bool Unscoped(string text, string[] labels) {
         foreach (var label in labels.OrderByDescending(v => v.Length)) text = Regex.Replace(text, @"\b" + Regex.Escape(label) + @"\b", "", RegexOptions.CultureInvariant);
-        return Regex.IsMatch(text, @"\bApply\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return Regex.IsMatch(text, @"\bApply\b", RegexOptions.CultureInvariant);
     }
     private static void Require(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
 }

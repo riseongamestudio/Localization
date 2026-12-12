@@ -13,7 +13,7 @@ internal static class ChangelogHistoryChecks {
     private const string Version = @"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?";
 
     internal static void Run(string root) {
-        Check(root, Console.Out);
+        Check(root, Console.Out, "3a6fa19e3f66f6f3d8bb9fc5e4d6b03b75143bb3");
         Fixtures();
 
         static void Fixtures() {
@@ -61,16 +61,28 @@ internal static class ChangelogHistoryChecks {
                 Require(Sections(utf8.GetBytes(setext)).Count is 2, "Setext version headings must be preserved.");
                 var linked = "## [1.0.0](https://example.invalid/release)\n\n- Published.\n";
                 Require(Sections(utf8.GetBytes(linked)).ContainsKey("1.0.0"), "Linked version headings must be preserved.");
-                Console.WriteLine("Released changelog fixtures passed: 16 controls (edit/delete/rename/bytes, promotion before/after tag, no tags, Markdown).");
+                var translated = promoted.Replace("Published café.", "Published in English.");
+                File.WriteAllText(path, translated, utf8); Commit(root);
+                var english = utf8.GetString(Git(root, "rev-parse", "HEAD")).Trim();
+                Check(root, TextWriter.Null, english);
+                Reject(root, path, translated.Replace("Published in English.", "Changed after translation."), "changed", english);
+                Reject(root, path, translated.Replace("[0.9.0]", "[0.8.0]"), "removed or renamed", english);
+                Reject(root, path, translated.Replace("- Older.\n", "- Older.\r\n"), "changed", english);
+                // A subsequent release uses its own published bytes, not the older translation.
+                var nextRelease = translated.Replace("## [Unreleased]\n\n", "## [Unreleased]\n\n## [1.2.0] - 2026-03-01\n\n- Next release.\n\n");
+                File.WriteAllText(path, nextRelease, utf8); Commit(root); Git(root, "tag", "v1.2.0");
+                Check(root, TextWriter.Null, english);
+                Reject(root, path, nextRelease.Replace("Published in English.", "Edited new release."), "changed", english);
+                Console.WriteLine("Released changelog fixtures passed: 22 controls (bytes, promotion, tags, Markdown, reviewed translation, subsequent release).");
             }
             finally {
                 foreach (var file in Directory.GetFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
                 Directory.Delete(root, true);
             }
 
-            static void Reject(string root, string path, string text, string expected) {
+            static void Reject(string root, string path, string text, string expected, string english = null) {
                 File.WriteAllText(path, text, utf8);
-                try { Check(root, TextWriter.Null); }
+                try { Check(root, TextWriter.Null, english); }
                 catch (InvalidOperationException error) when (error.Message.Contains(expected)) { return; }
                 throw new InvalidOperationException("A changelog regression escaped the check: " + expected);
             }
@@ -82,7 +94,7 @@ internal static class ChangelogHistoryChecks {
         }
     }
 
-    private static void Check(string root, TextWriter output) {
+    private static void Check(string root, TextWriter output, string englishBaseline = null) {
         var tags = utf8.GetString(Git(root, "tag", "--list", "--sort=-version:refname"))
             .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         tags = tags.Where(t => Regex.IsMatch(t, "^v" + Version + "$", RegexOptions.CultureInvariant)).ToArray();
@@ -99,12 +111,23 @@ internal static class ChangelogHistoryChecks {
         // Match Git's checkout conversion, then preserve every section byte.
         var released = Sections(Git(root, "cat-file", "--filters", tag + ":CHANGELOG.md"));
         var current = Sections(File.ReadAllBytes(Path.Combine(root, "CHANGELOG.md")));
+        Dictionary<string, byte[]> translated = null;
+        if (englishBaseline != null) {
+            // The owner mandated English prose. Its reviewed commit is an immutable
+            // baseline only for releases that precede that conversion.
+            var releaseCommit = utf8.GetString(Git(root, "rev-parse", tag + "^{commit}")).Trim();
+            var ancestor = utf8.GetString(Git(root, "merge-base", releaseCommit, englishBaseline)).Trim();
+            Require(utf8.GetString(Git(root, "merge-base", englishBaseline, "HEAD")).Trim() == englishBaseline, "The reviewed English history baseline must be an ancestor of HEAD.");
+            if (ancestor == releaseCommit) translated = Sections(Git(root, "cat-file", "--filters", englishBaseline + ":CHANGELOG.md"));
+        }
         Require(released.Count > 0, "Release tag " + tag + " has no version sections in CHANGELOG.md.");
         foreach (var entry in released) {
             Require(current.TryGetValue(entry.Key, out var bytes), "Released changelog section " + entry.Key + " from " + tag + " was removed or renamed.");
-            Require(entry.Value.SequenceEqual(bytes), "Released changelog section " + entry.Key + " from " + tag + " changed. Keep published sections byte-for-byte; add changes to Unreleased or a new version.");
+            var expected = entry.Value;
+            if (translated != null) Require(translated.TryGetValue(entry.Key, out expected), "Reviewed English history removed or renamed " + entry.Key + ".");
+            Require(expected.SequenceEqual(bytes), "Released changelog section " + entry.Key + " from " + tag + " changed. Keep published sections byte-for-byte; add changes to Unreleased or a new version.");
         }
-        output.WriteLine("Released changelog history passed: " + released.Count + " version sections match " + tag + " byte-for-byte.");
+        output.WriteLine("Released changelog history passed: " + released.Count + " version sections match " + (translated != null ? "reviewed English commit " + englishBaseline : tag) + " byte-for-byte.");
     }
 
     private static Dictionary<string, byte[]> Sections(byte[] bytes) {
@@ -130,6 +153,9 @@ internal static class ChangelogHistoryChecks {
             WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
+        start.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        start.Environment["GCM_INTERACTIVE"] = "Never";
+        start.Environment["GIT_ASKPASS"] = "";
         foreach (var arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start);
         var error = process.StandardError.ReadToEndAsync();

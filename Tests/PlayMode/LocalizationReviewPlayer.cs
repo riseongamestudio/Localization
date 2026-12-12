@@ -26,7 +26,7 @@ namespace RiseOn.Localization.Tests {
         };
         [Serializable] internal sealed class Evidence {
             public string unity, platform, device, error;
-            public double thaiColdMs, thai1000Ms, arabic1000Ms, bidi1000Ms;
+            public double thaiPreparationMs, thaiPreparationMainThreadMs, thaiColdMs, thai1000Ms, arabic1000Ms, bidi1000Ms;
             public List<Row> rows = new();
         }
         [Serializable] internal sealed class Row { public string tag, logical, presented, visualLines; public int characters, lines, missing; }
@@ -36,19 +36,25 @@ namespace RiseOn.Localization.Tests {
             var output = Application.persistentDataPath;
             var args = Environment.GetCommandLineArgs(); var location = Array.IndexOf(args, "-localizationEvidence");
             if (location >= 0 && location + 1 < args.Length) output = args[location + 1];
-            var success = Run(fonts, output);
+            var timer = Stopwatch.StartNew();
+            var preparation = System.Threading.Tasks.Task.WhenAll(TextProcessing.Prepare("th"), FontData.Prepare("th"));
+            while (!preparation.IsCompleted) yield return null;
+            if (preparation.IsFaulted) throw preparation.Exception;
+            var success = Run(fonts, output, timer.Elapsed.TotalMilliseconds);
             UnityEngine.Debug.Log(success ? "LOCALIZATION_CORPUS_PASS" : "LOCALIZATION_CORPUS_FAIL");
             if (!Application.isEditor) Application.Quit(success ? 0 : 1);
         }
-        internal static bool Run(TMP_FontAsset[] assets, string output) {
-            var evidence = new Evidence { unity = Application.unityVersion, platform = Application.platform.ToString(), device = SystemInfo.deviceModel };
+        internal static bool Run(TMP_FontAsset[] assets, string output, double preparationMs = 0) {
+            var evidence = new Evidence { unity = Application.unityVersion, platform = Application.platform.ToString(), device = SystemInfo.deviceModel, thaiPreparationMs = preparationMs, thaiPreparationMainThreadMs = TextProcessing.ThaiPreparationMainThreadMs };
             GameObject cameraObject = null, canvasObject = null; RenderTexture render = null;
             try {
                 Directory.CreateDirectory(output);
                 var timer = Stopwatch.StartNew();
                 TextProcessing.Present(Texts[3], "th", out _, out _); evidence.thaiColdMs = timer.Elapsed.TotalMilliseconds;
                 timer.Restart(); for (var index = 0; index < 1000; index++) TextProcessing.Present(Texts[3], "th", out _, out _); evidence.thai1000Ms = timer.Elapsed.TotalMilliseconds;
-                timer.Restart(); for (var index = 0; index < 1000; index++) TextProcessing.Present(Texts[0], "ar", out _, out _); evidence.arabic1000Ms = timer.Elapsed.TotalMilliseconds;
+                using (var shaper = new HarfBuzz(FontData.Get(assets[0]).bytes)) {
+                    timer.Restart(); for (var index = 0; index < 1000; index++) shaper.Shape("السَّلَامُ عَلَيْكُمْ", true); evidence.arabic1000Ms = timer.Elapsed.TotalMilliseconds;
+                }
                 cameraObject = new GameObject("Corpus camera", typeof(Camera)); var camera = cameraObject.GetComponent<Camera>();
                 camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.white; camera.orthographic = true; camera.orthographicSize = 250;
                 camera.transform.position = new Vector3(0, 0, -10); camera.nearClipPlane = .1f; camera.farClipPlane = 100;
@@ -63,21 +69,21 @@ namespace RiseOn.Localization.Tests {
                     var tag = Tags[sample].StartsWith("ar", StringComparison.Ordinal) ? "ar" : Tags[sample] is "th-astral" ? "th" : Tags[sample];
                     var logical = TextProcessing.Present(Texts[sample], tag, out var rtl, out _);
                     target.alignment = rtl ? TextAlignmentOptions.TopRight : TextAlignmentOptions.TopLeft;
-                    if (rtl) target.OnPreRenderText += info => TmpBidi.Apply(info, logical);
-                    TmpBidi.SetText(target, logical, rtl);
+                    using var shaping = rtl || tag is "th" ? new ShapedTmp(target) : null;
+                    if (shaping != null) shaping.SetText(logical, rtl); else TmpBidi.SetText(target, logical, false);
                     Canvas.ForceUpdateCanvases(); target.ForceMeshUpdate(true, true); camera.Render();
                     var info = target.textInfo;
                     var row = new Row { tag = Tags[sample], logical = Texts[sample], presented = logical, characters = info.characterCount, lines = info.lineCount };
                     evidence.rows.Add(row);
                     row.missing = Enumerable.Range(0, info.characterCount).Count(index => info.characterInfo[index].isVisible && (info.characterInfo[index].textElement == null || info.characterInfo[index].textElement.glyphIndex is 0));
-                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).Select(character => char.ConvertFromUtf32(char.ConvertToUtf32(logical, character.index))))));
+                    row.visualLines = string.Join("\n", Enumerable.Range(0, info.characterCount).Select(index => info.characterInfo[index]).Where(character => character.isVisible).GroupBy(character => character.lineNumber).OrderBy(line => line.Key).Select(line => string.Concat(line.OrderBy(character => character.origin).Select(character => shaping?.SourceIndex(character) ?? character.index).Distinct().Select(offset => char.ConvertFromUtf32(char.ConvertToUtf32(logical, offset))))));
                     Capture(camera, render, Path.Combine(output, "tmp-" + Tags[sample] + ".png"));
                     if (row.missing > 0 || row.characters is 0) throw new InvalidOperationException("Missing glyphs or empty mesh: " + row.tag + " / " + row.missing);
                     if (sample is 0) {
                         timer.Restart(); for (var index = 0; index < 1000; index++) { target.ForceMeshUpdate(true, true); }
                         evidence.bidi1000Ms = timer.Elapsed.TotalMilliseconds;
                     }
-                    DestroyImmediate(go);
+                    go.SetActive(false);
                 }
             } catch (Exception error) { evidence.error = error.ToString(); UnityEngine.Debug.LogException(error); }
             finally {

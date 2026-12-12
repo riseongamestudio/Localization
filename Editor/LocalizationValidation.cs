@@ -184,6 +184,7 @@ namespace RiseOn.Localization.Editor {
             }
         }
         private static void FontErrors(LocalizationSettings settings, StringTable table, string locale, UnityEngine.Object font, ICollection<string> errors) {
+            if (font is TMPro.TMP_FontAsset markFont) foreach (var error in MarkErrors(markFont, locale)) errors.Add(error);
             var corpus = new System.Text.StringBuilder("0123456789.,-…\u00A0 ");
             foreach (var key in settings.keys) {
                 var entry = table.GetEntry(key.entry); if (entry == null) continue;
@@ -202,17 +203,80 @@ namespace RiseOn.Localization.Editor {
                 } else corpus.Append(entry.LocalizedValue);
             }
             var literal = Regex.Replace(corpus.ToString(), "<[^>]+>", "");
-            foreach (var character in literal.Distinct().Where(c => !char.IsWhiteSpace(c) && !char.IsControl(c))) {
-                if (font is TMPro.TMP_FontAsset tmp) {
-                    if (tmp.HasCharacter(character, true, false)) continue;
-                    if (tmp.atlasPopulationMode is TMPro.AtlasPopulationMode.Dynamic && tmp.sourceFontFile != null && tmp.sourceFontFile.HasCharacter(character)) continue;
-                } else if (font is Font legacy && legacy.HasCharacter(character)) continue;
-                errors.Add($"{font.name} / {locale}: missing glyph U+{(int)character:X4}. " + (font is Font ? "Choose a legacy font that contains this character." : "Open TMP Font Asset Creator; " + LocalizationApply.Label + " never bakes an atlas."));
+            var scalars = new HashSet<uint>();
+            for (var index = 0; index < literal.Length;) {
+                var scalar = (uint)char.ConvertToUtf32(literal, index);
+                if (!char.IsWhiteSpace(literal, index) && !char.IsControl(literal, index)) scalars.Add(scalar);
+                index += scalar > 0xFFFF ? 2 : 1;
+            }
+            foreach (var scalar in scalars) {
+                if (font is TMPro.TMP_FontAsset tmp && Contains(tmp, scalar)) continue;
+                if (font is Font legacy && LocalizationFontData.Contains(legacy, scalar)) continue;
+                errors.Add($"{font.name} / {locale}: missing glyph U+{scalar:X4}. " + (font is Font ? "Choose a legacy font that contains this character." : "Open TMP Font Asset Creator; " + LocalizationApply.Label + " never bakes an atlas."));
+            }
+            static bool Contains(TMPro.TMP_FontAsset root, uint scalar) {
+                var visited = new HashSet<TMPro.TMP_FontAsset>(); var pending = new Stack<TMPro.TMP_FontAsset>(); pending.Push(root);
+                if (TMPro.TMP_Settings.fallbackFontAssets != null) foreach (var fallback in TMPro.TMP_Settings.fallbackFontAssets) pending.Push(fallback);
+                while (pending.Count > 0) {
+                    var current = pending.Pop(); if (current == null || !visited.Add(current)) continue;
+                    if (current.HasCharacter((int)scalar)) return true;
+                    if (current.atlasPopulationMode is not TMPro.AtlasPopulationMode.Static && current.sourceFontFile != null && LocalizationFontData.Contains(current.sourceFontFile, scalar)) return true;
+                    if (current.fallbackFontAssetTable != null) foreach (var fallback in current.fallbackFontAssetTable) pending.Push(fallback);
+                }
+                return false;
             }
             static void AppendLiterals(UnityEngine.Localization.SmartFormat.Core.Parsing.Format format, System.Text.StringBuilder result) {
                 foreach (var item in format.Items) {
                     if (item is UnityEngine.Localization.SmartFormat.Core.Parsing.LiteralText literal) result.Append(literal.ToString());
                     else if (item is UnityEngine.Localization.SmartFormat.Core.Parsing.Placeholder p && p.Format != null) AppendLiterals(p.Format, result);
+                }
+            }
+        }
+        internal static IEnumerable<string> MarkErrors(TMPro.TMP_FontAsset font, string locale) {
+            var language = LocaleDirection.Language(locale);
+            if (!LocaleDirection.IsRightToLeft(locale) && language is not "th") yield break;
+            var visited = new HashSet<TMPro.TMP_FontAsset>();
+            var pending = new Stack<TMPro.TMP_FontAsset>(); pending.Push(font);
+            while (pending.Count > 0) {
+                var current = pending.Pop();
+                if (current == null || !visited.Add(current)) continue;
+                if (current.fallbackFontAssetTable != null) foreach (var fallback in current.fallbackFontAssetTable) pending.Push(fallback);
+                // A symbol/emoji fallback can include combining marks without supplying
+                // this script's letters. Its unused GPOS tables do not govern the text.
+                var letter = language is "th" ? '\u0E17' : language is "he" ? '\u05D0' : '\u0628';
+                // Font.HasCharacter can consult OS fallback fonts. Inspect this face's cmap.
+                var hasLetter = current.sourceFontFile != null ? LocalizationFontData.Contains(current.sourceFontFile, letter) : current.HasCharacter(letter);
+                if (!hasLetter) continue;
+                var mark = language is "th" ? '\u0E48' : language is "he" ? '\u05B0' : '\u064E';
+                var hasMark = current.sourceFontFile != null ? LocalizationFontData.Contains(current.sourceFontFile, mark) : current.HasCharacter(mark);
+                if (!hasMark) {
+                    yield return current.name + " / " + locale + ": the font supplies script letters but lacks their combining marks; use a font covering the complete script.";
+                    continue;
+                }
+                if (current.atlasPopulationMode is not TMPro.AtlasPopulationMode.Static) {
+                    if (!current.getFontFeatures || !TMPro.TMP_Settings.getFontFeaturesAtRuntime) {
+                        yield return current.name + " / " + locale + ": enable Get Font Features on the dynamic TMP font and TMP Settings; mark/mkmk positioning is required.";
+                        continue;
+                    }
+                    if (current.sourceFontFile == null) {
+                        yield return current.name + " / " + locale + ": cannot inspect the dynamic font's OpenType mark tables.";
+                        continue;
+                    }
+                    if (HasMarkFeatures(current.sourceFontFile, language)) continue;
+                } else if (current.fontFeatureTable.MarkToBaseAdjustmentRecords?.Count > 0 && current.fontFeatureTable.MarkToMarkAdjustmentRecords?.Count > 0) continue;
+                yield return current.name + " / " + locale + ": missing OpenType mark/mkmk tables. Choose a font with mark positioning; bake static TMP atlases with font features included.";
+            }
+            static bool HasMarkFeatures(Font source, string language) {
+                // Inspect a transient atlas, never populate or mutate the author's asset during Check.
+                var probe = TMPro.TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, TMPro.AtlasPopulationMode.Dynamic, true);
+                try {
+                    var corpus = language is "th" ? "\u0E17\u0E35\u0E48\u0E2D\u0E49\u0E19\u0E4D\u0E32" : language is "he" ? "\u05D0\u05B0\u05B1\u05B2\u05B3\u05B4" : "\uFE8F\uFE91\uFE92\uFEB4\uFEE0\u064E\u064F\u0650\u0651\u0652";
+                    probe.TryAddCharacters(corpus, true);
+                    return probe.fontFeatureTable.MarkToBaseAdjustmentRecords.Count > 0 && probe.fontFeatureTable.MarkToMarkAdjustmentRecords.Count > 0;
+                } finally {
+                    foreach (var texture in probe.atlasTextures) if (texture != null) UnityEngine.Object.DestroyImmediate(texture);
+                    if (probe.material != null) UnityEngine.Object.DestroyImmediate(probe.material);
+                    UnityEngine.Object.DestroyImmediate(probe);
                 }
             }
         }

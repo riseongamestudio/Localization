@@ -43,6 +43,18 @@ namespace RiseOn.Localization.Tests {
             Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Changed)); Assert.That(count, Is.EqualTo(2));
             Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before + 1)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Xin chào"));
         }
+        [UnityTest] public IEnumerator ThaiLocaleCommitsOnlyAfterTextPreparation() {
+            var thai = LocalizationSettings.Load().languages.Find(language => language.tag is "th");
+            Assert.That(thai, Is.Not.Null, "Prepare the shipping-locale fixture first");
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(thai.id)));
+            while (!task.IsCompleted) {
+                Assert.That(LocalizationSdk.Snapshot.Locale, Is.Not.EqualTo("th"));
+                yield return null;
+            }
+            Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Changed));
+            Assert.That(TextProcessing.Prepare("th").IsCompleted, Is.True);
+            Assert.That(TextProcessing.Present("สวัสดีผู้เล่น", "th", out _, out _), Does.Contain("\u200B"));
+        }
         [UnityTest] public IEnumerator LocalizationStepRunsThroughBootstrapperHarness() {
             LocalizationSdk.Reset(false);
             using var harness = new RiseOn.Bootstrapper.Testing.BootHarness(null, RiseOn.Bootstrapper.AddressablesSdk.Boot, LocalizationSdk.Boot);
@@ -117,6 +129,8 @@ namespace RiseOn.Localization.Tests {
             var text = owner.AddComponent<TMPro.TextMeshProUGUI>();
             using var original = LocalizationSdk.Acquire<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
             text.font = original.Value; text.isRightToLeftText = true;
+            var features = new List<UnityEngine.TextCore.OTL_FeatureTag> { UnityEngine.TextCore.OTL_FeatureTag.kern };
+            text.fontFeatures = features;
             var binding = owner.AddComponent<LocalizedTmpText>(); binding.target = text;
             binding.font = new AssetKey<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
             binding.Bind(new TextKey(Hello));
@@ -126,9 +140,13 @@ namespace RiseOn.Localization.Tests {
                     Assert.That(binding.LastError, Is.Null);
                     Assert.That(text.text, Is.EqualTo("Hello"));
                     Assert.That(text.isRightToLeftText, Is.False, "The binding must own logical TMP layout");
+                    Assert.That(text.fontFeatures, Does.Contain(UnityEngine.TextCore.OTL_FeatureTag.mark));
+                    Assert.That(text.fontFeatures, Does.Contain(UnityEngine.TextCore.OTL_FeatureTag.mkmk));
+                    Assert.That(features, Has.Count.EqualTo(1), "Never mutate the developer's list");
                     Assert.That(text.textInfo.characterInfo[0].origin, Is.LessThan(text.textInfo.characterInfo[4].origin));
                     owner.SetActive(false);
                     Assert.That(text.text, Is.Empty);
+                    Assert.That(text.fontFeatures, Is.EqualTo(features));
                     Assert.That(text.isRightToLeftText, Is.True, "Restore the developer's original TMP state");
                     Assert.That(text.font, Is.SameAs(original.Value));
                     yield return null;
