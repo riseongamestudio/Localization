@@ -37,7 +37,7 @@ namespace RiseOn.Localization {
                 ThaiPreparationMainThreadMs = Math.Max(ThaiPreparationMainThreadMs, timer.Elapsed.TotalMilliseconds);
                 var prepared = await Task.Run(() => {
                     ThaiPreparationThread = Environment.CurrentManagedThreadId;
-                    if (string.IsNullOrEmpty(expected) || FontData.ContentFingerprint(bytes) != expected) throw new InvalidOperationException("Thai presentation dictionary changed; Apply Localization catalog declarations before preparing it.");
+                    if (string.IsNullOrEmpty(expected) || FontData.ContentFingerprint(bytes) != expected) throw new InvalidOperationException("Thai presentation dictionary changed; " + LocalizationApply.Label + " before preparing it.");
                     var words = new List<string>();
                     using var stream = new MemoryStream(bytes, false);
                     using var reader = new StreamReader(stream, System.Text.Encoding.UTF8, true);

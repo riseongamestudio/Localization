@@ -77,7 +77,7 @@ namespace RiseOn.Localization {
         internal static async Task Prepare(CancellationToken token) {
             token.ThrowIfCancellationRequested();
             var settings = LocalizationSettings.Load();
-            if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException("Apply Localization catalog declarations before preparing presentation.");
+            if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException(LocalizationApply.Label + " before preparing presentation.");
             var required = PresentationRequirements.Required(settings);
             var stamp = PresentationRequirements.Encode(settings) + ":" + settings.appliedPresentation;
             if (declaration != null && declaration != stamp) Reset();
@@ -98,7 +98,7 @@ namespace RiseOn.Localization {
                 if (version != generation) throw new OperationCanceledException("Presentation preparation was superseded.");
                 if (scripts != PresentationScripts.None) {
                     await FontData.Prepare("ar");
-                    if (FontData.Declaration != PresentationRequirements.Encode(catalog) || FontData.Fingerprint != catalog.appliedPresentation) throw new InvalidOperationException("Presentation font data is stale; Apply Localization catalog declarations.");
+                    if (FontData.Declaration != PresentationRequirements.Encode(catalog) || FontData.Fingerprint != catalog.appliedPresentation) throw new InvalidOperationException("Presentation font data is stale; " + LocalizationApply.Label + ".");
                 }
                 if ((scripts & PresentationScripts.Thai) != 0) await TextProcessing.Prepare("th");
                 if (version != generation) throw new OperationCanceledException("Presentation preparation was superseded.");
@@ -107,7 +107,7 @@ namespace RiseOn.Localization {
         }
         internal static void Require(PresentationScripts scripts) {
             if (scripts == PresentationScripts.None) return;
-            if (loading?.IsCompletedSuccessfully is not true || (ready & scripts) != scripts) throw new InvalidOperationException("Declare these user-content scripts and font roots, Apply catalog declarations, then await LocalizationSdk.PreparePresentationAsync before presenting shaped text.");
+            if (loading?.IsCompletedSuccessfully is not true || (ready & scripts) != scripts) throw new InvalidOperationException("Declare these user-content scripts and font roots, " + LocalizationApply.Label + ", then await LocalizationSdk.PreparePresentationAsync before presenting shaped text.");
         }
         internal static void Reset() { generation++; loading = null; declaration = null; ready = PresentationScripts.None; FontData.ResetCache(); TextProcessing.Reset(); }
     }
