@@ -7,6 +7,17 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Localization.Editor {
+    /// <summary>Captures persistent root identities for raw labels in prefabs and asset bundles.</summary>
+    public static class TmpPresentationRootAuthoring {
+        /// <summary>Capture the original declared label font before presentation, then save the returned value with that label.</summary>
+        public static TmpPresentationRoot Capture(TMP_FontAsset asset) {
+            var settings = LocalizationAuthoring.Find();
+            if (asset == null || settings == null || settings.presentationFonts.Count(item => item?.asset == asset) != 1 ||
+                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string guid, out long localId) || localId == 0)
+                throw new InvalidOperationException("Declare this persistent TMP asset exactly once as a presentation root.");
+            return new TmpPresentationRoot { asset = asset, guid = guid, localId = localId };
+        }
+    }
     internal static class LocalizationFontData {
         internal static bool Contains(Font source, uint scalar) {
             if (!source.dynamic) return source.characterInfo.Any(c => c.index == scalar);
@@ -66,9 +77,18 @@ namespace RiseOn.Localization.Editor {
         internal static bool TryMappings(LocalizationSettings settings, out List<FontData.Mapping> mappings, out string error) {
             mappings = new();
             error = null;
-            if (settings == null || !settings.assets.Any(key => key.kind == LocalizedAssetKind.TmpFont)) return true;
-            var collection = LocalizationAuthoring.Assets(settings);
+            if (settings == null) return true;
             var byAddress = new Dictionary<string, FontData.Mapping>(StringComparer.Ordinal);
+            foreach (var declared in settings.presentationFonts) {
+                var asset = declared?.asset;
+                if (asset == null || !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string guid, out long localId) || localId == 0) {
+                    error = "Missing persistent TMP presentation root."; return false;
+                }
+                var key = new TmpPresentationRoot { asset = asset, guid = guid, localId = localId };
+                if (byAddress.ContainsKey(key.Address)) { error = "Duplicate TMP presentation root " + key.Address + "."; return false; }
+                byAddress.Add(key.Address, new FontData.Mapping { address = key.Address, localId = localId, asset = asset });
+            }
+            var collection = settings.assets.Any(key => key.kind == LocalizedAssetKind.TmpFont) ? LocalizationAuthoring.Assets(settings) : null;
             foreach (var language in settings.languages.Where(item => item.enabled)) {
                 var table = collection?.GetTable(language.tag) as UnityEngine.Localization.Tables.AssetTable;
                 foreach (var key in settings.assets.Where(item => item.kind == LocalizedAssetKind.TmpFont)) {

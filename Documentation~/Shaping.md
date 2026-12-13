@@ -54,6 +54,25 @@ Keep the handle for the label's lifetime and dispose it on disable/destroy. Call
 
 `TextPresentationOptions` carries a normalized optional Locale hint, explicit LeftToRight/RightToLeft/FirstStrong direction, and RichText (default false). ForLocale chooses the locale's paragraph base; ForUserText chooses FirstStrong per paragraph with neutral-only LTR fallback. Actual characters always decide shaping and Thai breaking, independently of that hint. Plain text renders angle brackets literally. The original string stays in TMP.text, and public character source spans refer to that string even when the presentation buffer contains Thai word separators. The handle restores captured font/material/preprocessor/features/RTL/rich-text state on disposal, enforces one writer per target, and clears failed presentation with an explicit exception. Shaping requires an enabled initialized TMP target and retains the layout/tag restrictions above. Arabic, Persian, Urdu, Hebrew and Thai are the initial shaped families; this API is not an all-Unicode typography guarantee. Other detected complex script families fail explicitly. Latin-only labels use TMP directly.
 
+### Raw labels in asset bundles
+
+A prefab loaded from an asset bundle can carry a second copy of a TMP font and its fallbacks. Use the following workflow for a raw display label. The existing single-argument factory continues to work for labels using the prepared assets directly.
+
+1. Declare the original TMP font under additional presentation roots. Declare each root once. Run **Apply catalog declarations**. When upgrading to 3.3, projects with declared roots and shaping enabled need this step to generate exact root mappings. Existing localized asset-table keys remain unchanged.
+2. Store a serialized `TmpPresentationRoot` field on the label's prefab. In Editor authoring code referencing `RiseOn.Localization.Editor`, call `view.root = RiseOn.Localization.Editor.TmpPresentationRootAuthoring.Capture(view.label.font);` before saving the prefab. Recapture when replacing the authored font. The key stores its object reference, file GUID and local file ID. Capture the root, including when the required script is supplied by a fallback face.
+3. Rebuild Localization Content, prefab bundles and the player together. At runtime use a key and a label from the same loaded object graph. For a dynamically created label, assign the exact font reference from the same source as the key before creating the handle.
+
+```csharp
+// After Boot is Ready or PreparePresentationAsync has completed.
+writer = LocalizationSdk.CreateTmpPresentation(view.label, view.root);
+writer.SetText(committedName, TextPresentationOptions.ForUserText());
+// On disable or destruction, before releasing the prefab lease.
+writer?.Dispose();
+writer = null;
+```
+
+Keep the handle across text updates and create a fresh handle when re-enabling the label or after resetting preparation. The prepared root and derived material are active during shaping. Plain text uses the original font and material. A failed update clears the label and keeps its writer lease until disposal. A mismatched source reference, absent mapping or ambiguous identity is an error. The serialized key is trusted authored data. A player cannot recover the original AssetDatabase identity of an arbitrary copy. Never use the input field's editing buffer as the committed display.
+
 ## UI Toolkit native text
 
 There is no RiseOn UI Toolkit adapter. On Unity 6000.3, a game-owned UIDocument/PanelSettings hierarchy may opt into Unity's Advanced Text Generator project setting and use `element.style.unityTextGenerator = new StyleEnum<TextGeneratorType>(TextGeneratorType.Advanced)`. Use dynamic TextCore fonts, suitable PanelTextSettings/fallbacks, logical Unicode and plain raw-name text. Set `languageDirection` to LTR or RTL per paragraph; Unity's enum has Inherit/LTR/RTL, not Auto. Direction alone does not provide Arabic shaping. Do not feed TMP glyph aliases or pre-reversed text to ATG. Existing Text/Observe lookup contracts can drive locale refresh once catalog Boot is Ready. The game owns chooser callbacks, cancellation and layout mirroring. Native ATG shaping, wrapping and Thai behavior require their own target render acceptance; TMP evidence does not certify ATG. A Unity 6000.3.19f1 Android x86_64 test with host GPU acceleration rendered the Arabic, Hebrew and Thai samples, mixed names and chooser controls. The same APK showed solid glyph rectangles in the native UI Toolkit column on the tested SwiftShader GLES 3.0 emulator. The TMP column remained readable on both. Validate the target graphics backend and allow for different line breaks. The narrow Thai sample used three lines in ATG and two in TMP.

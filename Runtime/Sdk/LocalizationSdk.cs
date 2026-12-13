@@ -33,6 +33,8 @@ namespace RiseOn.Localization {
         internal static Action<string> savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); };
         public static Task PreparePresentationAsync(CancellationToken token = default) { CheckThread(); return PresentationPreparation.Prepare(token); }
         public static TmpTextPresentation CreateTmpPresentation(TMPro.TMP_Text target) { CheckThread(); return new(target); }
+        /// <summary>Bind an enabled raw display to its prepared root after Boot or PreparePresentationAsync. Dispose before releasing the owning asset bundle.</summary>
+        public static TmpTextPresentation CreateTmpPresentation(TMPro.TMP_Text target, TmpPresentationRoot root) { CheckThread(); return new(target, root); }
         public static LocalizationSnapshot Snapshot { get { CheckThread(); return snapshot; } }
         public static IReadOnlyList<SupportedLocale> SupportedLocales { get { CheckThread(); return supported; } }
         public static string FormatNumber(decimal value, string format = "N0") {

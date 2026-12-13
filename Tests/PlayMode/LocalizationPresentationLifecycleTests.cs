@@ -65,6 +65,131 @@ namespace RiseOn.Localization.Tests {
                 }
             } finally { UnityEngine.Object.DestroyImmediate(canvas); }
         }
+        [UnityTest] public IEnumerator RawPrefabCopyNeedsItsOwnPreparedRootAndReleasesTheWriter() {
+            LocalizationSdk.ResetStatics();
+            var prepare = LocalizationSdk.PreparePresentationAsync();
+            while (!prepare.IsCompleted) yield return null;
+            Assert.That(prepare.IsCompletedSuccessfully, Is.True, prepare.Exception?.ToString());
+            var data = Resources.Load<FontData>("LocalizationFontData");
+            var row = data.mappings.Single(item => item.address.StartsWith("raw:", StringComparison.Ordinal));
+            var original = Resources.Load<TMP_FontAsset>("notosansthai");
+            Assert.That(row.asset, Is.SameAs(original));
+            var arabic = original.fallbackFontAssetTable[0];
+            Assert.That(arabic, Is.SameAs(Resources.Load<TMP_FontAsset>("notosansarabic")));
+            const string word = "\u0633\u0644\u0627\u0645";
+            const string thai = "\u0E17\u0E48";
+            // Populate dynamic faces before making static copies that borrow the fixture's atlas pages.
+            foreach (char c in word) Assert.That(arabic.HasCharacter(c, false, true), Is.True);
+            foreach (char c in "ABC" + thai) Assert.That(original.HasCharacter(c, false, true), Is.True);
+            var copy = UnityEngine.Object.Instantiate(original);
+            var sibling = UnityEngine.Object.Instantiate(original);
+            var fallback = UnityEngine.Object.Instantiate(arabic);
+            var canvas = new GameObject("Raw bundle proof", typeof(Canvas));
+            try {
+                copy.name = sibling.name = original.name; fallback.name = arabic.name;
+                copy.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
+                foreach (var face in new[] { copy, sibling, fallback }) {
+                    face.atlasPopulationMode = AtlasPopulationMode.Static;
+                    face.ReadFontAssetDefinition();
+                    Assert.That(FontData.registered.ContainsKey(face), Is.False);
+                }
+                var label = new GameObject("Committed display", typeof(RectTransform));
+                label.transform.SetParent(canvas.transform, false);
+                var target = label.AddComponent<TextMeshProUGUI>();
+                target.rectTransform.sizeDelta = new Vector2(1200, 250);
+                target.font = copy; target.richText = true; target.isRightToLeftText = false;
+                var material = target.fontSharedMaterial; var features = target.fontFeatures.ToArray();
+                var preprocessor = target.textPreprocessor;
+                var user = TextPresentationOptions.ForUserText();
+                var locale = TextPresentationOptions.ForLocale("ar");
+                var key = new TmpPresentationRoot { asset = copy, guid = row.address.Split(':')[1], localId = row.localId };
+                Assert.That(key.Address, Is.EqualTo(row.address));
+
+                // A name or global fallback match must not turn an unregistered copy into an authorized face.
+                target.text = word; target.ForceMeshUpdate(true, true);
+                Assert.That(target.textInfo.characterInfo[0].fontAsset, Is.SameAs(fallback));
+                using (var unbound = LocalizationSdk.CreateTmpPresentation(target)) {
+                    var missing = Assert.Throws<InvalidOperationException>(() => unbound.SetText(word, user));
+                    StringAssert.Contains("Missing shaping data for TMP font " + fallback.name, missing.Message);
+                    Assert.That(target.text, Is.Empty);
+                }
+                Restored();
+                var wrong = key; wrong.asset = sibling;
+                Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, wrong));
+                wrong = key; wrong.localId++;
+                Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, wrong));
+                wrong = key; wrong.guid = new string(key.guid[0] == '0' ? '1' : '0', 32);
+                Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, wrong));
+                Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, default));
+                target.font = arabic; wrong = key; wrong.asset = arabic;
+                Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, wrong),
+                    "An already registered face cannot be rebound to a different canonical root");
+                target.font = copy; target.fontSharedMaterial = material;
+                Restored();
+
+                Material shaped;
+                using (var writer = LocalizationSdk.CreateTmpPresentation(target, key)) {
+                    Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target));
+                    writer.SetText("ABC " + word + " " + thai, user);
+                    CheckMesh("ABC " + word + " " + thai);
+                    shaped = target.fontSharedMaterial;
+                    writer.SetText("ABC", user);
+                    Assert.That(shaped == null, Is.True);
+                    Assert.That(target.text, Is.EqualTo("ABC"));
+                    Assert.That(target.font, Is.SameAs(copy)); Assert.That(target.fontSharedMaterial, Is.SameAs(material));
+                    writer.SetText(word, locale); CheckMesh(word); shaped = target.fontSharedMaterial;
+                    Assert.Throws<NotSupportedException>(() => writer.SetText("\u0928", user));
+                    Assert.That(shaped == null, Is.True); Assert.That(target.text, Is.Empty); Restored();
+                    Assert.Throws<InvalidOperationException>(() => LocalizationSdk.CreateTmpPresentation(target, key));
+                    writer.SetText(thai, user); CheckMesh(thai); shaped = target.fontSharedMaterial;
+                }
+                Assert.That(shaped == null, Is.True); Restored();
+                label.SetActive(false); label.SetActive(true);
+                using (var stale = LocalizationSdk.CreateTmpPresentation(target, key)) {
+                    stale.SetText(word, user); shaped = target.fontSharedMaterial;
+                    PresentationPreparation.Reset();
+                    prepare = LocalizationSdk.PreparePresentationAsync();
+                    while (!prepare.IsCompleted) yield return null;
+                    Assert.That(prepare.IsCompletedSuccessfully, Is.True, prepare.Exception?.ToString());
+                    Assert.Throws<InvalidOperationException>(() => stale.SetText("ABC", user));
+                    Assert.That(shaped == null, Is.True); Assert.That(target.text, Is.Empty); Restored();
+                }
+                using var rebound = LocalizationSdk.CreateTmpPresentation(target, key);
+                rebound.SetText(word, user); CheckMesh(word); shaped = target.fontSharedMaterial;
+                UnityEngine.Object.DestroyImmediate(label);
+                rebound.Dispose(); Assert.That(shaped == null, Is.True);
+                Assert.Throws<ObjectDisposedException>(() => rebound.SetText(word, user));
+                void CheckMesh(string logical) {
+                    target.ForceMeshUpdate(true, true);
+                    Assert.That(target.text, Is.EqualTo(logical));
+                    Assert.That(target.fontSharedMaterial, Is.Not.SameAs(material));
+                    Assert.That(target.font.fallbackFontAssetTable[0], Is.SameAs(arabic));
+                    var glyphs = target.textInfo.characterInfo.Take(target.textInfo.characterCount).Where(c => c.isVisible).ToArray();
+                    Assert.That(glyphs.Length, Is.GreaterThan(0));
+                    var first = logical.IndexOf(word, StringComparison.Ordinal);
+                    if (first >= 0) {
+                        var run = glyphs.Where(c => c.index >= first && c.index < first + word.Length).OrderBy(c => c.index).ToArray();
+                        Assert.That(run.Length, Is.GreaterThan(1));
+                        Assert.That(run.First().origin, Is.GreaterThan(run.Last().origin));
+                    }
+                    if (logical.Contains(thai)) Assert.That(glyphs.Any(c => c.index == logical.IndexOf(thai, StringComparison.Ordinal)), Is.True);
+                    Assert.That(copy.fallbackFontAssetTable[0], Is.SameAs(fallback));
+                    Assert.That(FontData.registered.ContainsKey(copy) || FontData.registered.ContainsKey(fallback), Is.False);
+                }
+                void Restored() {
+                    Assert.That(target.font, Is.SameAs(copy)); Assert.That(target.fontSharedMaterial, Is.SameAs(material));
+                    Assert.That(target.fontFeatures, Is.EqualTo(features)); Assert.That(target.textPreprocessor, Is.SameAs(preprocessor));
+                    Assert.That(target.richText, Is.True); Assert.That(target.isRightToLeftText, Is.False);
+                }
+            } finally {
+                UnityEngine.Object.DestroyImmediate(canvas);
+                foreach (var face in new[] { copy, sibling, fallback }) {
+                    // TMP destroys both on teardown. Detach the authored resources first.
+                    face.atlasTextures = Array.Empty<Texture2D>(); face.material = null;
+                    UnityEngine.Object.DestroyImmediate(face);
+                }
+            }
+        }
         [UnityTest] public IEnumerator EnglishBootShapesRawNamesAndTheExistingCatalogBindingWithoutChangingSelection() {
             LocalizationSdk.ResetStatics(); LocalizationSdk.readPreferences = () => new[] { "en" };
             var boot = LocalizationSdk.Initialize(CancellationToken.None); while (!boot.IsCompleted) yield return null;

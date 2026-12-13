@@ -41,6 +41,25 @@ namespace RiseOn.Localization.Tests {
             var firstStrong = TmpBidi.Levels(isolated, 2);
             Assert.That(firstStrong.Last(), Is.EqualTo(0), "First-strong paragraph resolution ignores nested isolate content");
         }
+        [Test] public void RawRootCapturesTheDeclaredAssetAndExactLocalFileIdWithoutAnAssetTable() {
+            var settings = Editor.LocalizationAuthoring.Find();
+            var original = settings.presentationFonts.Single().asset;
+            Assert.That(settings.assets, Is.Empty, "The raw fixture must not rely on localized asset keys");
+            var binding = Editor.TmpPresentationRootAuthoring.Capture(original);
+            Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original, out string guid, out long localId), Is.True);
+            Assert.That(binding.asset, Is.SameAs(original));
+            Assert.That(binding.guid, Is.EqualTo(guid)); Assert.That(binding.localId, Is.EqualTo(localId));
+            Assert.Throws<InvalidOperationException>(() => Editor.TmpPresentationRootAuthoring.Capture(original.fallbackFontAssetTable[0]));
+            Assert.That(Editor.LocalizationFontData.TryMappings(settings, out var rows, out var error), Is.True, error);
+            var row = rows.Single(item => item.address == binding.Address);
+            Assert.That(row.localId, Is.EqualTo(localId)); Assert.That(row.asset, Is.SameAs(original));
+            var duplicate = new PresentationFont { asset = original, identity = guid };
+            settings.presentationFonts.Add(duplicate);
+            try {
+                Assert.Throws<InvalidOperationException>(() => Editor.TmpPresentationRootAuthoring.Capture(original));
+                Assert.That(Editor.LocalizationFontData.TryMappings(settings, out _, out _), Is.False);
+            } finally { settings.presentationFonts.Remove(duplicate); }
+        }
         [Test] public void MappedFontUsesThePreparedGraphWithoutRegisteringBundleCopies() {
             var source = Editor.LocalizationAuthoring.Find().presentationFonts[0].asset;
             var canonical = UnityEngine.Object.Instantiate(source);
@@ -65,6 +84,7 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(FontData.registered.ContainsKey(bundled), Is.False);
                 Assert.That(FontData.registered.ContainsKey(fallback), Is.False);
                 Assert.That(data.Resolve(address, canonical), Is.SameAs(canonical));
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address, bundled, 11400001));
                 Assert.Throws<InvalidOperationException>(() => data.Resolve(address, other));
                 Assert.Throws<InvalidOperationException>(() => data.Resolve(address.Replace("[Body]", "[Header]"), bundled));
                 Assert.Throws<InvalidOperationException>(() => data.Resolve(address.Split('[')[0], bundled));

@@ -32,7 +32,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 3.2.1 to the manifest:
+Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 3.2.1 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.2.1" }
+  "dependencies": { "com.riseon.localization": "3.3.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.2.1/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.3.0/CONTRIBUTING.md).
 
 ## Overview
 
@@ -99,6 +99,8 @@ For a player name or language selector, declare the extra scripts and TMP font r
 Use Validation / Preview in Project Settings to select a key, locale, temporary sample arguments, and Unity pseudo preset, then Preview. Reset preview clears temporary output/samples without changing SelectedLocale, preferences, or tables.
 
 The Localization Debug group shows state/failures, selects a locale, resolves samples, and temporarily applies UI pseudo localization. Tools assemblies exist only with UNITY_EDITOR or DEBUG_TOOLS. Pseudo localization does not change logical SDK/Notifications output or preferences.
+
+For raw labels loaded through Addressables or AssetBundles, [capture the declared TMP root](Documentation~/Shaping.md#raw-labels-in-asset-bundles) on the prefab and pass it to `LocalizationSdk.CreateTmpPresentation(label, root)`. When upgrading a project with declared presentation roots, run Apply catalog declarations and rebuild Localization Content before rebuilding the player and its bundles.
 
 ## Data validation
 

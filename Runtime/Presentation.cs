@@ -27,6 +27,18 @@ namespace RiseOn.Localization {
         [SerializeField] internal TMP_FontAsset asset;
         [SerializeField, HideInInspector] internal string identity;
     }
+    /// <summary>Editor-captured identity for one declared TMP root. Serialize it alongside the label that uses the same font.</summary>
+    [Serializable] public struct TmpPresentationRoot {
+        [SerializeField, HideInInspector] internal TMP_FontAsset asset;
+        [SerializeField, HideInInspector] internal string guid;
+        [SerializeField, HideInInspector] internal long localId;
+        internal string Address => "raw:" + guid + ":" + localId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        internal TMP_FontAsset Resolve(TMP_FontAsset source) {
+            if (source == null || asset != source || localId == 0 || !Guid.TryParseExact(guid, "N", out _))
+                throw new InvalidOperationException("The declared TMP root does not match this label. Capture its original font on the same prefab.");
+            return FontData.PresentationFont(Address, source, localId);
+        }
+    }
     internal static class PresentationRequirements {
         internal static PresentationScripts Required(LocalizationSettings settings) {
             var result = settings.presentationScripts;
@@ -105,6 +117,13 @@ namespace RiseOn.Localization {
                 ready = scripts;
             }
         }
+        internal static int PreparedGeneration {
+            get {
+                if (loading?.IsCompletedSuccessfully is not true || ready == PresentationScripts.None)
+                    throw new InvalidOperationException("Prepare the declared user-content scripts and TMP roots before binding a raw font.");
+                return generation;
+            }
+        }
         internal static void Require(PresentationScripts scripts) {
             if (scripts == PresentationScripts.None) return;
             if (loading?.IsCompletedSuccessfully is not true || (ready & scripts) != scripts) throw new InvalidOperationException("Declare these user-content scripts and font roots, " + LocalizationApply.Label + ", then await LocalizationSdk.PreparePresentationAsync before presenting shaped text.");
@@ -119,14 +138,21 @@ namespace RiseOn.Localization {
         private readonly ITextPreprocessor preprocessor;
         private readonly List<UnityEngine.TextCore.OTL_FeatureTag> features;
         private readonly bool rtl, richText;
+        private readonly TMP_FontAsset prepared;
+        private readonly int? preparedGeneration;
+        private Material preparedMaterial;
         private ShapedTmp shaping;
         private bool disposed;
-        internal TmpTextPresentation(TMP_Text target) {
+        internal TmpTextPresentation(TMP_Text target, TmpPresentationRoot? root = null) {
             LocalizationSdk.CheckThread();
             if (target == null) throw new ArgumentNullException(nameof(target));
             if (owners.ContainsKey(target)) throw new InvalidOperationException("A presentation owner already writes this TMP target. Dispose it before replacing the writer.");
             this.target = target; font = target.font; material = target.fontSharedMaterial; preprocessor = target.textPreprocessor;
             features = new(target.fontFeatures); rtl = target.isRightToLeftText; richText = target.richText;
+            if (root.HasValue) {
+                preparedGeneration = PresentationPreparation.PreparedGeneration;
+                prepared = root.Value.Resolve(font);
+            }
             owners.Add(target, this);
         }
         public void SetText(string logicalText, TextPresentationOptions options) {
@@ -134,27 +160,39 @@ namespace RiseOn.Localization {
             if (disposed || target == null) throw new ObjectDisposedException(nameof(TmpTextPresentation));
             var text = logicalText ?? "";
             try {
+                if (preparedGeneration.HasValue && (preparedGeneration.Value != PresentationPreparation.PreparedGeneration || prepared == null || font == null))
+                    throw new InvalidOperationException("Presentation roots changed. Dispose this owner and bind again.");
                 var scripts = PresentationRequirements.Analyze(text, options.RichText);
                 PresentationPreparation.Require(scripts);
                 target.richText = options.RichText;
                 if (scripts != PresentationScripts.None) {
                     if (!target.isActiveAndEnabled) throw new InvalidOperationException("Enable the TMP target before presenting shaped text.");
+                    if (shaping == null && prepared != null && prepared != font) {
+                        preparedMaterial = TmpMaterials.Derive(material != null ? material : prepared.material, prepared.material);
+                        target.font = prepared; target.fontSharedMaterial = preparedMaterial;
+                    }
                     shaping ??= new ShapedTmp(target); shaping.SetText(text, options);
                 } else {
                     ReleaseShaping();
                     target.isRightToLeftText = false; target.text = text;
                 }
-            } catch { ReleaseShaping(); target.text = ""; throw; }
+            } catch { ReleaseShaping(); if (preparedGeneration.HasValue) RestoreTarget(); target.text = ""; throw; }
         }
         public void Dispose() {
             LocalizationSdk.CheckThread();
             if (disposed) return;
             disposed = true; owners.Remove(target);
-            ReleaseShaping();
+            ReleaseShaping(); RestoreTarget();
+        }
+        private void RestoreTarget() {
             if (target != null) { target.font = font; target.fontSharedMaterial = material; target.textPreprocessor = preprocessor; target.fontFeatures = new(features); target.isRightToLeftText = rtl; target.richText = richText; }
         }
         private void ReleaseShaping() {
             shaping?.Dispose(); shaping = null;
+            if (preparedMaterial != null) {
+                if (target != null) { target.font = font; target.fontSharedMaterial = material; }
+                UnityEngine.Object.DestroyImmediate(preparedMaterial); preparedMaterial = null;
+            }
             if (target != null) target.fontFeatures = new(features);
         }
         internal static void Reset() { foreach (var owner in owners.Values.ToArray()) owner.Dispose(); owners.Clear(); }

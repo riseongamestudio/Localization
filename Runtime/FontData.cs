@@ -49,16 +49,16 @@ namespace RiseOn.Localization {
         }
         // Asset bundles can instantiate another copy of the same TMP root and its fallback graph.
         // Select the entire prepared graph by the table's exact address, never by a font name.
-        internal static TMP_FontAsset PresentationFont(string address, TMP_FontAsset acquired) {
+        internal static TMP_FontAsset PresentationFont(string address, TMP_FontAsset acquired, long? requiredLocalId = null) {
             if (loaded == null) throw new InvalidOperationException("Prepare presentation before loading mapped fonts.");
-            return loaded.Resolve(address, acquired);
+            return loaded.Resolve(address, acquired, requiredLocalId);
         }
-        internal TMP_FontAsset Resolve(string address, TMP_FontAsset acquired) {
+        internal TMP_FontAsset Resolve(string address, TMP_FontAsset acquired, long? requiredLocalId = null) {
             if (mappings == null || string.IsNullOrEmpty(address) || acquired == null) throw new InvalidOperationException("Missing localized TMP font or address.");
             TMP_FontAsset root = null;
             foreach (var row in mappings) {
                 if (row.address != address) continue;
-                if (root != null || row.asset == null || row.localId == 0 || !registered.ContainsKey(row.asset))
+                if (root != null || row.asset == null || row.localId == 0 || (requiredLocalId.HasValue && row.localId != requiredLocalId.Value) || !registered.ContainsKey(row.asset))
                     throw new InvalidOperationException("Invalid prepared TMP mapping for " + address + ". Run " + LocalizationApply.Label + ".");
                 root = row.asset;
             }

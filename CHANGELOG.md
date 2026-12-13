@@ -4,7 +4,11 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
-## [3.2.1] - 2026-12-13
+## [3.3.0] - 2026-12-13
+
+### Added
+
+- Serialized TMP presentation roots bind raw labels loaded from separate bundles to the exact prepared font and fallback graph. Capture the original label font in the Editor, apply the catalog and pass the captured root to `CreateTmpPresentation`.
 
 ### Fixed
 
