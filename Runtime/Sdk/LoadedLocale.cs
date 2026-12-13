@@ -18,6 +18,7 @@ namespace RiseOn.Localization {
         internal AsyncOperationHandle<StringTable> texts;
         private AsyncOperationHandle<AssetTable> assetTable;
         internal readonly Dictionary<string, AsyncOperationHandle> assetHandles = new();
+        internal readonly Dictionary<string, TMPro.TMP_FontAsset> presentationFonts = new();
         private string stringCollection, assetCollection;
         private LocalizedStringDatabase strings;
         private LocalizedAssetDatabase assets;
@@ -50,6 +51,14 @@ namespace RiseOn.Localization {
                     }
                 }
                 await FontData.Prepare(language.tag);
+                if (PresentationRequirements.Required(settings) != PresentationScripts.None) {
+                    foreach (var key in settings.assets) {
+                        if (key.kind != LocalizedAssetKind.TmpFont) continue;
+                        var address = result.assetTable.Result.GetEntry(key.entry)?.Address;
+                        var acquired = result.assetHandles[key.id].Result as TMPro.TMP_FontAsset;
+                        result.presentationFonts.Add(key.id, FontData.PresentationFont(address, acquired));
+                    }
+                }
                 await TextProcessing.Prepare(language.tag);
                 return result;
             } catch { result.Dispose(); throw; }
@@ -59,6 +68,7 @@ namespace RiseOn.Localization {
             disposed = true;
             foreach (var handle in assetHandles.Values) if (handle.IsValid()) Addressables.Release(handle);
             assetHandles.Clear();
+            presentationFonts.Clear();
             if (texts.IsValid()) Addressables.Release(texts);
             if (assetTable.IsValid()) Addressables.Release(assetTable);
             if (locale != null && !string.IsNullOrEmpty(stringCollection)) strings.ReleaseTable(new Guid(stringCollection), locale);
@@ -67,7 +77,8 @@ namespace RiseOn.Localization {
     }
     internal sealed class AssetLease<T> : IDisposable where T : UnityEngine.Object {
         private AsyncOperationHandle handle;
-        internal AssetLease(T value, AsyncOperationHandle handle) { Value = value; this.handle = handle; }
+        internal AssetLease(T value, AsyncOperationHandle handle, T presentationValue) { Value = value; this.handle = handle; PresentationValue = presentationValue; }
+        internal T PresentationValue { get; }
         internal T Value { get; }
         public void Dispose() { if (handle.IsValid()) { Addressables.Release(handle); handle = default; } }
     }

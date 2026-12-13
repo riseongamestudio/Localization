@@ -109,7 +109,7 @@ namespace RiseOn.Localization {
             if (scripts == PresentationScripts.None) return;
             if (loading?.IsCompletedSuccessfully is not true || (ready & scripts) != scripts) throw new InvalidOperationException("Declare these user-content scripts and font roots, Apply catalog declarations, then await LocalizationSdk.PreparePresentationAsync before presenting shaped text.");
         }
-        internal static void Reset() { generation++; loading = null; declaration = null; ready = PresentationScripts.None; FontData.Reset(); TextProcessing.Reset(); }
+        internal static void Reset() { generation++; loading = null; declaration = null; ready = PresentationScripts.None; FontData.ResetCache(); TextProcessing.Reset(); }
     }
     public sealed class TmpTextPresentation : IDisposable {
         private static readonly Dictionary<TMP_Text, TmpTextPresentation> owners = new();

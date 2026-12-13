@@ -91,8 +91,9 @@ namespace RiseOn.Localization {
                 Invalidate(new InvalidOperationException("Localized asset handle is invalid: " + identity));
                 throw new InvalidOperationException("Localized asset handle is invalid: " + identity);
             }
+            var presentation = current.presentationFonts.TryGetValue(identity, out var font) && font is T mapped ? mapped : value;
             Addressables.ResourceManager.Acquire(handle);
-            return new AssetLease<T>(value, handle);
+            return new AssetLease<T>(value, handle, presentation);
         }
         internal static IReadOnlyList<LocalizationError> Failures => failures.AsReadOnly();
         internal static void Report(LocalizationError error) {

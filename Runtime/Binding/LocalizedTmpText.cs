@@ -25,12 +25,13 @@ namespace RiseOn.Localization {
             if (target == null) throw new System.InvalidOperationException("Assign a TMP text target.");
             if (!string.IsNullOrEmpty(font.id)) {
                 var acquired = LocalizationSdk.Acquire<TMP_FontAsset>(font.id);
-                if (lease != null && acquired.Value == lease.Value) acquired.Dispose();
+                var presentationFont = acquired.PresentationValue;
+                if (lease != null && acquired.Value == lease.Value && presentationFont == lease.PresentationValue) acquired.Dispose();
                 else {
                     presentation?.Dispose(); presentation = null;
                     var previous = lease;
-                    target.font = acquired.Value;
-                    var nextMaterial = TmpMaterials.Derive(originalMaterial != null ? originalMaterial : acquired.Value.material, acquired.Value.material);
+                    target.font = presentationFont;
+                    var nextMaterial = TmpMaterials.Derive(originalMaterial != null ? originalMaterial : presentationFont.material, presentationFont.material);
                     target.fontSharedMaterial = nextMaterial;
                     if (mappedMaterial != null) DestroyImmediate(mappedMaterial);
                     mappedMaterial = nextMaterial;

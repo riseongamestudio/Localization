@@ -41,6 +41,63 @@ namespace RiseOn.Localization.Tests {
             var firstStrong = TmpBidi.Levels(isolated, 2);
             Assert.That(firstStrong.Last(), Is.EqualTo(0), "First-strong paragraph resolution ignores nested isolate content");
         }
+        [Test] public void MappedFontUsesThePreparedGraphWithoutRegisteringBundleCopies() {
+            var source = Editor.LocalizationAuthoring.Find().presentationFonts[0].asset;
+            var canonical = UnityEngine.Object.Instantiate(source);
+            var bundled = UnityEngine.Object.Instantiate(source);
+            var fallback = UnityEngine.Object.Instantiate(source.fallbackFontAssetTable[0]);
+            var other = UnityEngine.Object.Instantiate(source);
+            var data = ScriptableObject.CreateInstance<FontData>();
+            const string address = "0123456789abcdef0123456789abcdef[Body]";
+            try {
+                canonical.name = bundled.name = other.name = "Same display name";
+                bundled.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
+                var prepared = new FontData.Entry { asset = canonical };
+                FontData.registered.Add(canonical, prepared);
+                FontData.registered.Add(other, new FontData.Entry { asset = other });
+                data.mappings.Add(new FontData.Mapping { address = address, asset = canonical, localId = 11400000 });
+                Assert.Throws<InvalidOperationException>(() => FontData.Get(bundled));
+                var mapped = data.Resolve(address, bundled);
+                Assert.That(mapped, Is.SameAs(canonical));
+                Assert.That(mapped.fallbackFontAssetTable[0], Is.SameAs(source.fallbackFontAssetTable[0]));
+                Assert.That(bundled.fallbackFontAssetTable[0], Is.SameAs(fallback));
+                Assert.That(FontData.Get(mapped), Is.SameAs(prepared));
+                Assert.That(FontData.registered.ContainsKey(bundled), Is.False);
+                Assert.That(FontData.registered.ContainsKey(fallback), Is.False);
+                Assert.That(data.Resolve(address, canonical), Is.SameAs(canonical));
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address, other));
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address.Replace("[Body]", "[Header]"), bundled));
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address.Split('[')[0], bundled));
+                data.mappings.Add(new FontData.Mapping { address = address, asset = other, localId = 11400001 });
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address, bundled));
+                data.mappings.RemoveAt(1);
+                FontData.registered.Remove(canonical);
+                Assert.Throws<InvalidOperationException>(() => data.Resolve(address, bundled));
+            } finally {
+                FontData.registered.Remove(canonical); FontData.registered.Remove(other);
+                UnityEngine.Object.DestroyImmediate(data);
+                DestroyClone(bundled); DestroyClone(fallback);
+                DestroyClone(canonical); DestroyClone(other);
+            }
+            static void DestroyClone(TMP_FontAsset clone) {
+                // Instantiate shares the authored material and atlas assets. TMP destroys both in OnDestroy.
+                clone.atlasTextures = Array.Empty<Texture2D>();
+                clone.material = null;
+                UnityEngine.Object.DestroyImmediate(clone);
+            }
+        }
+        [Test] public void MappedFontStampBindsExactAddressAndLocalFileId() {
+            var root = Editor.LocalizationAuthoring.Find().presentationFonts[0].asset;
+            Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(root, out string guid, out long localId), Is.True);
+            var row = new FontData.Mapping { address = guid, localId = localId, asset = root };
+            var rows = new[] { row };
+            var stamp = Editor.LocalizationPresentationBuild.MappingStamp(rows);
+            Assert.That(Editor.LocalizationPresentationBuild.MappingStamp(Array.Empty<FontData.Mapping>()), Is.Empty);
+            row.localId++;
+            Assert.That(Editor.LocalizationPresentationBuild.MappingStamp(rows), Is.Not.EqualTo(stamp));
+            row.localId = localId; row.address += "[Body]";
+            Assert.That(Editor.LocalizationPresentationBuild.MappingStamp(rows), Is.Not.EqualTo(stamp));
+        }
         [Test] public void NewPreparationStampRejectsModifiedFontSources() {
             var settings = Editor.LocalizationAuthoring.Find();
             Assert.That(settings.source, Is.EqualTo("en"));

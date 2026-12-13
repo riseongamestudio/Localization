@@ -15,6 +15,8 @@ namespace RiseOn.Localization.Editor {
             return UnityEngine.TextCore.LowLevel.FontEngine.TryGetGlyphIndex(scalar, out var glyph) && glyph > 0;
         }
         internal static void Prepare() {
+            var settings = LocalizationAuthoring.Find();
+            if (!TryMappings(settings, out var mappings, out var error)) throw new InvalidOperationException(error);
             const string dataPath = "Assets/RiseOn/Localization/Resources/LocalizationFontData.asset";
             var data = AssetDatabase.LoadAssetAtPath<FontData>(dataPath);
             if (data == null) {
@@ -22,7 +24,7 @@ namespace RiseOn.Localization.Editor {
                 data = ScriptableObject.CreateInstance<FontData>(); AssetDatabase.CreateAsset(data, dataPath);
             }
             data.entries.Clear(); FontData.registered.Clear();
-            var settings = LocalizationAuthoring.Find();
+            data.mappings = mappings;
             var needed = Discover(out data.graph);
             foreach (var font in needed) {
                 var source = font.sourceFontFile != null ? font.sourceFontFile : AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(font.creationSettings.sourceFontFileGUID));
@@ -60,6 +62,34 @@ namespace RiseOn.Localization.Editor {
             }
             EditorUtility.SetDirty(data); AssetDatabase.SaveAssetIfDirty(data);
 
+        }
+        internal static bool TryMappings(LocalizationSettings settings, out List<FontData.Mapping> mappings, out string error) {
+            mappings = new();
+            error = null;
+            if (settings == null || !settings.assets.Any(key => key.kind == LocalizedAssetKind.TmpFont)) return true;
+            var collection = LocalizationAuthoring.Assets(settings);
+            var byAddress = new Dictionary<string, FontData.Mapping>(StringComparer.Ordinal);
+            foreach (var language in settings.languages.Where(item => item.enabled)) {
+                var table = collection?.GetTable(language.tag) as UnityEngine.Localization.Tables.AssetTable;
+                foreach (var key in settings.assets.Where(item => item.kind == LocalizedAssetKind.TmpFont)) {
+                    var entry = table?.GetEntry(key.entry);
+                    var font = LocalizationAuthoring.MappedAsset(table, key.entry, typeof(TMP_FontAsset)) as TMP_FontAsset;
+                    if (font == null || string.IsNullOrEmpty(entry?.Address) ||
+                        !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(font, out string guid, out long localId) || localId == 0 ||
+                        guid != entry.Guid || (entry.IsSubAsset && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(font))
+                            .OfType<TMP_FontAsset>().Count(asset => asset.name == entry.SubAssetName) != 1)) {
+                        error = "Missing or ambiguous TMP mapping for " + key.path + " / " + language.tag + ".";
+                        return false;
+                    }
+                    if (byAddress.TryGetValue(entry.Address, out var saved) && (saved.asset != font || saved.localId != localId)) {
+                        error = "Conflicting TMP mapping for " + entry.Address + ".";
+                        return false;
+                    }
+                    byAddress[entry.Address] = new FontData.Mapping { address = entry.Address, localId = localId, asset = font };
+                }
+            }
+            mappings = byAddress.Values.OrderBy(item => item.address, StringComparer.Ordinal).ToList();
+            return true;
         }
         internal static TMP_FontAsset[] Discover(out string graph) {
             var pending = new Stack<TMP_FontAsset>();

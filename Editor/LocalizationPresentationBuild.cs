@@ -6,7 +6,9 @@ using UnityEditor;
 
 namespace RiseOn.Localization.Editor {
     internal static class LocalizationPresentationBuild {
-        internal static string Fingerprint(FontData data) => LocalizationAuthoring.Hash(data.graph + "\n" + data.thaiSource + "\n" + data.thaiDictionary + "\n" + string.Join("\n", data.entries.OrderBy(row => AssetDatabase.GetAssetPath(row.asset), StringComparer.Ordinal).Select(row =>
+        internal static string MappingStamp(IEnumerable<FontData.Mapping> mappings) => mappings == null ? "\nmissing-mappings" : string.Concat(mappings.Select(row =>
+            "\nfont:" + row.address + ":" + row.localId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + LocalizationAuthoring.GuidOf(row.asset)));
+        internal static string Fingerprint(FontData data) => LocalizationAuthoring.Hash(data.graph + MappingStamp(data.mappings) + "\n" + data.thaiSource + "\n" + data.thaiDictionary + "\n" + string.Join("\n", data.entries.OrderBy(row => AssetDatabase.GetAssetPath(row.asset), StringComparer.Ordinal).Select(row =>
             AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(row.asset)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.asset)) + ":" +
             AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.source)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.glyphSource)) + ":" +
             AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.upperGlyphSource)) + ":" + LocalizationAuthoring.Hash(Convert.ToBase64String(row.bytes ?? Array.Empty<byte>())))));
@@ -47,6 +49,10 @@ namespace RiseOn.Localization.Editor {
             }
             if (PresentationRequirements.Required(settings) == PresentationScripts.None) yield break;
             var data = AssetDatabase.LoadAssetAtPath<FontData>("Assets/RiseOn/Localization/Resources/LocalizationFontData.asset");
+            if (!LocalizationFontData.TryMappings(settings, out var mappings, out var error)) yield return error;
+            else if (data != null && (data.mappings == null || !data.mappings.Select(row => (row.address, row.localId, row.asset))
+                .SequenceEqual(mappings.Select(row => (row.address, row.localId, row.asset)))))
+                yield return "Localized TMP font mappings changed. Apply catalog declarations.";
             var discovered = LocalizationFontData.Discover(out var graph);
             if (data != null && (data.graph != graph || !new HashSet<TMP_FontAsset>(discovered).SetEquals(data.entries.Select(row => row.asset))))
                 yield return "Presentation preparation roots or fallback/weight graph changed; Apply catalog declarations.";

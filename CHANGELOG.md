@@ -4,6 +4,8 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-13
+
 ### Added
 
 - Resource-only `PreparePresentationAsync` and a disposable single-owner `TmpTextPresentation` for logical native language names, player names and mixed-script labels, with explicit paragraph direction and plain/rich text options.
@@ -13,6 +15,7 @@ Notable changes follow Keep a Changelog.
 
 - Shape actual Arabic, Hebrew and Thai content even in an English UI, preserving LTR paragraph order around embedded RTL runs and original Thai source indices.
 - Coalesce presentation preparation across callers without allowing individual cancellation or stale reset generations to poison shared resources; share the same presenter with existing catalog TMP bindings.
+- Resolve localized TMP fonts by the applied table address and font identity when Addressables loads a separate copy. The binding renders with the prepared fallback graph and retains its acquisition until release.
 
 ## [3.1.0] - 2026-12-12
 
