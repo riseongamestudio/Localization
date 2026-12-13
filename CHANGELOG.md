@@ -4,6 +4,12 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-13
+
+### Fixed
+
+- `LocalizedTmpText` subclasses can present preformatted values before the first key lookup and after a locale switch. Direct calls use the active locale for text direction and shaping.
+
 ## [3.2.0] - 2026-12-13
 
 ### Added

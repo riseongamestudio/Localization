@@ -32,6 +32,39 @@ namespace RiseOn.Localization.Tests {
             Assert.That(stale.IsCanceled, Is.True, "A reset cannot publish a stale loading generation");
             Assert.That(renewed.IsCompletedSuccessfully, Is.True);
         }
+        [UnityTest] public IEnumerator DirectLiteralBeforeAnyKeyAndAfterCatalogReuseUsesCommittedLocale() {
+            LocalizationSdk.ResetStatics(); LocalizationSdk.readPreferences = () => new[] { "en" };
+            var boot = LocalizationSdk.Initialize(CancellationToken.None); while (!boot.IsCompleted) yield return null;
+            Assert.That(boot.IsCompletedSuccessfully, Is.True, boot.Exception?.ToString());
+            Assert.That(LocalizationSdk.Snapshot.Locale, Is.EqualTo("en"));
+            var version = LocalizationSdk.Snapshot.Version;
+            var canvas = new GameObject("Literal binding canvas", typeof(Canvas));
+            try {
+                var owner = new GameObject("Formatted literal", typeof(RectTransform)); owner.SetActive(false);
+                owner.transform.SetParent(canvas.transform, false);
+                var target = owner.AddComponent<TextMeshProUGUI>(); target.font = Resources.Load<TMP_FontAsset>("notosansthai");
+                var original = target.font; Assert.That(original, Is.Not.Null);
+                var binding = owner.AddComponent<LiteralLocaleProbe>(); binding.target = target;
+                binding.SetLiteral("500"); owner.SetActive(true);
+                Check("500");
+                binding.SetKey(new TextKey("9b0d3076849b4b8fada18cefdd560175"));
+                Check("Shop \u0633\u0644\u0627\u0645 123");
+                binding.SetLiteral("1,000"); Check("1,000");
+                owner.SetActive(false); Assert.That(target.text, Is.Empty); Assert.That(target.font, Is.SameAs(original));
+                owner.SetActive(true); Check("1,000");
+                owner.SetActive(false);
+                Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(version));
+                Assert.That(LocalizationSdk.Snapshot.LastError, Is.Null);
+
+                void Check(string expected) {
+                    target.ForceMeshUpdate(true, true);
+                    Assert.That(binding.PresentedLocale, Is.EqualTo("en"));
+                    Assert.That(binding.LastError, Is.Null);
+                    Assert.That(target.text, Is.EqualTo(expected));
+                    Assert.That(target.textInfo.characterCount, Is.GreaterThan(0));
+                }
+            } finally { UnityEngine.Object.DestroyImmediate(canvas); }
+        }
         [UnityTest] public IEnumerator EnglishBootShapesRawNamesAndTheExistingCatalogBindingWithoutChangingSelection() {
             LocalizationSdk.ResetStatics(); LocalizationSdk.readPreferences = () => new[] { "en" };
             var boot = LocalizationSdk.Initialize(CancellationToken.None); while (!boot.IsCompleted) yield return null;

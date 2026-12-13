@@ -32,7 +32,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 3.2.0 to the manifest:
+Configure RiseOn's registry and add Localization 3.2.1 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 3.2.0 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.2.0" }
+  "dependencies": { "com.riseon.localization": "3.2.1" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.2.0/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.2.1/CONTRIBUTING.md).
 
 ## Overview
 
