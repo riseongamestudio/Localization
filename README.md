@@ -24,7 +24,6 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR |
 | com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
-| com.unity.ugui | 2.0.0 | Automatic, package.json | Text/TMP and Image bindings |
 | com.riseon.utils | 6.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
 | com.riseon.bootstrapper | 4.0.0 | Automatic, RiseOn registry | BootStep lifecycle |
 | com.riseon.debug | 3.0.1 | Automatic, RiseOn registry | Developer commands |
@@ -32,7 +31,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
+Configure RiseOn's registry and add Localization 3.3.2 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +40,14 @@ Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.3.0" }
+  "dependencies": { "com.riseon.localization": "3.3.2" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.3.0/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.3.2/CONTRIBUTING.md).
 
 ## Overview
 

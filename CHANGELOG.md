@@ -4,7 +4,11 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
-## [3.3.0] - 2026-12-13
+## [3.3.2] - 2026-12-18
+
+- Remove the obsolete `com.unity.ugui` dependency; Unity 6000 supplies the UI module.
+
+## [3.3.1] - 2026-12-13
 
 ### Added
 
