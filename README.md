@@ -24,7 +24,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1 |
 | com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
-| com.unity.ugui | 2.0.0 | Automatic, package.json | Text/TMP and Image bindings |
+| com.unity.ugui | 2.7.0 | Automatic, package.json | Text/TMP and Image bindings |
 | com.riseon.core | 8.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
 | com.riseon.bootstrap | 6.0.2 | Automatic, RiseOn registry | BootStep lifecycle |
 | com.riseon.debug | 5.0.8 | Automatic, RiseOn registry | Developer commands |
