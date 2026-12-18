@@ -3,18 +3,18 @@
   "rootNamespace": "RiseOn.Localization.PlayTests",
   "references": [
     "RiseOn.Localization",
-    "RiseOn.Bootstrapper",
-    "RiseOn.Bootstrapper.Addressables",
-    "RiseOn.Bootstrapper.Testing",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Addressables",
+    "RiseOn.Bootstrap.Testing",
     "Unity.Localization",
     "Unity.Addressables",
     "Unity.ResourceManager",
     "Unity.TextMeshPro",
-    "Unity.ugui"
+    "UnityEngine.UI"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
-    "UNITY_INCLUDE_TESTS"
+    "UNITY_INCLUDE_TESTS",
+    "ODIN_INSPECTOR_4"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

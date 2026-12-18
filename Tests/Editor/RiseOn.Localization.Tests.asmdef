@@ -1,32 +1,35 @@
-﻿{
-    "name":  "RiseOn.Localization.Tests",
-    "rootNamespace":  "RiseOn.Localization.Tests",
-    "references":  [
-                       "RiseOn.Localization",
-                       "RiseOn.Localization.Editor",
-                       "RiseOn.Bootstrapper",
-                       "Unity.Localization",
-                       "Unity.Localization.Editor",
-                       "Unity.Addressables",
-                       "Unity.Addressables.Editor",
-                       "Unity.ResourceManager",
-                       "Unity.TextMeshPro",
-                       "Unity.ugui",
-                       "RiseOn.Localization.PlayTests",
-                       "RiseOn.Utils.Editor",
-                       "RiseOn.Debug",
-                       "RiseOn.Debug.Editor"
-                   ],
-    "defineConstraints":  [
-                              "ODIN_INSPECTOR",
-                              "UNITY_INCLUDE_TESTS"
-                          ],
-    "includePlatforms":  [
-                             "Editor"
-                         ],
-    "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
-    "optionalUnityReferences":  [
-                                    "TestAssemblies"
-                                ]
+{
+  "name": "RiseOn.Localization.Tests",
+  "rootNamespace": "RiseOn.Localization.Tests",
+  "references": [
+    "RiseOn.Localization",
+    "RiseOn.Localization.Editor",
+    "RiseOn.Bootstrap",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "Unity.ResourceManager",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "RiseOn.Localization.PlayTests",
+    "RiseOn.Core.Editor",
+    "RiseOn.Debug",
+    "RiseOn.Debug.Editor"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "ODIN_INSPECTOR_4"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
 }

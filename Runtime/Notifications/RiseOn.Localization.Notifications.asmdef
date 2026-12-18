@@ -4,11 +4,11 @@
   "references": [
     "RiseOn.Localization",
     "RiseOn.Notifications",
-    "RiseOn.Utils"
+    "RiseOn.Core"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
-    "LOCALIZATION_SUPPORT_NOTIFICATIONS"
+    "LOCALIZATION_SUPPORT_NOTIFICATIONS",
+    "ODIN_INSPECTOR_4"
   ],
   "versionDefines": [
     {

@@ -2,15 +2,15 @@
   "name": "RiseOn.Localization",
   "rootNamespace": "RiseOn.Localization",
   "references": [
-    "RiseOn.Bootstrapper",
-    "RiseOn.Bootstrapper.Addressables",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Addressables",
     "Unity.Localization",
     "Unity.Addressables",
     "Unity.ResourceManager",
     "Unity.TextMeshPro",
-    "Unity.ugui"
+    "UnityEngine.UI"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4"
   ]
 }
