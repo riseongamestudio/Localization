@@ -9,4 +9,4 @@ jobs:
   lint:
     uses: riseongamestudio/upm/.github/workflows/pack-lint.yml@8e3df5baa1fd5fc574428ec29bddf2eea64223b1
     with:
-      $18e3df5baa1fd5fc574428ec29bddf2eea64223b1
+      tooling-sha: 8e3df5baa1fd5fc574428ec29bddf2eea64223b1
