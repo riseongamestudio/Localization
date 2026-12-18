@@ -9,6 +9,6 @@
   ],
   "defineConstraints": [
     "UNITY_EDITOR || DEBUG_TOOLS",
-    "ODIN_INSPECTOR_4_1_4_1"
+    "ODIN_INSPECTOR_4_1"
   ]
 }
