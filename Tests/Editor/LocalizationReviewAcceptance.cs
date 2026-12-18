@@ -113,7 +113,7 @@ namespace RiseOn.Localization.Tests {
             var previousScenes = EditorBuildSettings.scenes;
             // A standalone corpus owns its preparation; an unrelated Auto boot
             // must not still be loading bundles when the corpus quits.
-            var setupType = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("RiseOn.Bootstrapper.Testing.BootTestSetup")).First(type => type != null);
+            var setupType = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("RiseOn.Bootstrap.Testing.BootTestSetup")).First(type => type != null);
             var setup = (UnityEngine.TestTools.IPrebuildSetup)Activator.CreateInstance(setupType);
             setup.Setup();
             try {

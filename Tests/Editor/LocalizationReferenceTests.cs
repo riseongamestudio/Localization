@@ -28,22 +28,22 @@ namespace RiseOn.Localization.Tests {
             var basePath = Folder + "/Base.prefab";
             var root = new GameObject("Base", typeof(RectTransform)); root.SetActive(false);
             var binding = root.AddComponent<LocalizedImage>(); binding.target = root.AddComponent<Image>();
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, basePath); UnityEngine.Object.DestroyImmediate(root);
+            var prefab = UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, basePath); UnityEngine.Object.DestroyImmediate(root);
             var context = SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            var instance = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, scene);
             var path = Folder + "/Consumer.unity";
             if (kind.StartsWith("Saved", StringComparison.Ordinal)) Assert.That(EditorSceneManager.SaveScene(scene, path), Is.True);
             SceneManager.SetActiveScene(kind.EndsWith("Additive", StringComparison.Ordinal) ? context : scene);
             var live = instance.GetComponent<LocalizedImage>(); live.key = new AssetKey<Sprite>(LocalizationAcceptance.SpriteId);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(live); EditorSceneManager.MarkSceneDirty(scene);
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(live); EditorSceneManager.MarkSceneDirty(scene);
             var before = File.Exists(path) ? File.ReadAllBytes(path) : null;
             var usages = LocalizationReferences.Find(LocalizationAcceptance.SpriteId);
             var consumer = before != null ? path : usages.Single(usage => usage.StartsWith("Unsaved scene:", StringComparison.Ordinal));
             Assert.That(usages, Does.Contain(consumer)); Assert.That(usages, Does.Not.Contain(basePath));
             AssertBlocked(consumer);
             Assert.That(scene.isDirty, Is.True); Assert.That(live.key.id, Is.EqualTo(LocalizationAcceptance.SpriteId));
-            Assert.That(PrefabUtility.GetPropertyModifications(instance).Any(modification => modification.propertyPath is "key.id" && modification.value is LocalizationAcceptance.SpriteId), Is.True);
+            Assert.That(UnityEditor.PrefabUtility.GetPropertyModifications(instance).Any(modification => modification.propertyPath is "key.id" && modification.value is LocalizationAcceptance.SpriteId), Is.True);
             Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(kind.EndsWith("Additive", StringComparison.Ordinal) ? context : scene));
             if (before != null) Assert.That(File.ReadAllBytes(path), Is.EqualTo(before));
             else Assert.That(File.Exists(path), Is.False);
@@ -52,7 +52,7 @@ namespace RiseOn.Localization.Tests {
             var path = Folder + "/Editing.prefab";
             var root = new GameObject("Editing", typeof(RectTransform)); root.SetActive(false);
             root.AddComponent<LocalizedImage>().target = root.AddComponent<Image>();
-            PrefabUtility.SaveAsPrefabAsset(root, path); UnityEngine.Object.DestroyImmediate(root);
+            UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path); UnityEngine.Object.DestroyImmediate(root);
             var bytes = File.ReadAllBytes(path); var autoSave = EditorSettings.prefabModeAllowAutoSave;
             try {
                 EditorSettings.prefabModeAllowAutoSave = false;

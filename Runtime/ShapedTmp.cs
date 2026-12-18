@@ -33,7 +33,7 @@ namespace RiseOn.Localization {
             internal int atlasIndex;
             internal readonly Dictionary<uint, (Glyph glyph, TMP_FontAsset asset)> glyphs = new();
         }
-        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; internal Color32 color; internal bool inheritColor, inheritAlpha, colorTag; }
+        private sealed class Item { internal int sourceIndex, sourceLength, owner; internal uint scalar; internal uint glyph; internal Color32 color; internal bool inheritColor, inheritAlpha, colorTag, native; }
         internal ShapedTmp(TMP_Text target) {
             this.target = target; original = target.font; material = target.fontSharedMaterial; preprocessor = target.textPreprocessor;
             target.OnPreRenderText += Reorder;
@@ -63,20 +63,25 @@ namespace RiseOn.Localization {
                 TmpBidi.SetText(target, logical, false); target.ForceMeshUpdate(true, true);
                 var parsed = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
                 if (hasShapedSource && parsed.Length is 0) throw new InvalidOperationException("Enable the TMP target before presenting shaped localization; its parser has not initialized.");
-                // An unshaped message is an exact native TMP operation, including all
-                // rich text, materials, fallback/style selection and textInfo consumers.
-                if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character))) return;
+                var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
+                var levels = TmpBidi.Levels(scalars, paragraphLevel);
+                // LTR messages without shaped scripts retain the exact native TMP path.
+                // Explicit RTL/isolate-only text still needs UBA and native mirroring.
+                if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character)) && !levels.Any(level => (level & 1) != 0)) return;
                 if (options.RichText) MessageValidation.ValidateShapedTags(logical);
                 var layoutError = LayoutError(target);
                 if (layoutError != null) throw new InvalidOperationException(layoutError);
                 if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
                 var decorations = options.RichText ? Decorations(logical, parsed) : Enumerable.Repeat((true, true, false), parsed.Length).ToArray();
-                var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
-                var levels = TmpBidi.Levels(scalars, paragraphLevel);
                 var scripts = scalars.Select(scalar => PresentationRequirements.Script((uint)scalar)).ToArray();
                 for (var index = 1; index < scripts.Length; index++) {
                     var category = CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalars[index]), 0);
-                    if (scripts[index] == PresentationScripts.None && (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark) && levels[index] == levels[index - 1]) scripts[index] = scripts[index - 1];
+                    if (scripts[index] == PresentationScripts.None && scalars[index] is not (0x302E or 0x302F) && (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark) && levels[index] == levels[index - 1] && (parsed[index].fontAsset == parsed[index - 1].fontAsset || !FontData.IsNativeOnly(parsed[index].fontAsset)))
+                        scripts[index] = scripts[index - 1];
+                    // A mark resolved by another TMP face has no same-face shaping
+                    // context with the base. Keep its native glyph/material and TMP's
+                    // enabled mark/mkmk positioning; all marks keep the base grapheme
+                    // owner below. Do not fabricate a separate HarfBuzz mark-only run.
                 }
                 var semanticText = new StringBuilder(); var offsets = new int[scalars.Length];
                 for (var index = 0; index < scalars.Length; index++) { offsets[index] = semanticText.Length; semanticText.Append(char.ConvertFromUtf32(scalars[index])); }
@@ -93,20 +98,32 @@ namespace RiseOn.Localization {
                         atlas.characterTable.Add(nativeCharacter); atlas.characterLookupTable.Add(entry.unicode, nativeCharacter);
                     }
                 }
-                var output = new StringBuilder(); var copied = 0; items.Clear();
+                var output = new StringBuilder(); var copied = 0; var literal = false; items.Clear();
                 for (var first = 0; first < parsed.Length;) {
                     var end = first + 1;
                     var character = parsed[first];
-                    if ((scripts[first] == PresentationScripts.None && Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) == scalars[first]) || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
+                    if (scripts[first] == PresentationScripts.None || character.elementType is TMP_TextElementType.Sprite || IsControl(scalars[first]) || IsWhitespace(scalars[first]) || scalars[first] is 0x200B) {
                         output.Append(logical, copied, character.index - copied);
-                        items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], glyph = character.textElement.glyphIndex }, character, decorations[first]));
-                        output.Append(logical, character.index, character.stringLength);
+                        // Mirror using TMP's ordinary character/fallback/material lookup. A
+                        // bracket does not need the CJK font's complete OpenType glyph bank.
+                        // Only parser-consumed gaps can toggle noparse; visible literal tags
+                        // must never alter the parser state of the generated presentation.
+                        if (options.RichText) UpdateLiteral(logical, copied, character.index, ref literal);
+                        var mirrored = character.elementType == TMP_TextElementType.Character && (levels[first] & 1) != 0
+                            ? Topten.RichTextKit.BidiCharacters.Mirror(scalars[first]) : scalars[first];
+                        var escape = options.RichText && !literal && mirrored == '<' && mirrored != scalars[first];
+                        if (escape) output.Append("<noparse>");
+                        items.Add(output.Length, Decorate(new Item { sourceIndex = character.index, sourceLength = character.stringLength, scalar = (uint)scalars[first], owner = owners[first], native = true }, character, decorations[first]));
+                        if (mirrored == scalars[first]) output.Append(logical, character.index, character.stringLength);
+                        else output.Append(char.ConvertFromUtf32(mirrored));
+                        if (escape) output.Append("</noparse>");
                         copied = character.index + character.stringLength; first++; continue;
                     }
                     while (end < parsed.Length && scripts[end] == scripts[first] && parsed[end].fontAsset == character.fontAsset && parsed[end].pointSize == character.pointSize && parsed[end].style == character.style && levels[end] == levels[first] &&
                         scripts[end] != PresentationScripts.None && parsed[end].elementType is TMP_TextElementType.Character && !IsControl(scalars[end]) && !IsWhitespace(scalars[end]) && scalars[end] is not 0x200B) end++;
                     var limit = parsed[end - 1].index + parsed[end - 1].stringLength;
                     output.Append(logical, copied, character.index - copied);
+                    if (options.RichText) UpdateLiteral(logical, copied, character.index, ref literal);
                     var face = GetFace(this, character.fontAsset);
                     var semantic = new StringBuilder(); var spans = new List<int>();
                     for (var index = first; index < end; index++) {
@@ -132,6 +149,7 @@ namespace RiseOn.Localization {
                                 if (decorated > first) {
                                     var gap = parsed[decorated - 1].index + parsed[decorated - 1].stringLength;
                                     output.Append(logical, gap, parsed[decorated].index - gap);
+                                    if (options.RichText) UpdateLiteral(logical, gap, parsed[decorated].index, ref literal);
                                 }
                                 decorated++;
                             }
@@ -160,12 +178,14 @@ namespace RiseOn.Localization {
                     }
                     while (decorated < end) {
                         var gap = parsed[decorated - 1].index + parsed[decorated - 1].stringLength;
-                        output.Append(logical, gap, parsed[decorated].index - gap); decorated++;
+                        output.Append(logical, gap, parsed[decorated].index - gap);
+                        if (options.RichText) UpdateLiteral(logical, gap, parsed[decorated].index, ref literal);
+                        decorated++;
                     }
                     copied = limit; first = end;
                 }
                 output.Append(logical, copied, logical.Length - copied);
-                target.font = atlas; target.fontSharedMaterial = atlas.material;
+                target.font = atlas != null ? atlas : original; target.fontSharedMaterial = atlas != null ? atlas.material : material;
                 // GPOS has already been applied by HarfBuzz; synthetic glyphs carry its offsets.
                 presentation = output.ToString(); target.textPreprocessor = this;
                 if (sourceMap != null) foreach (var item in items.Values) { var start = item.sourceIndex; item.sourceIndex = sourceMap[start]; item.sourceLength = sourceMap[start + item.sourceLength] - item.sourceIndex; }
@@ -200,6 +220,17 @@ namespace RiseOn.Localization {
                     copied = parsed[index].index + parsed[index].stringLength;
                 }
                 return result;
+            }
+            static void UpdateLiteral(string text, int start, int end, ref bool literal) {
+                for (var index = start; index < end; index++) {
+                    if (text[index] != '<') continue;
+                    var close = text.IndexOf('>', index + 1);
+                    if (close < 0 || close >= end) break;
+                    var tag = text.Substring(index + 1, close - index - 1);
+                    if (string.Equals(tag, "noparse", StringComparison.OrdinalIgnoreCase)) literal = true;
+                    else if (string.Equals(tag, "/noparse", StringComparison.OrdinalIgnoreCase)) literal = false;
+                    index = close;
+                }
             }
             static bool IsControl(int scalar) => CharUnicodeInfo.GetUnicodeCategory(char.ConvertFromUtf32(scalar), 0) is UnicodeCategory.Control;
             static bool IsWhitespace(int scalar) => char.IsWhiteSpace(char.ConvertFromUtf32(scalar), 0);
@@ -297,7 +328,8 @@ namespace RiseOn.Localization {
                 character.character = scalar <= 0xFFFF ? (char)scalar : source[item.sourceIndex];
                 if (character.textElement != null) {
                     var glyph = character.textElement.glyph;
-                    character.textElement = new TMP_Character((uint)scalar, atlas, new Glyph(item.glyph, glyph.metrics, glyph.glyphRect, glyph.scale, glyph.atlasIndex));
+                    character.textElement = new TMP_Character((uint)scalar, item.native ? character.fontAsset : atlas,
+                        new Glyph(item.native ? glyph.index : item.glyph, glyph.metrics, glyph.glyphRect, glyph.scale, glyph.atlasIndex));
                 }
                 info.characterInfo[index] = character;
             }

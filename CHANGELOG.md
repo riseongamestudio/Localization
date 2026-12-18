@@ -2,7 +2,7 @@
 
 Notable changes follow Keep a Changelog.
 
-## [Unreleased]
+## [4.0.1] - 2026-12-19
 
 ### Changed
 

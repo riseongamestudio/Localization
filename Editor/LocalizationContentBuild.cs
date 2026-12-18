@@ -37,6 +37,7 @@ namespace RiseOn.Localization.Editor {
         }
         internal static void Build() {
             var settings = LocalizationAuthoring.Find();
+            LocalizationPrefabPaths.Invalidate();
             var errors = LocalizationValidation.Issues(settings).Where(i => i.Blocking).ToArray();
             if (errors.Length > 0) throw new BuildFailedException(string.Join("\n", errors.Select(e => e.Message)));
             Attach();
@@ -52,6 +53,7 @@ namespace RiseOn.Localization.Editor {
             if (receipt == null || receipt.target != target.ToString() || receipt.profile != LocalizationAuthoring.Addressables.activeProfileId || receipt.fingerprint != Fingerprint(settings) || !File.Exists(receipt.output) || receipt.files == null || receipt.files.Length is 0 || receipt.files.Any(f => !File.Exists(f))) throw new BuildFailedException("Build Localization Content: content is stale, missing, or built for another target/profile. The pack does not build or repair it during validation.");
         }
         private static string Fingerprint(LocalizationSettings settings) { return LocalizationAuthoring.Hash(AuthoringSchema.Encode(settings) + LocalizationAuthoring.ContentHash(settings) + LocalizationAuthoring.IntegrationHash(settings)); }
+        internal static string[] ValidationInputs() { if (!File.Exists(ReceiptPath)) return new[] { ReceiptPath }; var receipt = JsonUtility.FromJson<Receipt>(File.ReadAllText(ReceiptPath)); return new[] { ReceiptPath, receipt?.output }.Concat(receipt?.files ?? Array.Empty<string>()).Where(path => !string.IsNullOrEmpty(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(); }
     }
     internal sealed class LocalizationContentPlayerValidation : BuildPlayerProcessor {
         public override int callbackOrder => 2;

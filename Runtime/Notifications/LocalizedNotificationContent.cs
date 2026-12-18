@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using RiseOn.Localization;
 using RiseOn.Notifications;
-using RiseOn.Utils;
+using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
 

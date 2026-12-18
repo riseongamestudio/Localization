@@ -43,22 +43,32 @@ namespace RiseOn.Localization.Tests {
         }
         [Test] public void RawRootCapturesTheDeclaredAssetAndExactLocalFileIdWithoutAnAssetTable() {
             var settings = Editor.LocalizationAuthoring.Find();
-            var original = settings.presentationFonts.Single().asset;
-            Assert.That(settings.assets, Is.Empty, "The raw fixture must not rely on localized asset keys");
-            var binding = Editor.TmpPresentationRootAuthoring.Capture(original);
-            Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original, out string guid, out long localId), Is.True);
-            Assert.That(binding.asset, Is.SameAs(original));
-            Assert.That(binding.guid, Is.EqualTo(guid)); Assert.That(binding.localId, Is.EqualTo(localId));
-            Assert.Throws<InvalidOperationException>(() => Editor.TmpPresentationRootAuthoring.Capture(original.fallbackFontAssetTable[0]));
-            Assert.That(Editor.LocalizationFontData.TryMappings(settings, out var rows, out var error), Is.True, error);
-            var row = rows.Single(item => item.address == binding.Address);
-            Assert.That(row.localId, Is.EqualTo(localId)); Assert.That(row.asset, Is.SameAs(original));
-            var duplicate = new PresentationFont { asset = original, identity = guid };
-            settings.presentationFonts.Add(duplicate);
+            var originalRoots = settings.presentationFonts.ToArray();
+            var originalAssets = settings.assets.ToArray();
+            var original = originalRoots.First().asset;
+            var undeclared = original.fallbackFontAssetTable.First(asset => asset != null && asset != original);
+            // This contract deliberately has one raw root and no localized asset table.
+            // Scope those inputs instead of requiring the consumer project to have that shape.
             try {
+                settings.presentationFonts.Clear(); settings.presentationFonts.Add(originalRoots.First());
+                settings.assets.Clear();
+                Assert.That(settings.assets, Is.Empty, "The raw fixture must not rely on localized asset keys");
+                var binding = Editor.TmpPresentationRootAuthoring.Capture(original);
+                Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original, out string guid, out long localId), Is.True);
+                Assert.That(binding.asset, Is.SameAs(original));
+                Assert.That(binding.guid, Is.EqualTo(guid)); Assert.That(binding.localId, Is.EqualTo(localId));
+                Assert.Throws<InvalidOperationException>(() => Editor.TmpPresentationRootAuthoring.Capture(undeclared));
+                Assert.That(Editor.LocalizationFontData.TryMappings(settings, out var rows, out var error), Is.True, error);
+                var row = rows.Single(item => item.address == binding.Address);
+                Assert.That(row.localId, Is.EqualTo(localId)); Assert.That(row.asset, Is.SameAs(original));
+                var duplicate = new PresentationFont { asset = original, identity = guid };
+                settings.presentationFonts.Add(duplicate);
                 Assert.Throws<InvalidOperationException>(() => Editor.TmpPresentationRootAuthoring.Capture(original));
                 Assert.That(Editor.LocalizationFontData.TryMappings(settings, out _, out _), Is.False);
-            } finally { settings.presentationFonts.Remove(duplicate); }
+            } finally {
+                settings.presentationFonts.Clear(); settings.presentationFonts.AddRange(originalRoots);
+                settings.assets.Clear(); settings.assets.AddRange(originalAssets);
+            }
         }
         [Test] public void MappedFontUsesThePreparedGraphWithoutRegisteringBundleCopies() {
             var source = Editor.LocalizationAuthoring.Find().presentationFonts[0].asset;
@@ -71,7 +81,7 @@ namespace RiseOn.Localization.Tests {
             try {
                 canonical.name = bundled.name = other.name = "Same display name";
                 bundled.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fallback };
-                var prepared = new FontData.Entry { asset = canonical };
+                var prepared = new FontData.Entry { asset = canonical, bytes = new byte[] { 1 } };
                 FontData.registered.Add(canonical, prepared);
                 FontData.registered.Add(other, new FontData.Entry { asset = other });
                 data.mappings.Add(new FontData.Mapping { address = address, asset = canonical, localId = 11400000 });
@@ -133,24 +143,39 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Not.Empty);
             } finally { settings.appliedPresentation = stamp; }
             var global = TMP_Settings.fallbackFontAssets; var originalGlobal = global.ToArray();
-            Assert.That(originalGlobal.Length, Is.GreaterThanOrEqualTo(2), "The focused fixture supplies two real ordered global fallback roots");
+            var data = AssetDatabase.LoadAssetAtPath<FontData>("Assets/RiseOn/Localization/Resources/LocalizationFontData.asset");
+            var originalGraph = data.graph; var originalFingerprint = data.fingerprint;
+            var orderedGlobals = originalGlobal.Length >= 2 ? originalGlobal : settings.presentationFonts
+                .Select(root => root.asset).Where(asset => asset != null)
+                .Distinct().OrderBy(Editor.LocalizationAuthoring.GuidOf, StringComparer.Ordinal).Take(2).ToArray();
+            Assert.That(orderedGlobals.Length, Is.GreaterThanOrEqualTo(2), "The scoped fixture needs two distinct real prepared fallback roots");
             var outputPath = Editor.LocalizationShapingBuild.DictionaryPath;
             var sourcePath = Editor.LocalizationShapingBuild.DictionarySource;
             var outputFile = Physical(outputPath); var sourceFile = Physical(sourcePath);
             var outputBytes = File.ReadAllBytes(outputFile); var sourceBytes = File.ReadAllBytes(sourceFile);
             var extra = UnityEngine.Object.Instantiate(original);
-            var extraPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PresentationProof/UnpreparedFallback.asset");
+            var extraPath = AssetDatabase.GenerateUniqueAssetPath("Assets/UnpreparedFallback.asset");
             try {
+                global.Clear(); global.AddRange(orderedGlobals);
+                var discovered = Editor.LocalizationFontData.Discover(out var scopedGraph, out var reachable);
+                Assert.That(reachable, Is.EquivalentTo(data.entries.Select(entry => entry.asset)), "Scoped globals must not add or remove prepared identities");
+                Assert.That(discovered, Is.EquivalentTo(data.entries.Where(entry => entry.payloadIndex >= 0).Select(entry => entry.asset)), "Scoped globals must not change the required shaping providers");
+                // Only the lookup-order input changes: keep every prepared identity/payload intact.
+                // Establish its in-memory stamp without Apply/Prepare saving consumer assets.
+                data.graph = scopedGraph;
+                data.fingerprint = Editor.LocalizationPresentationBuild.Fingerprint(data);
+                settings.appliedPresentation = data.fingerprint;
+                Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
                 AssetDatabase.CreateAsset(extra, extraPath);
                 global.Add(extra);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "A newly reachable real font without a prepared entry must invalidate Apply");
-                global.Clear(); global.AddRange(originalGlobal);
+                global.Clear(); global.AddRange(orderedGlobals);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
                 global.RemoveAt(0);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Removing global membership invalidates the applied input graph");
-                global.Clear(); global.AddRange(originalGlobal.Reverse());
+                global.Clear(); global.AddRange(orderedGlobals.Reverse());
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Changing lookup order invalidates preparation even when the prepared entry set is identical");
-                global.Clear(); global.AddRange(originalGlobal);
+                global.Clear(); global.AddRange(orderedGlobals);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
                 File.WriteAllBytes(outputFile, outputBytes.Concat(System.Text.Encoding.UTF8.GetBytes("\nchanged-output\n")).ToArray());
                 AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceSynchronousImport);
@@ -162,6 +187,7 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("dictionary"), "Changing the authoritative source invalidates an unchanged generated output");
             } finally {
                 global.Clear(); global.AddRange(originalGlobal);
+                data.graph = originalGraph; data.fingerprint = originalFingerprint; settings.appliedPresentation = stamp;
                 File.WriteAllBytes(outputFile, outputBytes); File.WriteAllBytes(sourceFile, sourceBytes);
                 AssetDatabase.ImportAsset(outputPath, ImportAssetOptions.ForceSynchronousImport); AssetDatabase.ImportAsset(sourcePath, ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.DeleteAsset(extraPath);

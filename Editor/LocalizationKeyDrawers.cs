@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -29,7 +29,7 @@ namespace RiseOn.Localization.Editor {
                 }
             }
             var serialized = property.serializedObject; var path = identity.propertyPath;
-            ChoiceFieldUtils.Value(EditorGUI.PrefixLabel(rect, label), choices, identity.stringValue, value => {
+            ChoiceFieldUtility.Value(EditorGUI.PrefixLabel(rect, label), choices, identity.stringValue, value => {
                 serialized.Update(); serialized.FindProperty(path).stringValue = value; serialized.ApplyModifiedProperties();
             });
         }

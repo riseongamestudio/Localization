@@ -1,22 +1,22 @@
 {
   "name": "com.riseon.localization",
-  "version": "3.3.0",
+  "version": "4.0.1",
   "displayName": "RiseOn Localization",
   "description": "Typed local text and assets backed by Unity Localization",
-  "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v3.3.0/README.md",
+  "unity": "6000.7",
+  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v4.0.1/README.md",
   "author": {
     "name": "RiseOn"
   },
   "testables": [
-    "com.riseon.bootstrapper"
+    "com.riseon.bootstrap"
   ],
   "dependencies": {
     "com.unity.localization": "1.5.14",
     "com.unity.ugui": "2.0.0",
-    "com.riseon.utils": "6.0.0",
-    "com.riseon.bootstrapper": "4.0.0",
-    "com.riseon.debug": "3.0.1"
+    "com.riseon.core": "8.0.0",
+    "com.riseon.bootstrap": "6.0.2",
+    "com.riseon.debug": "5.0.8"
   },
   "repository": {
     "type": "git",
@@ -26,5 +26,6 @@
     "localization",
     "text",
     "translation"
-  ]
+  ],
+  "unityRelease": "0f1"
 }
