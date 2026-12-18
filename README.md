@@ -21,7 +21,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | Dependency | Version | Installation | Purpose |
 |---|---|---|---|
 | Unity | 6000.3.19f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
-| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1_4_1_1 |
+| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1 |
 | com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
 | com.unity.ugui | 2.0.0 | Automatic, package.json | Text/TMP and Image bindings |
