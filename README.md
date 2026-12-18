@@ -28,7 +28,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | com.riseon.core | 7.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
 | com.riseon.bootstrap | 5.0.0 | Automatic, RiseOn registry | BootStep lifecycle |
 | com.riseon.debug | 4.0.0 | Automatic, RiseOn registry | Developer commands |
-| com.riseon.notifications | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
+| com.riseon.notification | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
 
 ## Installation
 

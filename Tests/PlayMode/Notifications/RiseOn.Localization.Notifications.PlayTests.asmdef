@@ -4,7 +4,7 @@
   "references": [
     "RiseOn.Localization",
     "RiseOn.Localization.Notifications",
-    "RiseOn.Notifications",
+    "RiseOn.Notification",
     "Unity.ResourceManager",
     "Unity.Localization",
     "Unity.Addressables"
@@ -16,7 +16,7 @@
   ],
   "versionDefines": [
     {
-      "name": "com.riseon.notifications",
+      "name": "com.riseon.notification",
       "expression": "0.0.0",
       "define": "LOCALIZATION_SUPPORT_NOTIFICATIONS"
     }
