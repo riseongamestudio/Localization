@@ -21,7 +21,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | Dependency | Version | Installation | Purpose |
 |---|---|---|---|
 | Unity | 6000.3.19f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
-| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR |
+| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1 |
 | com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
 | com.riseon.utils | 6.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
@@ -40,7 +40,7 @@ Configure RiseOn's registry and add Localization 3.3.2 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.3.2" }
+  "dependencies": { "com.riseon.localization": "3.3.3" }
 }
 ```
 <!-- /riseon:self-install -->
