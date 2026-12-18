@@ -7,9 +7,9 @@
     "RiseOn.Core"
   ],
   "defineConstraints": [
-    "LOCALIZATION_SUPPORT_NOTIFICATIONS",
-    "ODIN_INSPECTOR_4_1"
-  ],
+  "LOCALIZATION_SUPPORT_NOTIFICATIONS",
+  "ODIN_INSPECTOR_4_1"
+],
   "versionDefines": [
     {
       "name": "com.riseon.notifications",

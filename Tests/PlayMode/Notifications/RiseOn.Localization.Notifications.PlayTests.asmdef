@@ -10,10 +10,10 @@
     "Unity.Addressables"
   ],
   "defineConstraints": [
-    "UNITY_INCLUDE_TESTS",
-    "LOCALIZATION_SUPPORT_NOTIFICATIONS",
-    "ODIN_INSPECTOR_4_1"
-  ],
+  "UNITY_INCLUDE_TESTS",
+  "LOCALIZATION_SUPPORT_NOTIFICATIONS",
+  "ODIN_INSPECTOR_4_1"
+],
   "versionDefines": [
     {
       "name": "com.riseon.notifications",
