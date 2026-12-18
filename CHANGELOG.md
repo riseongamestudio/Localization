@@ -4,6 +4,11 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+
+- Use Core 7 and Bootstrap 5. Preserve existing Addressables groups during Unity Localization 2 migration.
+- Share shaping payloads and prepare only the sources required by the declared scripts. Keep all locale mappings and fallback identities.
+
 ## [3.3.0] - 2026-12-13
 
 ### Added
@@ -76,7 +81,7 @@ Notable changes follow Keep a Changelog.
 
 ### Changed
 
-- Integration requires at least `com.riseon.utils` 5.1.3 so settings renames (Preview/Refactor/Undo through CodeRename) run analysis with workstation GC and stay within the first-run 60-second limit.
+- Integration requires at least `com.riseon.core` 5.1.3 so settings renames (Preview/Refactor/Undo through CodeRename) run analysis with workstation GC and stay within the first-run 60-second limit.
 - Install at least Bootstrapper 3.0.1 from the RiseOn registry for valid loading prefabs on fresh imports.
 
 ## [2.0.0] - 2026-12-06
@@ -92,7 +97,7 @@ Notable changes follow Keep a Changelog.
 
 - Requires Utils 5.1.1, Bootstrapper 3.0.0, and Debug 3.0.0; Localization's API is unchanged.
 - On macOS, Apply catalog declarations generates keys with Unity's bundled compiler/runtime without a separately installed .NET SDK.
-- Apply catalog declarations generates all typed keys under ODIN_INSPECTOR; removing Odin produces only the packs' Requirements diagnostics.
+- Apply catalog declarations generates all typed keys under ODIN_INSPECTOR_4; removing Odin produces only the packs' Requirements diagnostics.
 - Compiler input and generated code use Assets/RiseOn/Localization/Generated. Move files and their .meta files from Assets/RiseOn/Generated and update Output before Apply catalog declarations; tools do not move them automatically.
 - Apply catalog declarations / Revert declaration edits and the Apply catalog declarations/Discard leave-page choices manage declarations. Refactored scripts and translations use separate Undo/source control.
 - The Localization Debug group uses action captions without repeating the pack name.

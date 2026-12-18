@@ -21,14 +21,14 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | Dependency | Version | Installation | Purpose |
 |---|---|---|---|
 | Unity | 6000.3.19f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
-| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR |
+| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4 |
 | com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
 | com.unity.ugui | 2.0.0 | Automatic, package.json | Text/TMP and Image bindings |
-| com.riseon.utils | 6.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
-| com.riseon.bootstrapper | 4.0.0 | Automatic, RiseOn registry | BootStep lifecycle |
-| com.riseon.debug | 3.0.1 | Automatic, RiseOn registry | Developer commands |
-| com.riseon.notifications | 2.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
+| com.riseon.core | 7.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
+| com.riseon.bootstrap | 5.0.0 | Automatic, RiseOn registry | BootStep lifecycle |
+| com.riseon.debug | 4.0.0 | Automatic, RiseOn registry | Developer commands |
+| com.riseon.notifications | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
 
 ## Installation
 
@@ -41,7 +41,7 @@ Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "3.3.0" }
+  "dependencies": { "com.riseon.localization": "4.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -54,7 +54,7 @@ The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local
 
 Unity Tables store text. Settings retain GUID identities, schema, and references. Apply catalog declarations generates TextKeys, Languages, AssetKeys, and scalar argument types in the assembly containing the output file; the default is Assets/RiseOn/Localization/Generated in namespace Game.Localization. Renames preserve GUIDs and numeric entry IDs.
 
-Bootstrapper runs `LocalizationSdk.Boot` to load the current tables and font/sprite assets. Getters/Awake do not initialize implicitly. Text resolution is synchronous without I/O. A switch prepares its candidate, updates Unity and the preference, publishes a new Version, then releases the old state after observers.
+Bootstrap runs `LocalizationSdk.Boot` to load the current tables and font/sprite assets. Getters/Awake do not initialize implicitly. Text resolution is synchronous without I/O. A switch prepares its candidate, updates Unity and the preference, publishes a new Version, then releases the old state after observers.
 
 Auto reads app/system preferences; explicit selection stores the full tag. A valid unsupported OS locale selects the source with a reason. Corrupt preferences, native errors, missing translations, and load errors fail with a cause. Keys do not fall back individually to English.
 
@@ -63,7 +63,7 @@ Auto reads app/system preferences; explicit selection stores the full tag. A val
 1. Create settings on the settings page. Use the actions to create missing Unity settings, Apply Languages, Create Tables, and Configure Localization; read their stated scope first.
 2. Add keys/schema and text for every enabled locale. Map fonts/sprites explicitly; locales may share assets.
 3. Preview renames, Refactor when callers exist, then Apply catalog declarations. Configure Native Languages and Build Localization Content before building a Player. The selected Unity content pipeline may also build game content.
-4. Enable/order LocalizationSdk.Boot in Bootstrapper. Scenes containing localized UI must depend on that step.
+4. Enable/order LocalizationSdk.Boot in Bootstrap. Scenes containing localized UI must depend on that step.
 
 Configure Native Languages declares build locales. Builds write localeConfig on the Android launcher and CFBundleLocalizations on iOS, preserving other fields. A conflicting launcher localeConfig blocks the build so the developer resolves ownership; game configuration is not overwritten.
 
@@ -90,7 +90,7 @@ Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is
 | [Bindings](Runtime/Binding/README.md) | LocalizedTmpText, LocalizedLegacyText, LocalizedImage; Bind(key, args) for changing data |
 | [Catalog](Runtime/Catalog/README.md) | Tables, mappings, ownership |
 | [Selection](Runtime/Selection/README.md) | Auto/explicit, read-only native preferences |
-| [Notifications](Runtime/Notifications/README.md) | Optional source resolving title/body/locale at one Version |
+| [Notification](Runtime/Notifications/README.md) | Optional source resolving title/body/locale at one Version |
 
 Binding failures clear text and retain their cause. Bindings acquire independent asset leases and restore original fonts/materials/sprites before releasing on disable/destroy. String arguments escape angle brackets so player data does not become rich tags. `LocalizedTmpText` performs OpenType shaping through HarfBuzz and Thai dictionary word breaks using zero-width spaces; tables remain logical Unicode. TMP presentation enables mark/mkmk GPOS while preserving game features and restores the original feature list on release. Fonts need appropriate glyphs and GPOS tables. Apply catalog declarations prepares glyph-addressable font banks and a Resources font-data asset under Assets/RiseOn/Localization; keep these generated assets in the game project and rerun the action after changing font files. No font parser or shaping tables are maintained by the game. Players with neither shaped locales nor declared shaped user content exclude HarfBuzz automatically; Thai locales or declared Thai user content include the dictionary. See the [TMP state and validation limits](Documentation~/Shaping.md#tmp-state-and-validation) before using rich text or reveal effects in shaped labels. The game still mirrors layout, alignment, button order, and touch regions when `IsRightToLeft` is true.
 
@@ -98,7 +98,7 @@ For a player name or language selector, declare the extra scripts and TMP font r
 
 Use Validation / Preview in Project Settings to select a key, locale, temporary sample arguments, and Unity pseudo preset, then Preview. Reset preview clears temporary output/samples without changing SelectedLocale, preferences, or tables.
 
-The Localization Debug group shows state/failures, selects a locale, resolves samples, and temporarily applies UI pseudo localization. Tools assemblies exist only with UNITY_EDITOR or DEBUG_TOOLS. Pseudo localization does not change logical SDK/Notifications output or preferences.
+The Localization Debug group shows state/failures, selects a locale, resolves samples, and temporarily applies UI pseudo localization. Tools assemblies exist only with UNITY_EDITOR or DEBUG_TOOLS. Pseudo localization does not change logical SDK/Notification output or preferences.
 
 For raw labels loaded through Addressables or AssetBundles, [capture the declared TMP root](Documentation~/Shaping.md#raw-labels-in-asset-bundles) on the prefab and pass it to `LocalizationSdk.CreateTmpPresentation(label, root)`. When upgrading a project with declared presentation roots, run Apply catalog declarations and rebuild Localization Content before rebuilding the player and its bundles.
 
@@ -108,7 +108,7 @@ Resolve SettingsIssue entries before building. Direct table edits/imports use th
 
 The pack owns its local RiseOn Localization group and newly created entries. Existing Addressable game assets retain their group/address. Unity/the game owns profiles, databases, the default group, Play Mode Script, and build policy. Callbacks/validators do not silently repair settings; Configure/Repair actions are explicit. Builds reject missing/stale schema, generated code, or content receipts, including target/profile mismatches.
 
-Member renames use Utils CodeRename with a preview and source revision. Moving keys between classes, changing namespace/argument type/argument names, and deleting keys with argument types remain blocked until Utils provides the corresponding semantic usage API. Revert declaration edits restores the local applied schema snapshot; scripts/text use separate Undo/source control. Leaving the page after editing declarations in that visit offers Apply catalog declarations or Discard declaration edits. On clones without a local applied snapshot, Discard restores declarations from page entry. Viewing pending state alone does not prompt. Neither action reverses refactored scripts or translations.
+Member renames use Utility CodeRename with a preview and source revision. Moving keys between classes, changing namespace/argument type/argument names, and deleting keys with argument types remain blocked until Utility provides the corresponding semantic usage API. Revert declaration edits restores the local applied schema snapshot; scripts/text use separate Undo/source control. Leaving the page after editing declarations in that visit offers Apply catalog declarations or Discard declaration edits. On clones without a local applied snapshot, Discard restores declarations from page entry. Viewing pending state alone does not prompt. Neither action reverses refactored scripts or translations.
 
 Deletion is blocked while callers or prefab/variant, scene, or ScriptableObject references remain, with locations listed. Find usages/Delete reads current edits in every open scene (including unsaved scenes), Prefab Mode, and SO/subassets; unopened scenes use saved assets. These checks preserve edits, dirty state, and scene setup without requiring Save. Restore reported missing scripts/types/assets before deletion. Unity inspects valid binary assets as well as text assets.
 
@@ -132,9 +132,9 @@ See [CHANGELOG](CHANGELOG.md).
 
 ## Boot profiles
 
-Configure enablement, blocking/background behavior, predecessors, weight, text, error actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. The pack declares `CreateDefaults()` and required dependencies; business settings remain in this pack.
+Configure enablement, blocking/background behavior, predecessors, weight, text, error actions, and slow thresholds per profile in **Project Settings > RiseOn > Bootstrap**. The pack declares `CreateDefaults()` and required dependencies; business settings remain in this pack.
 
-Auto starts Boot once from the first scene by default (unassigned scenes use Default). For explicit activation, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after generating profile keys in Bootstrapper settings. Repeated calls for the same profile immediately return the same BootRun. Await `BootSdk.Completed` for blocking steps, or the corresponding BootStep's `WhenReady()` for its result. Waiting before activation or for a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
+Auto starts Boot once from the first scene by default (unassigned scenes use Default). For explicit activation, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after generating profile keys in Bootstrap settings. Repeated calls for the same profile immediately return the same BootRun. Await `BootstrapSdk.Completed` for blocking steps, or the corresponding BootStep's `WhenReady()` for its result. Waiting before activation or for a disabled step fails explicitly; another profile after activation is rejected. Snapshot/Report includes background steps.
 
 ## License
 
