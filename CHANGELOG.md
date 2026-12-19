@@ -2,6 +2,13 @@
 
 Notable changes follow Keep a Changelog.
 
+## [4.0.5] - 2026-12-20
+
+### Fixed
+
+- Correct the singular Notification localization adapter and assembly names for the Unity 6.7 package graph.
+
+
 ## [4.0.4] - 2026-12-20
 
 ### Fixed
