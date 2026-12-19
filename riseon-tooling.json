@@ -1,6 +1,6 @@
 {
-  "repository": "riseongamestudio/upm",
+  "sha256": "34a82facf5688df9f90c49863d7848f177fdf0195ca79d8b779c85d061711e25",
+  "commit": "8bf5eea23f2fbe1b4d613f3e1df0e61fdbc4e51a",
   "schemaVersion": 1,
-  "commit": "d03ec5b43a0991c1817d1628a6b9982c74df55a4",
-  "sha256": "766a5bdaa2426eb5667e051ae27da41197cd6e3ad0fb7d5cc35d3291f99b5f9e"
+  "repository": "riseongamestudio/upm"
 }
