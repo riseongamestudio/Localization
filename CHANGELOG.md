@@ -2,6 +2,13 @@
 
 Notable changes follow Keep a Changelog.
 
+## [4.0.4] - 2026-12-20
+
+### Fixed
+
+- Rename the optional notification localization adapter and assemblies to the canonical singular Notification API.
+
+
 ## [4.0.3] - 2026-12-20
 
 ### Fixed
