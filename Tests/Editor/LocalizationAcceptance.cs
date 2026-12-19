@@ -114,7 +114,7 @@ namespace RiseOn.Localization.Tests {
             LocalizationAuthoring.Apply(settings);
             File.WriteAllText("Assets/LocalizationAcceptance/RenameCaller.cs", "#if ODIN_INSPECTOR_4_1\ninternal static class LocalizationRenameCaller { internal static RiseOn.Localization.TextKey Value => Game.Localization.TextKeys.UI.Hello; internal const string Literal = \"Hello\"; }\n#endif");
             LocalizationNativeBuild.Configure(settings); PrepareDebug();
-            var optional = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name is "RiseOn.Localization.Notifications.Tests");
+            var optional = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(assembly => assembly.GetName().Name is "RiseOn.Localization.Notification.Tests");
             optional?.GetType("RiseOn.Localization.Tests.LocalizationNotificationAcceptance", true).GetMethod("Prepare", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
             UnityEngine.Debug.Log("LOCALIZATION_ACCEPTANCE_PREPARED " + settings.appliedContent);
         }

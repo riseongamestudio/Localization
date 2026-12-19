@@ -1,9 +1,9 @@
 {
-  "name": "RiseOn.Localization.Notifications.Tests",
-  "rootNamespace": "RiseOn.Localization.Notifications.Tests",
+  "name": "RiseOn.Localization.Notification.Tests",
+  "rootNamespace": "RiseOn.Localization.Notification.Tests",
   "references": [
     "RiseOn.Localization",
-    "RiseOn.Localization.Notifications",
+    "RiseOn.Localization.Notification",
     "RiseOn.Notification",
     "RiseOn.Localization.Editor",
     "Unity.Localization",

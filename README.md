@@ -32,7 +32,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 4.0.2 to the manifest:
+Configure RiseOn's registry and add Localization 4.0.3 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 4.0.2 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "4.0.2" }
+  "dependencies": { "com.riseon.localization": "4.0.3" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.2/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.3/CONTRIBUTING.md).
 
 ## Overview
 
@@ -90,7 +90,7 @@ Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is
 | [Bindings](Runtime/Binding/README.md) | LocalizedTmpText, LocalizedLegacyText, LocalizedImage; Bind(key, args) for changing data |
 | [Catalog](Runtime/Catalog/README.md) | Tables, mappings, ownership |
 | [Selection](Runtime/Selection/README.md) | Auto/explicit, read-only native preferences |
-| [Notification](Runtime/Notifications/README.md) | Optional source resolving title/body/locale at one Version |
+| [Notification](Runtime/Notification/README.md) | Optional source resolving title/body/locale at one Version |
 
 Binding failures clear text and retain their cause. Bindings acquire independent asset leases and restore original fonts/materials/sprites before releasing on disable/destroy. String arguments escape angle brackets so player data does not become rich tags. `LocalizedTmpText` performs OpenType shaping through HarfBuzz and Thai dictionary word breaks using zero-width spaces; tables remain logical Unicode. TMP presentation enables mark/mkmk GPOS while preserving game features and restores the original feature list on release. Fonts need appropriate glyphs and GPOS tables. Apply catalog declarations prepares glyph-addressable font banks and a Resources font-data asset under Assets/RiseOn/Localization; keep these generated assets in the game project and rerun the action after changing font files. No font parser or shaping tables are maintained by the game. Players with neither shaped locales nor declared shaped user content exclude HarfBuzz automatically; Thai locales or declared Thai user content include the dictionary. See the [TMP state and validation limits](Documentation~/Shaping.md#tmp-state-and-validation) before using rich text or reveal effects in shaped labels. The game still mirrors layout, alignment, button order, and touch regions when `IsRightToLeft` is true.
 

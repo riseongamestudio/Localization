@@ -6,7 +6,7 @@ using System.Linq;
 using Backend = UnityEngine.Localization.Settings.LocalizationSettings;
 using System.Threading;
 using NUnit.Framework;
-using RiseOn.Localization.Notifications;
+using RiseOn.Localization.Notification;
 using UnityEngine;
 using UnityEngine.TestTools;
 

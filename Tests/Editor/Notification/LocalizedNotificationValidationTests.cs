@@ -3,8 +3,8 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using RiseOn.Localization.Editor;
-using RiseOn.Localization.Notifications;
-using RiseOn.Notifications;
+using RiseOn.Localization.Notification;
+using RiseOn.Notification;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Localization.Tables;
@@ -13,7 +13,7 @@ namespace RiseOn.Localization.Tests {
     internal sealed class LocalizedNotificationValidationTests {
         [Test] public void DefinitionChecksRequiredKeysArgumentsAndEveryLocalePlainOutput() {
             const string path = "Assets/LocalizationNotificationReview.asset";
-            var type = typeof(NotificationContentSource).Assembly.GetType("RiseOn.Notifications.NotificationDefinition", true);
+            var type = typeof(NotificationContentSource).Assembly.GetType("RiseOn.Notification.NotificationDefinition", true);
             var definition = ScriptableObject.CreateInstance(type); AssetDatabase.CreateAsset(definition, path);
             var source = new LocalizedNotificationContent();
             var serialized = new SerializedObject(definition); serialized.FindProperty("content").managedReferenceValue = source; serialized.ApplyModifiedPropertiesWithoutUndo();

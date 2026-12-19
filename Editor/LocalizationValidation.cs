@@ -365,7 +365,7 @@ namespace RiseOn.Localization.Editor {
             static void CheckSerialized(UnityEngine.Object asset, string path, LocalizationSettings settings, ICollection<string> errors) {
                 using var serialized = new SerializedObject(asset);
                 foreach (var property in LocalizationReferences.Walk(serialized)) {
-                    if (property.propertyType is SerializedPropertyType.ManagedReference && property.managedReferenceFullTypename is "RiseOn.Localization.Notifications RiseOn.Localization.Notifications.LocalizedNotificationContent") {
+                    if (property.propertyType is SerializedPropertyType.ManagedReference && property.managedReferenceFullTypename is "RiseOn.Localization.Notification RiseOn.Localization.Notification.LocalizedNotificationContent") {
                         foreach (var field in new[] { "title", "body" }) {
                             try {
                                 var identity = property.FindPropertyRelative(field).FindPropertyRelative("id").stringValue;

@@ -15,7 +15,7 @@ namespace RiseOn.Localization.Generator {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
             context.EnableConcurrentExecution();
             context.RegisterCompilationStartAction(start => {
-                if (start.Compilation.AssemblyName is "RiseOn.Localization" or "RiseOn.Localization.Editor" or "RiseOn.Localization.Debug" or "RiseOn.Localization.Notifications" or "RiseOn.Localization.Tests" or "RiseOn.Localization.PlayTests") return;
+                if (start.Compilation.AssemblyName is "RiseOn.Localization" or "RiseOn.Localization.Editor" or "RiseOn.Localization.Debug" or "RiseOn.Localization.Notification" or "RiseOn.Localization.Tests" or "RiseOn.Localization.PlayTests") return;
                 var sdk = start.Compilation.GetTypeByMetadataName("RiseOn.Localization.LocalizationSdk");
                 if (sdk == null || !start.Compilation.SourceModule.ReferencedAssemblySymbols.Any(a => a.Name is "RiseOn.Localization")) return;
                 var owned = new HashSet<string>(StringComparer.Ordinal) { "GameText", "GameAssets" };

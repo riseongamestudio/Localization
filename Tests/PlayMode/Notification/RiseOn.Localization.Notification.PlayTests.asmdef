@@ -1,12 +1,16 @@
 {
-  "name": "RiseOn.Localization.Notifications",
-  "rootNamespace": "RiseOn.Localization.Notifications",
+  "name": "RiseOn.Localization.Notification.PlayTests",
+  "rootNamespace": "RiseOn.Localization.Notification.PlayTests",
   "references": [
     "RiseOn.Localization",
+    "RiseOn.Localization.Notification",
     "RiseOn.Notification",
-    "RiseOn.Core"
+    "Unity.ResourceManager",
+    "Unity.Localization",
+    "Unity.Addressables"
   ],
   "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
     "LOCALIZATION_SUPPORT_NOTIFICATIONS",
     "ODIN_INSPECTOR_4_1"
   ],
@@ -16,5 +20,8 @@
       "expression": "0.0.0",
       "define": "LOCALIZATION_SUPPORT_NOTIFICATIONS"
     }
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
   ]
 }
