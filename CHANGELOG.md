@@ -2,6 +2,8 @@
 
 Notable changes follow Keep a Changelog.
 
+## [Unreleased]
+
 ## [4.0.5] - 2026-12-20
 
 ### Fixed
