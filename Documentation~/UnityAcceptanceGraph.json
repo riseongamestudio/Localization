@@ -6,7 +6,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.riseon.utils": "4.0.1",
+        "com.riseon.core": "4.0.1",
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.androidjni": "1.0.0",
         "com.unity.modules.imgui": "1.0.0",
@@ -18,7 +18,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.riseon.utils": "4.0.2",
+        "com.riseon.core": "4.0.2",
         "com.riseon.propositions": "file:D:/Unity/Projects/Propositions",
         "com.riseon.serializables": "2.1.0",
         "com.unity.inputsystem": "1.19.0",
@@ -34,7 +34,7 @@
       "dependencies": {
         "com.unity.localization": "1.5.14",
         "com.unity.ugui": "2.0.0",
-        "com.riseon.utils": "4.0.2",
+        "com.riseon.core": "4.0.2",
         "com.riseon.bootstrapper": "file:D:/Unity/Projects/Bootstrapper",
         "com.riseon.debug": "file:D:/Unity/Projects/Debug"
       },
@@ -52,11 +52,11 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.riseon.utils": "4.0.2"
+        "com.riseon.core": "4.0.2"
       },
       "version": "local test snapshot"
     },
-    "com.riseon.utils": {
+    "com.riseon.core": {
       "depth": 0,
       "source": "local",
       "dependencies": {
