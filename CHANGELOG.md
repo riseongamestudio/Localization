@@ -2,6 +2,12 @@
 
 Notable changes follow Keep a Changelog.
 
+## [4.0.2] - 2026-12-20
+
+### Fixed
+
+- Use Unity Localization 2.0.0 on Unity 6000.7 and declare the matching Addressables 4.2.0 and Scriptable Build Pipeline 4.0.3 closure. This removes the stale 1.5.14 dependency that pulled the incompatible Unity Localization API.
+
 ## [4.0.1] - 2026-12-19
 
 ### Changed
