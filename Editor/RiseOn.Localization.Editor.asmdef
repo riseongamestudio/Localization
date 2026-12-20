@@ -12,7 +12,9 @@
     "Unity.ResourceManager",
     "Unity.TextMeshPro",
     "UnityEngine.UI",
-    "Unity.Newtonsoft.Json"
+    "Unity.Newtonsoft.Json",
+    "Unity.ScriptableBuildPipeline.Editor",
+    "Unity.ScriptableBuildPipeline"
   ],
   "defineConstraints": [
     "ODIN_INSPECTOR_4_1"

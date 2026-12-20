@@ -235,6 +235,7 @@ namespace RiseOn.Localization.Editor {
             var errors = LocalizationValidation.DataErrors(settings).Concat(LocalizationValidation.IntegrationErrors(settings, false)).Concat(LocalizationValidation.BindingErrors(true)).ToArray();
             if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
             LocalizationRename.Validate(settings);
+            LocalOwnerIntegration.ConfigureBeforeApply(settings);
             var input = AuthoringSchema.Encode(settings);
             if (!settings.output.StartsWith("Assets/", StringComparison.Ordinal) || !settings.output.EndsWith(".RiseOnLocalizationGenerator.additionalfile", StringComparison.Ordinal) || settings.output.Contains("..")) throw new InvalidOperationException("Choose an additionalfile under Assets with the generator suffix.");
             LocalizationShapingBuild.Prepare();
@@ -273,19 +274,20 @@ namespace RiseOn.Localization.Editor {
             settings.appliedContent = ContentHash(settings);
             settings.appliedIntegration = IntegrationHash(settings);
             settings.appliedCode = Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)));
+            LocalOwnerIntegration.PrepareAfterApply(settings);
             WriteSnapshot(settings);
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
             UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); LocalizationValidation.Invalidate();
         }
         internal static bool IsPending(LocalizationSettings settings) {
-            return settings.presentationFonts.Any(root => root.asset == null || root.identity != GuidOf(root.asset)) || settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema;
+            return LocalOwnerIntegration.IsPending(settings) || settings.presentationFonts.Any(root => root.asset == null || root.identity != GuidOf(root.asset)) || settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema;
         }
         internal static bool Changed(LocalizationSettings settings, string entrySnapshot) {
             if (entrySnapshot == null) return true;
             var previous = ScriptableObject.CreateInstance<LocalizationSettings>();
             try {
                 EditorJsonUtility.FromJsonOverwrite(entrySnapshot, previous);
-                return previous.output != settings.output || !previous.presentationFonts.Select(root => root.asset).SequenceEqual(settings.presentationFonts.Select(root => root.asset)) || AuthoringSchema.Encode(previous) != AuthoringSchema.Encode(settings);
+                return previous.localFontOwnership != settings.localFontOwnership || previous.output != settings.output || !previous.presentationFonts.Select(root => root.asset).SequenceEqual(settings.presentationFonts.Select(root => root.asset)) || AuthoringSchema.Encode(previous) != AuthoringSchema.Encode(settings);
             } finally { Object.DestroyImmediate(previous); }
         }
         internal static void Discard(LocalizationSettings settings, string entrySnapshot) {
@@ -302,6 +304,7 @@ namespace RiseOn.Localization.Editor {
                 settings.keys = previous.keys; settings.assets = previous.assets; settings.languages = previous.languages;
                 settings.source = previous.source; settings.generatedNamespace = previous.generatedNamespace; settings.output = previous.output;
                 settings.presentationScripts = previous.presentationScripts; settings.presentationFonts = previous.presentationFonts;
+                settings.localFontOwnership = previous.localFontOwnership;
                 EditorUtility.SetDirty(settings); DeferredSave.Request(settings); LocalizationValidation.Invalidate();
             } finally { Object.DestroyImmediate(previous); }
         }

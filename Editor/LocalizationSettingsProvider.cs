@@ -58,103 +58,112 @@ namespace RiseOn.Localization.Editor {
             if (System.Threading.Interlocked.Exchange(ref contentInputsChanged, 0) != 0) LocalizationValidation.Invalidate();
             if (validatedRevision != LocalizationValidation.Revision) QueueValidation();
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            var settings = pageSettings ?? LocalizationAuthoring.Find();
-            drawn = true;
-            if (entrySnapshot == null && settings != null) entrySnapshot = EditorJsonUtility.ToJson(settings);
-            SettingsIssue.Draw(cachedIssues);
-            if (report != null) EditorGUILayout.HelpBox(report, reportIsError ? MessageType.Error : MessageType.Info);
-            if (!string.IsNullOrEmpty(LocalizationTranslation.Report)) EditorGUILayout.HelpBox(LocalizationTranslation.Report, LocalizationTranslation.HasFailures ? MessageType.Error : MessageType.Info);
-            if (settings == null) { EditorGUILayout.EndScrollView(); return; }
-            using (var section = new Section("Catalog", "Changes take effect only after " + LocalizationApply.Label + ". Refactor writes reviewed scripts; Revert only restores the declaration schema, never scripts or translation values.")) {
-                DrawButton(LocalizationApply.Label, () => { if (EditorUtility.DisplayDialog(LocalizationApply.Label, "Update table names/schema metadata, delete removed entries from all translations, and generate typed keys? This does not refactor scripts or restore translation values.", LocalizationApply.Label, "Cancel")) LocalizationAuthoring.Apply(settings); });
-                DrawButton("Preview renames", () => { preview = LocalizationRename.Create(settings); report = "Reviewed files:\n" + string.Join("\n", preview.Paths); });
-                if (preview != null) DrawButton("Refactor", () => { var paths = LocalizationRename.Refactor(settings, preview); report = "Scripts changed; use " + LocalizationApply.Label + " next. Script files use source control, not asset Undo:\n" + string.Join("\n", paths); preview = null; });
-                if (File.Exists("UserSettings/RiseOnLocalizationSchema.json")) DrawButton("Revert declaration edits", () => { if (!EditorUtility.DisplayDialog("Revert declaration edits", "Restore the applied declaration schema? Translation values and refactored scripts stay as edited.", "Revert declaration edits", "Cancel")) return; LocalizationAuthoring.Revert(settings); report = "Declaration schema restored. Refactored scripts and Unity table values were not undone."; });
-            }
-            using (var section = Section.Foldout("RiseOn.Localization.Setup", "Setup", "Each action changes only the fields named below.", open: false)) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Configure: asynchronous Unity initialization, source selector, strict Smart errors, no own preload flags. Create Tables: GameText, and GameAssets only when needed, in a local RiseOn Localization group. Game groups, default group, profiles, databases, and Play Mode Script stay under Unity/game ownership.", MessageType.Info);
-                    DrawButton("Configure Localization", () => LocalizationAuthoring.ConfigureBackend(settings));
-                    DrawButton(LocalizationApply.Languages, () => LocalizationAuthoring.ApplyLanguages(settings));
-                    DrawButton("Create Tables", () => LocalizationAuthoring.CreateTables(settings));
-                    DrawButton("Repair Localization Entries", () => LocalizationAuthoring.RepairEntries(settings));
-                    DrawButton("Open Addressables Settings", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups"));
-                    DrawButton("Build Localization Content", LocalizationContentBuild.Build);
-                    DrawButton("Configure Native Languages", () => LocalizationNativeBuild.Configure(settings));
-                    DrawButton("Reset saved language on this machine", () => {
-                        if (!EditorUtility.DisplayDialog("Reset language selection", "Delete this machine's saved language selection? The next Localization Boot will use Auto.", "Reset", "Cancel")) return;
-                        PlayerPrefs.DeleteKey(LocalizationSdk.PreferenceKey); PlayerPrefs.Save(); report = "Saved language selection removed. Restart or Retry Localization Boot.";
-                    });
-                    DrawButton("Open Bootstrap", () => SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"));
-                    var addressables = LocalizationAuthoring.Addressables;
-                    if (addressables != null) EditorGUILayout.LabelField("Play mode", addressables.ActivePlayModeDataBuilder?.Name ?? "Missing", Section.CutLabel);
+            try {
+                var settings = pageSettings ?? LocalizationAuthoring.Find();
+                drawn = true;
+                if (entrySnapshot == null && settings != null) entrySnapshot = EditorJsonUtility.ToJson(settings);
+                SettingsIssue.Draw(cachedIssues);
+                if (report != null) EditorGUILayout.HelpBox(report, reportIsError ? MessageType.Error : MessageType.Info);
+                if (!string.IsNullOrEmpty(LocalizationTranslation.Report)) EditorGUILayout.HelpBox(LocalizationTranslation.Report, LocalizationTranslation.HasFailures ? MessageType.Error : MessageType.Info);
+                if (settings == null) return;
+                DrawButton("Open Bootstrap", () => { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); });
+                using (var section = new Section("Catalog", "Changes take effect only after " + LocalizationApply.Label + ". Refactor writes reviewed scripts; Revert only restores the declaration schema, never scripts or translation values.")) {
+                    DrawButton(LocalizationApply.Label, () => { if (EditorUtility.DisplayDialog(LocalizationApply.Label, "Update table names/schema metadata, delete removed entries from all translations, and generate typed keys? This does not refactor scripts or restore translation values.", LocalizationApply.Label, "Cancel")) LocalizationAuthoring.Apply(settings); });
+                    DrawButton("Preview renames", () => { preview = LocalizationRename.Create(settings); report = "Reviewed files:\n" + string.Join("\n", preview.Paths); });
+                    if (preview != null) DrawButton("Refactor", () => { var paths = LocalizationRename.Refactor(settings, preview); report = "Scripts changed; use " + LocalizationApply.Label + " next. Script files use source control, not asset Undo:\n" + string.Join("\n", paths); preview = null; });
+                    if (File.Exists("UserSettings/RiseOnLocalizationSchema.json")) DrawButton("Revert declaration edits", () => { if (!EditorUtility.DisplayDialog("Revert declaration edits", "Restore the applied declaration schema? Translation values and refactored scripts stay as edited.", "Revert declaration edits", "Cancel")) return; LocalizationAuthoring.Revert(settings); report = "Declaration schema restored. Refactored scripts and Unity table values were not undone."; });
                 }
-            }
-            DrawLanguages(settings); DrawTexts(settings); DrawAssets(settings);
-            using (var section = Section.Foldout("RiseOn.Localization.Presentation", "Additional user-content presentation", open: false)) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Declare scripts and font roots for native language names or player names that can appear independently of the selected UI language. " + LocalizationApply.Label + " after changes. This does not add selectable languages.", MessageType.Info);
-                    using var serialized = new SerializedObject(settings);
-                    EditorGUILayout.PropertyField(serialized.FindProperty("presentationScripts"));
-                    EditorGUILayout.PropertyField(serialized.FindProperty("presentationFonts"), true);
-                    if (serialized.ApplyModifiedProperties()) LocalizationValidation.Invalidate();
-                }
-            }
-            using (var section = Section.Foldout("RiseOn.Localization.Exchange", "Import / Export", open: false)) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Unity Localization Tables: collection menu > Export > CSV / CSV (With Comments) or XLIFF. Import > CSV / CSV (Merge) or XLIFF into collection. Read Unity's Replace/Merge scope. After import: Use table changes, Preview renames, " + LocalizationApply.Label + ". Asset mappings have no CSV/XLIFF exchange in this page.", MessageType.Info);
-                    DrawButton("Open Localization Tables", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Localization Tables"));
-                    DrawButton("Use table changes", () => LocalizationAuthoring.UseTableChanges(settings));
-                    DrawButton("Export character set", () => {
-                        var collection = LocalizationAuthoring.Texts(settings) ?? throw new InvalidOperationException("Create tables first.");
-                        var chars = collection.GenerateCharacterSet(settings.languages.Where(l => l.enabled).Select(l => new UnityEngine.Localization.LocaleIdentifier(l.tag)).ToArray());
-                        chars += "0123456789.,-…\u00A0" + string.Concat(settings.keys.SelectMany(k => k.args).Select(a => a.sample));
-                        var path = EditorUtility.SaveFilePanel("Export character set", "", "LocalizationCharacters.txt", "txt");
-                        if (!string.IsNullOrEmpty(path)) File.WriteAllText(path, new string(chars.Distinct().OrderBy(c => c).ToArray()), new System.Text.UTF8Encoding(false));
-                    });
-                    DrawButton("Open TMP Font Asset Creator", () => EditorApplication.ExecuteMenuItem("Window/TextMeshPro/Font Asset Creator"));
-                }
-            }
-            DrawTranslation(settings);
-            using (var section = Section.Foldout("RiseOn.Localization.Preview", "Validation / Preview", "Preview reads current table values with temporary scalar samples. It never changes the runtime language, saved selection, or tables.", open: false)) {
-                if (section.Open) {
-                    ChoiceFieldUtility.Value(new GUIContent("Key"), settings.keys.Select(key => (key.path, key.id)).ToArray(), previewKey, value => { previewKey = value; previewArguments.Clear(); previewOutput = null; });
-                    ChoiceFieldUtility.Value(new GUIContent("Language"), settings.languages.Where(language => language.enabled).Select(language => (language.nativeName, language.tag)).ToArray(), previewLocale, value => { previewLocale = value; previewOutput = null; });
-                    var key = settings.keys.FirstOrDefault(key => key.id == previewKey);
-                    if (key != null) foreach (var argument in key.args) {
-                        if (!previewArguments.TryGetValue(argument.name, out var sample)) sample = argument.sample;
-                        var value = EditorGUILayout.TextField(argument.name + " (" + argument.kind + ")", sample);
-                        if (value != sample) previewOutput = null;
-                        previewArguments[argument.name] = value;
+                using (var section = Section.Foldout("RiseOn.Localization.Setup", "Setup", "Each action changes only the fields named below.", open: false)) {
+                    if (section.Open) {
+                        EditorGUILayout.HelpBox("Configure: asynchronous Unity initialization, source selector, strict Smart errors, no own preload flags. Create Tables: GameText, and GameAssets only when needed, in a local RiseOn Localization group. Game groups, default group, profiles, databases, and Play Mode Script stay under Unity/game ownership.", MessageType.Info);
+                        DrawButton("Configure Localization", () => LocalizationAuthoring.ConfigureBackend(settings));
+                        DrawButton(LocalizationApply.Languages, () => LocalizationAuthoring.ApplyLanguages(settings));
+                        DrawButton("Create Tables", () => LocalizationAuthoring.CreateTables(settings));
+                        DrawButton("Repair Localization Entries", () => LocalizationAuthoring.RepairEntries(settings));
+                        DrawButton("Open Addressables Settings", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups"));
+                        DrawButton("Build Localization Content", LocalizationContentBuild.Build);
+                        DrawButton("Configure Native Languages", () => LocalizationNativeBuild.Configure(settings));
+                        DrawButton("Reset saved language on this machine", () => {
+                            if (!EditorUtility.DisplayDialog("Reset language selection", "Delete this machine's saved language selection? The next Localization Boot will use Auto.", "Reset", "Cancel")) return;
+                            PlayerPrefs.DeleteKey(LocalizationSdk.PreferenceKey); PlayerPrefs.Save(); report = "Saved language selection removed. Restart or Retry Localization Boot.";
+                        });
+                        var addressables = LocalizationAuthoring.Addressables;
+                        if (addressables != null) EditorGUILayout.LabelField("Play mode", addressables.ActivePlayModeDataBuilder?.Name ?? "Missing", Section.CutLabel);
                     }
-                    var pseudo = EditorGUILayout.Toggle("Pseudo (Unity preset)", previewPseudo);
-                    if (pseudo != previewPseudo) previewOutput = null;
-                    previewPseudo = pseudo;
-                    DrawButton("Preview", () => {
-                        previewOutput = null;
-                        if (key == null) throw new InvalidOperationException("Choose a preview key.");
-                        var values = key.args.ToDictionary(argument => argument.name, argument => argument.kind switch {
-                            ArgumentKind.String => (object)previewArguments[argument.name],
-                            ArgumentKind.Integer or ArgumentKind.Count => long.Parse(previewArguments[argument.name], CultureInfo.InvariantCulture),
-                            _ => decimal.Parse(previewArguments[argument.name], CultureInfo.InvariantCulture)
-                        }, StringComparer.Ordinal);
-                        previewOutput = LocalizationPreview.Resolve(settings, key.id, previewLocale, values, previewPseudo);
-                        report = key.path + " / " + previewLocale + " — Editor preview of current authoring values.";
-                    });
-                    DrawButton("Reset preview", () => { previewOutput = null; previewArguments.Clear(); previewPseudo = false; });
-                    if (previewOutput != null) EditorGUILayout.SelectableLabel(previewOutput, EditorStyles.textArea, GUILayout.MinHeight(EditorGUIUtility.singleLineHeight * 3));
-                    DrawButton("Validate catalog and bindings", () => { LocalizationValidation.Invalidate(); report = string.Join("\n", LocalizationValidation.Issues(settings).Select(issue => issue.Message).Concat(LocalizationValidation.BindingErrors())); if (report.Length is 0) report = "Validation passed. Device QA remains separate."; });
                 }
-            }
-            using (var section = Section.Foldout("RiseOn.Localization.Generated", "Generated API", open: false)) {
-                if (section.Open) {
-                    Edit(settings, () => { var ns = EditorGUILayout.TextField("Namespace", settings.generatedNamespace); var output = EditorGUILayout.TextField("Input file", settings.output); return () => { settings.generatedNamespace = ns; settings.output = output; }; });
-                    EditorGUILayout.HelpBox(LocalizationApply.Label + " writes TextKeys, Languages, AssetKeys and typed args beside the declaration input. Choose a folder in the game assembly that uses these keys. Opening settings and building never regenerate this output.", MessageType.Info);
-                    DrawButton("Find selected key usages", () => { report = string.Join("\n", LocalizationReferences.Find(selectedText ?? throw new InvalidOperationException("Select a key."))); });
-                    DrawButton("Find hardcoded text candidates", () => { report = string.Join("\n", AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath).Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)).Where(p => { var asset = AssetDatabase.LoadAssetAtPath<GameObject>(p); return asset != null && (asset.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => !string.IsNullOrWhiteSpace(t.text) && t.GetComponent<LocalizedTmpText>() == null) || asset.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(t => !string.IsNullOrWhiteSpace(t.text) && t.GetComponent<LocalizedLegacyText>() == null)); })); });
+                DrawLanguages(settings); DrawTexts(settings); DrawAssets(settings);
+                using (var section = Section.Foldout("RiseOn.Localization.LocalFontOwnership", "Local font ownership (experimental)", open: false)) {
+                    if (section.Open) {
+                        EditorGUILayout.HelpBox("Opt-in full local Addressables build. Exact font-dependent prefab owners move to base Resources; all locales and source groups remain. Measure total Player size and startup memory before shipping. Choose " + LocalizationApply.Label + " after changes. Remote catalogs, content updates, folder roots and font-dependent scenes are unsupported.", MessageType.Info);
+                        using var ownership = new SerializedObject(settings);
+                        EditorGUILayout.PropertyField(ownership.FindProperty("localFontOwnership"), new GUIContent("Use prepared local font owners"));
+                        if (ownership.ApplyModifiedProperties()) LocalizationValidation.Invalidate();
+                    }
                 }
-            }
-            EditorGUILayout.EndScrollView();
+                using (var section = Section.Foldout("RiseOn.Localization.Presentation", "Additional user-content presentation", open: false)) {
+                    if (section.Open) {
+                        EditorGUILayout.HelpBox("Declare scripts and font roots for native language names or player names that can appear independently of the selected UI language. " + LocalizationApply.Label + " after changes. This does not add selectable languages.", MessageType.Info);
+                        using var serialized = new SerializedObject(settings);
+                        EditorGUILayout.PropertyField(serialized.FindProperty("presentationScripts"));
+                        EditorGUILayout.PropertyField(serialized.FindProperty("presentationFonts"), true);
+                        if (serialized.ApplyModifiedProperties()) LocalizationValidation.Invalidate();
+                    }
+                }
+                using (var section = Section.Foldout("RiseOn.Localization.Exchange", "Import / Export", open: false)) {
+                    if (section.Open) {
+                        EditorGUILayout.HelpBox("Unity Localization Tables: collection menu > Export > CSV / CSV (With Comments) or XLIFF. Import > CSV / CSV (Merge) or XLIFF into collection. Read Unity's Replace/Merge scope. After import: Use table changes, Preview renames, " + LocalizationApply.Label + ". Asset mappings have no CSV/XLIFF exchange in this page.", MessageType.Info);
+                        DrawButton("Open Localization Tables", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Localization Tables"));
+                        DrawButton("Use table changes", () => LocalizationAuthoring.UseTableChanges(settings));
+                        DrawButton("Export character set", () => {
+                            var collection = LocalizationAuthoring.Texts(settings) ?? throw new InvalidOperationException("Create tables first.");
+                            var chars = collection.GenerateCharacterSet(settings.languages.Where(l => l.enabled).Select(l => new UnityEngine.Localization.LocaleIdentifier(l.tag)).ToArray());
+                            chars += "0123456789.,-…\u00A0" + string.Concat(settings.keys.SelectMany(k => k.args).Select(a => a.sample));
+                            var path = EditorUtility.SaveFilePanel("Export character set", "", "LocalizationCharacters.txt", "txt");
+                            if (!string.IsNullOrEmpty(path)) File.WriteAllText(path, new string(chars.Distinct().OrderBy(c => c).ToArray()), new System.Text.UTF8Encoding(false));
+                        });
+                        DrawButton("Open TMP Font Asset Creator", () => EditorApplication.ExecuteMenuItem("Window/TextMeshPro/Font Asset Creator"));
+                    }
+                }
+                DrawTranslation(settings);
+                using (var section = Section.Foldout("RiseOn.Localization.Preview", "Validation / Preview", "Preview reads current table values with temporary scalar samples. It never changes the runtime language, saved selection, or tables.", open: false)) {
+                    if (section.Open) {
+                        ChoiceFieldUtility.Value(new GUIContent("Key"), settings.keys.Select(key => (key.path, key.id)).ToArray(), previewKey, value => { previewKey = value; previewArguments.Clear(); previewOutput = null; });
+                        ChoiceFieldUtility.Value(new GUIContent("Language"), settings.languages.Where(language => language.enabled).Select(language => (language.nativeName, language.tag)).ToArray(), previewLocale, value => { previewLocale = value; previewOutput = null; });
+                        var key = settings.keys.FirstOrDefault(key => key.id == previewKey);
+                        if (key != null) foreach (var argument in key.args) {
+                            if (!previewArguments.TryGetValue(argument.name, out var sample)) sample = argument.sample;
+                            var value = EditorGUILayout.TextField(argument.name + " (" + argument.kind + ")", sample);
+                            if (value != sample) previewOutput = null;
+                            previewArguments[argument.name] = value;
+                        }
+                        var pseudo = EditorGUILayout.Toggle("Pseudo (Unity preset)", previewPseudo);
+                        if (pseudo != previewPseudo) previewOutput = null;
+                        previewPseudo = pseudo;
+                        DrawButton("Preview", () => {
+                            previewOutput = null;
+                            if (key == null) throw new InvalidOperationException("Choose a preview key.");
+                            var values = key.args.ToDictionary(argument => argument.name, argument => argument.kind switch {
+                                ArgumentKind.String => (object)previewArguments[argument.name],
+                                ArgumentKind.Integer or ArgumentKind.Count => long.Parse(previewArguments[argument.name], CultureInfo.InvariantCulture),
+                                _ => decimal.Parse(previewArguments[argument.name], CultureInfo.InvariantCulture)
+                            }, StringComparer.Ordinal);
+                            previewOutput = LocalizationPreview.Resolve(settings, key.id, previewLocale, values, previewPseudo);
+                            report = key.path + " / " + previewLocale + " — Editor preview of current authoring values.";
+                        });
+                        DrawButton("Reset preview", () => { previewOutput = null; previewArguments.Clear(); previewPseudo = false; });
+                        if (previewOutput != null) EditorGUILayout.SelectableLabel(previewOutput, EditorStyles.textArea, GUILayout.MinHeight(EditorGUIUtility.singleLineHeight * 3));
+                        DrawButton("Validate catalog and bindings", () => { LocalizationValidation.Invalidate(); report = string.Join("\n", LocalizationValidation.Issues(settings).Select(issue => issue.Message).Concat(LocalizationValidation.BindingErrors())); if (report.Length is 0) report = "Validation passed. Device QA remains separate."; });
+                    }
+                }
+                using (var section = Section.Foldout("RiseOn.Localization.Generated", "Generated API", open: false)) {
+                    if (section.Open) {
+                        Edit(settings, () => { var ns = EditorGUILayout.TextField("Namespace", settings.generatedNamespace); var output = EditorGUILayout.TextField("Input file", settings.output); return () => { settings.generatedNamespace = ns; settings.output = output; }; });
+                        EditorGUILayout.HelpBox(LocalizationApply.Label + " writes TextKeys, Languages, AssetKeys and typed args beside the declaration input. Choose a folder in the game assembly that uses these keys. Opening settings and building never regenerate this output.", MessageType.Info);
+                        DrawButton("Find selected key usages", () => { report = string.Join("\n", LocalizationReferences.Find(selectedText ?? throw new InvalidOperationException("Select a key."))); });
+                        DrawButton("Find hardcoded text candidates", () => { report = string.Join("\n", AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath).Where(p => p.StartsWith("Assets/", StringComparison.Ordinal)).Where(p => { var asset = AssetDatabase.LoadAssetAtPath<GameObject>(p); return asset != null && (asset.GetComponentsInChildren<TMPro.TMP_Text>(true).Any(t => !string.IsNullOrWhiteSpace(t.text) && t.GetComponent<LocalizedTmpText>() == null) || asset.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(t => !string.IsNullOrWhiteSpace(t.text) && t.GetComponent<LocalizedLegacyText>() == null)); })); });
+                    }
+                }
+            } finally { EditorGUILayout.EndScrollView(); }
         }
         private void DrawLanguages(LocalizationSettings settings) {
             var sourceEpoch = listEpoch;

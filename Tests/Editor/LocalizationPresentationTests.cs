@@ -22,6 +22,15 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(PresentationRequirements.Required(settings), Is.EqualTo(PresentationScripts.Hebrew));
             } finally { UnityEngine.Object.DestroyImmediate(settings); }
         }
+        [Test] public void NativeTextStillRoutesExplicitDirectionAndBidiControls() {
+            Assert.That(PresentationRequirements.Analyze("(123)", false), Is.EqualTo(PresentationScripts.None));
+            Assert.That(PresentationRequirements.RequiresBidi("(123)", TextPresentationDirection.RightToLeft), Is.True);
+            Assert.That(PresentationRequirements.RequiresBidi("A \u202Eabc\u202C", TextPresentationDirection.LeftToRight), Is.True);
+            Assert.That(PresentationRequirements.RequiresBidi("A \u2067(123)\u2069", TextPresentationDirection.FirstStrong), Is.True);
+            Assert.That(PresentationRequirements.RequiresBidi("\U0001E900", TextPresentationDirection.FirstStrong), Is.True);
+            Assert.That(PresentationRequirements.RequiresBidi("Player 123", TextPresentationDirection.FirstStrong), Is.False);
+            Assert.That(PresentationRequirements.RequiresBidi("Player 123", TextPresentationDirection.LeftToRight), Is.False);
+        }
         [Test] public void ContentAnalysisAndPlainNamesDoNotUseTheUiLanguage() {
             Assert.That(PresentationRequirements.Analyze("Shop سلام สวัสดี", false), Is.EqualTo(PresentationScripts.Arabic | PresentationScripts.Thai));
             Assert.That(PresentationRequirements.Analyze("<noparse><اسم></noparse>", true), Is.EqualTo(PresentationScripts.Arabic));
@@ -145,10 +154,14 @@ namespace RiseOn.Localization.Tests {
             var global = TMP_Settings.fallbackFontAssets; var originalGlobal = global.ToArray();
             var data = AssetDatabase.LoadAssetAtPath<FontData>("Assets/RiseOn/Localization/Resources/LocalizationFontData.asset");
             var originalGraph = data.graph; var originalFingerprint = data.fingerprint;
-            var orderedGlobals = originalGlobal.Length >= 2 ? originalGlobal : settings.presentationFonts
-                .Select(root => root.asset).Where(asset => asset != null)
-                .Distinct().OrderBy(Editor.LocalizationAuthoring.GuidOf, StringComparer.Ordinal).Take(2).ToArray();
-            Assert.That(orderedGlobals.Length, Is.GreaterThanOrEqualTo(2), "The scoped fixture needs two distinct real prepared fallback roots");
+            // A project may declare a single root and keep all other faces on its
+            // fallback chain. Reorder only prepared fonts, retaining every existing global.
+            var orderedGlobals = originalGlobal.Where(asset => asset != null).Distinct().ToList();
+            foreach (var entry in data.entries.OrderBy(entry => Editor.LocalizationAuthoring.GuidOf(entry.asset), StringComparer.Ordinal)) {
+                if (orderedGlobals.Count >= 2) break;
+                if (entry.asset != null && !orderedGlobals.Contains(entry.asset)) orderedGlobals.Add(entry.asset);
+            }
+            Assert.That(orderedGlobals.Count, Is.GreaterThanOrEqualTo(2), "The scoped fixture needs two distinct real prepared fallback roots");
             var outputPath = Editor.LocalizationShapingBuild.DictionaryPath;
             var sourcePath = Editor.LocalizationShapingBuild.DictionarySource;
             var outputFile = Physical(outputPath); var sourceFile = Physical(sourcePath);
@@ -173,7 +186,7 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);
                 global.RemoveAt(0);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Removing global membership invalidates the applied input graph");
-                global.Clear(); global.AddRange(orderedGlobals.Reverse());
+                global.Clear(); global.AddRange(orderedGlobals.AsEnumerable().Reverse());
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Has.Some.Contains("fallback/weight graph"), "Changing lookup order invalidates preparation even when the prepared entry set is identical");
                 global.Clear(); global.AddRange(orderedGlobals);
                 Assert.That(Editor.LocalizationPresentationBuild.Errors(settings), Is.Empty);

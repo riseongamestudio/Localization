@@ -60,15 +60,15 @@ namespace RiseOn.Localization {
             source = originalSource; paragraphLevel = options.Direction switch { TextPresentationDirection.RightToLeft => 1, TextPresentationDirection.FirstStrong => 2, _ => 0 }; items.Clear();
             gathering = true; target.textPreprocessor = preprocessor; target.font = original; target.fontSharedMaterial = material;
             try {
-                TmpBidi.SetText(target, logical, false); target.ForceMeshUpdate(true, true);
-                var parsed = target.textInfo.characterInfo.Take(target.textInfo.characterCount).ToArray();
+                TmpBidi.SetText(target, logical, false);
+                var parsed = PresentationRequirements.ParsedCharacters(target, logical);
                 if (hasShapedSource && parsed.Length is 0) throw new InvalidOperationException("Enable the TMP target before presenting shaped localization; its parser has not initialized.");
                 var scalars = parsed.Select(c => (int)(c.textElement?.unicode ?? c.character)).ToArray();
                 var levels = TmpBidi.Levels(scalars, paragraphLevel);
                 // LTR messages without shaped scripts retain the exact native TMP path.
                 // Explicit RTL/isolate-only text still needs UBA and native mirroring.
                 if (!parsed.Any(c => NeedsShaping(c.textElement?.unicode ?? c.character)) && !levels.Any(level => (level & 1) != 0)) return;
-                if (options.RichText) MessageValidation.ValidateShapedTags(logical);
+                if (options.RichText) MessageValidation.ValidateShapedTags(logical, parsed);
                 var layoutError = LayoutError(target);
                 if (layoutError != null) throw new InvalidOperationException(layoutError);
                 if (preprocessor != null) throw new InvalidOperationException("Shaped localization cannot preserve an additional TMP text preprocessor. Remove it from the localized target.");
