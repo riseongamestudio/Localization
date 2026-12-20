@@ -4,10 +4,11 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [4.0.6] - 2026-12-20
+
 ### Changed
 
-- Use Core 7 and Bootstrap 5. Preserve existing Addressables groups during Unity Localization 2 migration.
-- Share shaping payloads and prepare only the sources required by the declared scripts. Keep all locale mappings and fallback identities.
+- Declare Unity Localization 2.0.0 shipped with Unity 6000.7. Use EntityId in the adapter tests and target the same Editor in the verification script.
 
 ## [4.0.5] - 2026-12-20
 
@@ -35,7 +36,6 @@ Notable changes follow Keep a Changelog.
 
 - Use Core 7 and Bootstrap 5. Preserve existing Addressables groups during Unity Localization 2 migration.
 - Share shaping payloads and prepare only the sources required by the declared scripts. Keep all locale mappings and fallback identities.
-
 
 ## [3.3.0] - 2026-12-13
 

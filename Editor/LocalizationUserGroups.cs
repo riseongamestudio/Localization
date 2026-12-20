@@ -1,52 +1,44 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.Localization.Addressables;
 using UnityEngine;
 
 namespace RiseOn.Localization.Editor {
     internal static class LocalizationUserGroups {
-        private static readonly PropertyInfo ResourceResolver = typeof(AddressableGroupRules).GetProperty("ResourceTablesResolver", BindingFlags.Instance | BindingFlags.Public);
-
-        internal static bool Respects(GroupResolver resolver) {
-            if (resolver is PreserveExistingGroupResolver preserved) return preserved.IsConfigured;
-            var property = resolver?.GetType().GetProperty("RespectUserGroups", BindingFlags.Instance | BindingFlags.Public);
-            // An absent option is not proof of safe behavior (Localization 2.0 removed it).
-            return property != null && property.PropertyType == typeof(bool) && property.CanRead && (bool)property.GetValue(resolver);
-        }
+        internal static bool Respects(GroupResolver resolver) =>
+            resolver is PreserveExistingGroupResolver preserved && preserved.IsConfigured;
         internal static bool Respects(AddressableGroupRules rules) {
             return rules != null && Respects(rules.LocaleResolver) && Respects(rules.StringTablesResolver)
                 && Respects(rules.AssetTablesResolver) && Respects(rules.AssetResolver)
-                && (ResourceResolver == null || Respects((GroupResolver)ResourceResolver.GetValue(rules)));
+                && Respects(rules.ResourceTablesResolver);
         }
         private static GroupResolver Preserve(GroupResolver resolver) {
-            if (resolver == null) throw new InvalidOperationException("Localization Group Rules contain a missing resolver. Restore the rules asset before migration.");
+            if (resolver == null) throw new InvalidOperationException("Localization Group Rules contain a missing resolver. Restore the rules asset before configuring group ownership.");
             if (resolver is PreserveExistingGroupResolver preserved) {
-                if (!preserved.IsConfigured) throw new InvalidOperationException("Localization Group Rules contain a damaged preserving resolver. Restore the rules asset before migration.");
+                if (!preserved.IsConfigured) throw new InvalidOperationException("Localization Group Rules contain a damaged preserving resolver. Restore the rules asset before configuring group ownership.");
                 return resolver;
             }
             return new PreserveExistingGroupResolver(resolver);
         }
         internal static void ConfigureCopy(AddressableGroupRules rules) {
             // Validate all resolvers before changing any of them.
-            var all = new[] { rules.LocaleResolver, rules.StringTablesResolver, rules.AssetTablesResolver, rules.AssetResolver };
-            if (ResourceResolver != null) all = all.Concat(new[] { (GroupResolver)ResourceResolver.GetValue(rules) }).ToArray();
+            var all = new[] { rules.LocaleResolver, rules.StringTablesResolver, rules.AssetTablesResolver, rules.AssetResolver, rules.ResourceTablesResolver };
             if (all.Any(r => r == null || r is PreserveExistingGroupResolver preserved && !preserved.IsConfigured))
-                throw new InvalidOperationException("Localization Group Rules contain a missing resolver. Restore the rules asset before migration.");
+                throw new InvalidOperationException("Localization Group Rules contain a missing resolver. Restore the rules asset before configuring group ownership.");
             rules.LocaleResolver = Preserve(rules.LocaleResolver);
             rules.StringTablesResolver = Preserve(rules.StringTablesResolver);
             rules.AssetTablesResolver = Preserve(rules.AssetTablesResolver);
             rules.AssetResolver = Preserve(rules.AssetResolver);
-            if (ResourceResolver != null) ResourceResolver.SetValue(rules, Preserve((GroupResolver)ResourceResolver.GetValue(rules)));
+            rules.ResourceTablesResolver = Preserve(rules.ResourceTablesResolver);
         }
 
         [MenuItem("RiseOn/Tools/Preserve Existing Addressables Groups", priority = 2000)]
-        internal static void Migrate() {
+        internal static void PreserveExistingGroups() {
             var current = AddressableGroupRules.Instance;
             if (Respects(current)) return;
-            // Explicit, persistent migration. Keep the original asset and its resolver policy untouched.
+            // Keep the original asset and its resolver policy untouched.
             var copy = UnityEngine.Object.Instantiate(current);
             try {
                 ConfigureCopy(copy);

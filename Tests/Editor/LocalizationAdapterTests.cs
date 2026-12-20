@@ -59,11 +59,7 @@ namespace RiseOn.Localization.Tests {
                 return result.ToString();
             }
             static string ObjectIdentity(UnityEngine.Object value) {
-#if UNITY_6000_7_OR_NEWER
                 return value.GetEntityId().ToString();
-#else
-                return value.GetInstanceID().ToString();
-#endif
             }
         }
         [Test] public void UnsupportedShapedMeshesFailAtMessageValidation() {

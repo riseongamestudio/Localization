@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Project,
     [Parameter(Mandatory=$true)][string]$Tooling,
-    [string]$Unity='C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe',
+    [string]$Unity='C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Unity.exe',
     [ValidateSet('Compile','Prepare','EditMode','PlayMode','Content','ExistingBuild','Player','Shaping','Final','TextOnly','CompletePrepare')][string]$Operation='Compile',
     [string]$Target='',
     [string]$TestFilter='RiseOn.Localization',

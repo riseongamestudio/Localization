@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Reflection;
 using NUnit.Framework;
 using RiseOn.Localization.Editor;
 using UnityEditor;
@@ -56,13 +55,11 @@ namespace RiseOn.Localization.Tests {
                 var added = restored.AssetResolver.AddToGroup(fresh, null, settings, false);
                 Assert.That(added.parentGroup.Name, Is.EqualTo("Original-custom-name"));
                 Assert.That(added.ReadOnly, Is.False);
-                var resources = typeof(AddressableGroupRules).GetProperty("ResourceTablesResolver", BindingFlags.Instance | BindingFlags.Public);
-                if (resources != null) Assert.That(resources.GetValue(restored), Is.InstanceOf<PreserveExistingGroupResolver>());
+                Assert.That(restored.ResourceTablesResolver, Is.InstanceOf<PreserveExistingGroupResolver>());
             } finally { UnityEngine.Object.DestroyImmediate(original); UnityEngine.Object.DestroyImmediate(copy); UnityEngine.Object.DestroyImmediate(restored); }
         }
         [Test] public void MissingCapabilityAndDamagedWrapperAreNeverAccepted() {
-            var legacyFlag = typeof(GroupResolver).GetProperty("RespectUserGroups", BindingFlags.Instance | BindingFlags.Public);
-            if (legacyFlag == null) Assert.That(LocalizationUserGroups.Respects(new GroupResolver()), Is.False);
+            Assert.That(LocalizationUserGroups.Respects(new GroupResolver()), Is.False);
             Assert.That(LocalizationUserGroups.Respects((GroupResolver)null), Is.False);
             Assert.That(LocalizationUserGroups.Respects(new PreserveExistingGroupResolver()), Is.False);
             var temporary = new Texture2D(1, 1);

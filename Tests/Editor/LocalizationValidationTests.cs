@@ -262,15 +262,11 @@ namespace RiseOn.Localization.Tests {
             var original = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance;
             var rules = UnityEngine.Object.Instantiate(original);
             var resolver = new UnityEditor.Localization.Addressables.GroupResolver();
-            // Localization 1.x exposes the switch; 2.0's unwrapped default resolver no longer preserves existing groups.
-            var respect = resolver.GetType().GetProperty("RespectUserGroups");
-            if (respect != null) respect.SetValue(resolver, false);
             try {
                 rules.AssetResolver = resolver;
                 UnityEditor.Localization.Addressables.AddressableGroupRules.Instance = rules;
                 Assert.That(LocalizationValidation.IntegrationErrors(LocalizationAuthoring.Find()).Any(error => error.Contains("Localization Group Rules")), Is.True);
                 Assert.That(rules.AssetResolver, Is.SameAs(resolver), "Validation must not replace the user's resolver.");
-                if (respect != null) Assert.That(respect.GetValue(resolver), Is.False, "Validation must not enable the legacy switch.");
             } finally {
                 UnityEditor.Localization.Addressables.AddressableGroupRules.Instance = original;
                 UnityEngine.Object.DestroyImmediate(rules);
