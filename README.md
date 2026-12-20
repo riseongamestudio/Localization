@@ -32,7 +32,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 4.0.6 to the manifest:
+Configure RiseOn's registry and add Localization 4.0.7 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 4.0.6 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "4.0.6" }
+  "dependencies": { "com.riseon.localization": "4.0.7" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.6/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.7/CONTRIBUTING.md).
 
 ## Overview
 
@@ -121,6 +121,12 @@ Open Localization Tables uses Unity's CSV/XLIFF workflow. After import, inspect 
 Auto Translation offers Microsoft by default, DeepL Free, Google Basic v2, Google (free, sign in), and Gemini. Google (free, sign in) first uses Sign in to Google for desktop loopback OAuth. The pack requests only `drive.file`, creates a temporary spreadsheet, runs batched `GOOGLETRANSLATE`, reads results, then deletes it through Drive API. Refresh tokens remain in the user's local EditorPrefs; Sign out deletes them. Sheets/Drive quota or HTTP errors stop the report explicitly, without unlimited retries. Check actual provider plan/quota and the text/key/context to be sent before confirming Send. Keys are masked and stored in local EditorPrefs with Clear Key; this is not encrypted storage. Apply catalog declarations, CI, and Players do not translate.
 
 Only empty cells passing token/tag/Smart checks are filled, with Undo. Source/schema/target changes or cancellation prevent stale writes. Errors are reported per cell; there is no paid-service retry. Live provider tests need separate credentials.
+
+## Local font ownership
+
+For a full local Addressables build, open **Project Settings > RiseOn > Localization > Local font ownership**. Enable **Use prepared local font owners**, choose **Apply catalog declarations**, then run **Build Localization Content** for the active platform. The builder compares the original catalog with the prepared catalog and checks each address and subasset before accepting the build.
+
+This option keeps the selected locales and source groups. It moves the exact prefabs that share font references into the base player so the same font can serve TMP and localized content. Compare total player size and startup memory on the target device. Remote catalogs, content updates, folder entries and scenes with font dependencies are unsupported. To return to the previous builder, clear the option and choose **Apply catalog declarations** again.
 
 ## Acceptance limits
 

@@ -42,6 +42,29 @@ namespace RiseOn.Localization.Tests {
             var e = Assert.Throws<InvalidOperationException>(() => LocalizationIssueProvider.Project(Fail()));
             Assert.That(e.Message, Does.Not.Contain("SECRET")); Assert.That(e.InnerException, Is.Null);
         }
+        [Test] public void LocalOwnershipFailureIsProjectableWithoutRepair() {
+            var settings = UnityEngine.ScriptableObject.CreateInstance<LocalizationSettings>();
+            try {
+                settings.localFontOwnership = true;
+                settings.appliedLocalOwners = "retained-preparation";
+                var issue = LocalizationValidation.LocalOwnershipIssue(settings, "PRIVATE Assets/Game/Font.ttf: stale owner");
+                var result = LocalizationIssueProvider.Project(new[] { issue });
+                Assert.That(result.Length, Is.EqualTo(1));
+                Assert.That(result[0].ruleId, Is.EqualTo("localization.local-font-ownership"));
+                Assert.That(result[0].blocking, Is.True);
+                Assert.That(result[0].target, Is.EqualTo("all"));
+                Assert.That(result[0].message, Does.Not.Contain("PRIVATE"));
+                Assert.That(result[0].subject, Is.EqualTo("diagnostic-0"));
+                Assert.That(result[0].id, Does.Not.Contain("Assets"));
+                Assert.That(result[0].edit, Is.Null);
+                Assert.That(result[0].fixes, Is.Empty);
+                Assert.That(issue.Message, Does.Contain("PRIVATE Assets/Game/Font.ttf"));
+                Assert.That(issue.FixLabel, Is.EqualTo(LocalizationApply.Label));
+                Assert.That(issue.Fix, Is.Not.Null);
+                Assert.That(settings.localFontOwnership, Is.True);
+                Assert.That(settings.appliedLocalOwners, Is.EqualTo("retained-preparation"));
+            } finally { UnityEngine.Object.DestroyImmediate(settings); }
+        }
         private static IEnumerable<SettingsIssue> Fail() { yield return new SettingsIssue(BuildTarget.NoTarget, true, "private").WithIdentity("data-catalog", "catalog", "Review catalog."); throw new Exception("SECRET path and identifier"); }
         [Test] public void UntaggedIssueFailsSafelyInsteadOfExportingRawText() {
             var e = Assert.Throws<InvalidOperationException>(() => LocalizationIssueProvider.Project(new[] { new SettingsIssue(BuildTarget.NoTarget, true, "SECRET") }));

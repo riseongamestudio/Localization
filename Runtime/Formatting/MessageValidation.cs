@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine.Localization.SmartFormat;
 using UnityEngine.Localization.SmartFormat.Core.Parsing;
 using UnityEngine.Localization.SmartFormat.Core.Settings;
@@ -92,10 +93,17 @@ namespace RiseOn.Localization {
             }
             if (stack.Count is not 0) throw new FormatException("Rich-text tags are not closed.");
         }
-        internal static void ValidateShapedTags(string value) {
-            // TMP still owns these tags. Reject constructs whose semantic source
-            // spans or separate meshes cannot survive glyph substitution.
+        internal static void ValidateShapedTags(string value, TMP_CharacterInfo[] parsed = null) {
+            // Catalog validation has no TMP instance and keeps its lexical policy.
+            // At runtime, only TMP-consumed markup is subject to this restriction.
+            // A one-unit source span at '<' is literal even if TMP replaced its glyph;
+            // sprite/style expansions and synthetic <br> spans are still markup.
+            var literalStarts = parsed == null ? null : new HashSet<int>(parsed
+                .Where(c => c.elementType == TMP_TextElementType.Character && c.stringLength == 1 &&
+                    c.index >= 0 && c.index < value.Length && value[c.index] == '<')
+                .Select(c => c.index));
             foreach (Match match in Regex.Matches(value, "<(/?)([A-Za-z][A-Za-z0-9-]*)(?:=[^<>]*| [^<>]*)?(/?)>")) {
+                if (literalStarts != null && literalStarts.Contains(match.Index)) continue;
                 var tag = match.Groups[2].Value.ToLowerInvariant();
                 if (tag is not ("b" or "i" or "color" or "alpha" or "size" or "sub" or "sup" or "uppercase" or "lowercase" or "allcaps" or "smallcaps" or "br" or "space" or "nobr" or "noparse" or "align" or "indent" or "line-indent" or "margin" or "margin-left" or "margin-right" or "line-height" or "cspace" or "mspace" or "voffset" or "pos" or "width" or "page"))
                     throw new FormatException("TMP <" + tag + "> cannot be preserved by shaped localization. Remove this tag from the Arabic/Hebrew/Thai translation or use separate native TMP labels.");

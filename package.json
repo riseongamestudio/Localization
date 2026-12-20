@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.localization",
-  "version": "4.0.6",
+  "version": "4.0.7",
   "displayName": "RiseOn Localization",
   "description": "Typed local text and assets backed by Unity Localization",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v4.0.6/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v4.0.7/README.md",
   "author": {
     "name": "RiseOn"
   },

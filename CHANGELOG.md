@@ -4,6 +4,13 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [4.0.7] - 2026-12-20
+
+### Added
+
+- Prepare shared local font assets and validate Addressables catalog coverage before building content.
+- Resolve TMP direction and shaping against parsed characters and retain the source text.
+
 ## [4.0.6] - 2026-12-20
 
 ### Changed

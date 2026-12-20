@@ -57,8 +57,79 @@ namespace RiseOn.Localization {
             >= 0x0E00 and <= 0x0E7F => PresentationScripts.Thai,
             _ => PresentationScripts.None
         };
+        internal static bool RequiresBidi(string text, TextPresentationDirection direction, bool richText = false) {
+            return RequiresBidi(Scalars(text, richText), direction);
+        }
+        internal static bool RequiresBidi(IEnumerable<uint> scalars, TextPresentationDirection direction) {
+            if (direction == TextPresentationDirection.RightToLeft) return true;
+            // Native glyphs can still need UBA (for example an RTL override around Latin).
+            // Reuse the same Unicode classes as layout; do not require shaping payloads.
+            foreach (var scalar in scalars) {
+                var type = Topten.RichTextKit.BidiCharacters.Class((int)scalar);
+                if (type is Topten.RichTextKit.Directionality.R or Topten.RichTextKit.Directionality.AL
+                    or Topten.RichTextKit.Directionality.LRE or Topten.RichTextKit.Directionality.RLE
+                    or Topten.RichTextKit.Directionality.LRO or Topten.RichTextKit.Directionality.RLO
+                    or Topten.RichTextKit.Directionality.PDF or Topten.RichTextKit.Directionality.LRI
+                    or Topten.RichTextKit.Directionality.RLI or Topten.RichTextKit.Directionality.FSI
+                    or Topten.RichTextKit.Directionality.PDI) return true;
+            }
+            return false;
+        }
         internal static PresentationScripts Analyze(string text, bool richText, bool rejectUnsupported = true) {
+            return Analyze(Scalars(text, richText), rejectUnsupported);
+        }
+        internal static PresentationScripts Analyze(IEnumerable<uint> scalars, bool rejectUnsupported = true) {
             var result = PresentationScripts.None;
+            foreach (var scalar in scalars) {
+                if (rejectUnsupported && (scalar is >= 0x0700 and <= 0x074F or >= 0x0780 and <= 0x086F or >= 0x0900 and <= 0x0DFF or >= 0x0F00 and <= 0x109F or >= 0x1780 and <= 0x17FF))
+                    throw new NotSupportedException("This complex script is outside the supported TMP presentation families (Arabic, Hebrew and Thai). Use a renderer with verified support for this script.");
+                result |= Script(scalar);
+            }
+            return result;
+        }
+        // TMP owns markup acceptance, including resource-dependent and malformed
+        // tags. Runtime routing reads its actual semantic character/source spans,
+        // never assumes that a tag-looking substring has been consumed.
+        internal static IEnumerable<uint> ParsedScalars(TMP_Text target, string logical) {
+            foreach (var character in ParsedCharacters(target, logical)) {
+                if (character.elementType == TMP_TextElementType.Sprite) continue;
+                if (character.index >= 0 && character.index < logical.Length) {
+                    var source = logical[character.index];
+                    // TMP may already have substituted a missing glyph. Its source
+                    // span still owns routing; do not let the replacement hide the
+                    // original script or a malformed visible surrogate.
+                    if (char.IsSurrogate(source)) { yield return (uint)char.ConvertToUtf32(logical, character.index); continue; }
+                    if (character.stringLength == 1 && (source != '<' || character.character == '<')) { yield return source; continue; }
+                }
+                yield return character.textElement?.unicode ?? character.character;
+            }
+        }
+        // GetTextInfo publishes a post-layout count. Ellipsis/truncation and
+        // reveal limits must never hide source from routing or UTF-16 validation.
+        // Ask the same real TMP parser for a complete, non-rendering semantic
+        // stream, then restore every temporary layout setting before returning.
+        internal static TMP_CharacterInfo[] ParsedCharacters(TMP_Text target, string logical) {
+            var overflow = target.overflowMode; var autoSize = target.enableAutoSizing;
+            var size = target.fontSize; var characters = target.maxVisibleCharacters;
+            var words = target.maxVisibleWords; var lines = target.maxVisibleLines;
+            var first = target.firstVisibleCharacter; var page = target.pageToDisplay;
+            var wrapping = target.textWrappingMode;
+            try {
+                target.overflowMode = TextOverflowModes.Overflow; target.enableAutoSizing = false;
+                target.maxVisibleCharacters = int.MaxValue; target.maxVisibleWords = int.MaxValue;
+                target.maxVisibleLines = int.MaxValue; target.firstVisibleCharacter = 0; target.pageToDisplay = 1;
+                target.textWrappingMode = TextWrappingModes.NoWrap;
+                var info = target.GetTextInfo(logical);
+                return info.characterInfo.Take(info.characterCount).ToArray();
+            } finally {
+                target.overflowMode = overflow; target.fontSize = size; target.enableAutoSizing = autoSize;
+                target.maxVisibleCharacters = characters; target.maxVisibleWords = words;
+                target.maxVisibleLines = lines; target.firstVisibleCharacter = first; target.pageToDisplay = page;
+                target.textWrappingMode = wrapping;
+            }
+        }
+        // Script and bidi routing must inspect the same visible source, including noparse literals.
+        private static IEnumerable<uint> Scalars(string text, bool richText) {
             var literal = false;
             for (var index = 0; index < text.Length;) {
                 if (richText && text[index] is '<') {
@@ -74,11 +145,8 @@ namespace RiseOn.Localization {
                     }
                 }
                 var scalar = (uint)char.ConvertToUtf32(text, index);
-                if (rejectUnsupported && (scalar is >= 0x0700 and <= 0x074F or >= 0x0780 and <= 0x086F or >= 0x0900 and <= 0x0DFF or >= 0x0F00 and <= 0x109F or >= 0x1780 and <= 0x17FF))
-                    throw new NotSupportedException("This complex script is outside the supported TMP presentation families (Arabic, Hebrew and Thai). Use a renderer with verified support for this script.");
-                result |= Script(scalar); index += scalar > 0xFFFF ? 2 : 1;
+                yield return scalar; index += scalar > 0xFFFF ? 2 : 1;
             }
-            return result;
         }
     }
     internal static class PresentationPreparation {
@@ -162,10 +230,18 @@ namespace RiseOn.Localization {
             try {
                 if (preparedGeneration.HasValue && (preparedGeneration.Value != PresentationPreparation.PreparedGeneration || prepared == null || font == null))
                     throw new InvalidOperationException("Presentation roots changed. Dispose this owner and bind again.");
-                var scripts = PresentationRequirements.Analyze(text, options.RichText);
-                PresentationPreparation.Require(scripts);
                 target.richText = options.RichText;
-                if (scripts != PresentationScripts.None) {
+                IEnumerable<uint> visible = null;
+                if (options.RichText && text.IndexOf('<') >= 0) {
+                    // A previous shaping adapter is not the source parser. Restore
+                    // the owner graph before asking TMP which source is visible.
+                    ReleaseShaping();
+                    visible = PresentationRequirements.ParsedScalars(target, text).ToArray();
+                }
+                var scripts = visible == null ? PresentationRequirements.Analyze(text, options.RichText) : PresentationRequirements.Analyze(visible);
+                PresentationPreparation.Require(scripts);
+                var bidi = visible == null ? PresentationRequirements.RequiresBidi(text, options.Direction, options.RichText) : PresentationRequirements.RequiresBidi(visible, options.Direction);
+                if (scripts != PresentationScripts.None || bidi) {
                     if (!target.isActiveAndEnabled) throw new InvalidOperationException("Enable the TMP target before presenting shaped text.");
                     if (shaping == null && prepared != null && prepared != font) {
                         preparedMaterial = TmpMaterials.Derive(material != null ? material : prepared.material, prepared.material);

@@ -56,10 +56,15 @@ namespace RiseOn.Localization.Editor {
                 else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "keys").WithPrivateIdentity("data-catalog", "Review catalog declarations, translations and asset mappings."));
             }
             if (!string.IsNullOrEmpty(settings.appliedContent) && settings.appliedContent != LocalizationAuthoring.ContentHash(settings)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity table/content values changed since " + LocalizationApply.Label + ", including edits or CSV/XLIFF imports. Use table changes reads the current keys by identity, then Preview renames and " + LocalizationApply.Label + ". Values are never restored from a second catalog.", "Use table changes", () => LocalizationAuthoring.UseTableChanges(settings)).WithIdentity("content-changed", "catalog", "Review table changes and apply the catalog."));
+            foreach (var error in LocalOwnerIntegration.Errors(settings)) issues.Add(LocalOwnershipIssue(settings, error));
             if (settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated declarations are stale or edited. Preview renames before " + LocalizationApply.Label + ".", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)).WithIdentity("schema-stale", "catalog", "Review and regenerate catalog declarations."));
             if (!File.Exists(LocalizationCodeGeneration.Output(settings)) || settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)))) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated C# is missing or modified. " + LocalizationApply.Label + " explicitly to regenerate it after reviewing the schema.", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)).WithIdentity("code-stale", "catalog", "Review and regenerate catalog C# declarations."));
             return fresh ? issues : cached = issues;
         }
+        // Keep private asset paths in the local UI while allowing read-only AI collection.
+        internal static SettingsIssue LocalOwnershipIssue(LocalizationSettings settings, string error) =>
+            new SettingsIssue(BuildTarget.NoTarget, true, error, LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings))
+                .WithPrivateIdentity("local-font-ownership", "Review prepared local font ownership and apply the catalog explicitly.");
         internal static IEnumerable<string> DataErrors(LocalizationSettings settings) {
             var errors = new List<string>();
             if (settings == null) { errors.Add("Create Localization settings."); return errors; }

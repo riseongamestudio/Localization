@@ -18,8 +18,8 @@
     "RiseOn.Debug.Editor"
   ],
   "defineConstraints": [
-    "UNITY_INCLUDE_TESTS",
-    "ODIN_INSPECTOR_4_1"
+    "ODIN_INSPECTOR_4_1",
+    "UNITY_INCLUDE_TESTS"
   ],
   "includePlatforms": [
     "Editor"
