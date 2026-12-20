@@ -37,7 +37,7 @@ namespace RiseOn.Localization.Tests {
             Assert.That(added.parentGroup.Name, Is.EqualTo("New assets"));
             Assert.That(added.ReadOnly, Is.True);
         }
-        [Test] public void MigrationCopyPreservesOriginalAndRoundTripsSerializedFallbackPolicy() {
+        [Test] public void ConfiguredCopyPreservesOriginalAndRoundTripsSerializedFallbackPolicy() {
             var original = ScriptableObject.CreateInstance<AddressableGroupRules>();
             var copy = UnityEngine.Object.Instantiate(original);
             var restored = ScriptableObject.CreateInstance<AddressableGroupRules>();
