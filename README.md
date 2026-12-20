@@ -1,6 +1,6 @@
 # RiseOn Localization
 
-Developers use typed keys to resolve text, select languages, and bind fonts/sprites on Unity Localization 1.5.14. Content authors declare keys and edit tables in **Project Settings > RiseOn > Localization**.
+Developers use typed keys to resolve text, select languages, and bind fonts/sprites on Unity Localization 2.0.0. Content authors declare keys and edit tables in **Project Settings > RiseOn > Localization**.
 
 ## Contents
 
@@ -20,19 +20,19 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 | Dependency | Version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3.19f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
+| Unity | 6000.7.0f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
 | Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1 |
-| com.unity.localization | 1.5.14 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
+| com.unity.localization | 2.0.0 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
 | com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
-| com.unity.ugui | 2.0.0 | Automatic, package.json | Text/TMP and Image bindings |
-| com.riseon.core | 7.0.0 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
-| com.riseon.bootstrap | 5.0.0 | Automatic, RiseOn registry | BootStep lifecycle |
-| com.riseon.debug | 4.0.0 | Automatic, RiseOn registry | Developer commands |
-| com.riseon.notifications | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
+| com.unity.ugui | 2.7.0 | Automatic, package.json | Text/TMP and Image bindings |
+| com.riseon.core | 8.0.19 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
+| com.riseon.bootstrap | 6.0.11 | Automatic, RiseOn registry | BootStep lifecycle |
+| com.riseon.debug | 5.0.8 | Automatic, RiseOn registry | Developer commands |
+| com.riseon.notification | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
+Configure RiseOn's registry and add Localization 4.0.6 to the manifest:
 
 <!-- riseon:self-install -->
 ```json
@@ -41,14 +41,14 @@ Configure RiseOn's registry and add Localization 3.3.0 to the manifest:
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
   ],
-  "dependencies": { "com.riseon.localization": "4.0.0" }
+  "dependencies": { "com.riseon.localization": "4.0.6" }
 }
 ```
 <!-- /riseon:self-install -->
 
 For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v3.3.0/CONTRIBUTING.md).
+The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.6/CONTRIBUTING.md).
 
 ## Overview
 
@@ -90,7 +90,7 @@ Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is
 | [Bindings](Runtime/Binding/README.md) | LocalizedTmpText, LocalizedLegacyText, LocalizedImage; Bind(key, args) for changing data |
 | [Catalog](Runtime/Catalog/README.md) | Tables, mappings, ownership |
 | [Selection](Runtime/Selection/README.md) | Auto/explicit, read-only native preferences |
-| [Notification](Runtime/Notifications/README.md) | Optional source resolving title/body/locale at one Version |
+| [Notification](Runtime/Notification/README.md) | Optional source resolving title/body/locale at one Version |
 
 Binding failures clear text and retain their cause. Bindings acquire independent asset leases and restore original fonts/materials/sprites before releasing on disable/destroy. String arguments escape angle brackets so player data does not become rich tags. `LocalizedTmpText` performs OpenType shaping through HarfBuzz and Thai dictionary word breaks using zero-width spaces; tables remain logical Unicode. TMP presentation enables mark/mkmk GPOS while preserving game features and restores the original feature list on release. Fonts need appropriate glyphs and GPOS tables. Apply catalog declarations prepares glyph-addressable font banks and a Resources font-data asset under Assets/RiseOn/Localization; keep these generated assets in the game project and rerun the action after changing font files. No font parser or shaping tables are maintained by the game. Players with neither shaped locales nor declared shaped user content exclude HarfBuzz automatically; Thai locales or declared Thai user content include the dictionary. See the [TMP state and validation limits](Documentation~/Shaping.md#tmp-state-and-validation) before using rich text or reveal effects in shaped labels. The game still mirrors layout, alignment, button order, and touch regions when `IsRightToLeft` is true.
 

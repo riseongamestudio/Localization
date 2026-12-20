@@ -119,11 +119,11 @@ namespace RiseOn.Localization.Tests {
                 root = new GameObject("Base", typeof(RectTransform)); root.SetActive(false);
                 var binding = root.AddComponent<LocalizedImage>(); binding.target = root.AddComponent<Image>();
                 binding.key = inherited ? new AssetKey<Sprite>(key.id) : default;
-                var prefab = PrefabUtility.SaveAsPrefabAsset(root, basePath);
-                instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                var prefab = UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, basePath);
+                instance = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab);
                 if (!inherited) {
                     var overridden = instance.GetComponent<LocalizedImage>(); overridden.key = new AssetKey<Sprite>(key.id);
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(overridden);
+                    UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(overridden);
                 }
                 if (inScene) {
                     scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Additive);
@@ -132,10 +132,10 @@ namespace RiseOn.Localization.Tests {
                     UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true); instance = null; scene = default;
                     Assert.That(EditorBuildSettings.scenes.Any(build => build.enabled && build.path == consumerPath), Is.False);
                 } else {
-                    var variant = PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
+                    var variant = UnityEditor.PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
                     if (kind is "NestedVariant") {
-                        nested = (GameObject)PrefabUtility.InstantiatePrefab(variant);
-                        PrefabUtility.SaveAsPrefabAsset(nested, consumerPath);
+                        nested = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(variant);
+                        UnityEditor.PrefabUtility.SaveAsPrefabAsset(nested, consumerPath);
                     }
                     Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(consumerPath).GetComponent<LocalizedImage>().key.id, Is.EqualTo(key.id));
                 }
@@ -203,7 +203,7 @@ namespace RiseOn.Localization.Tests {
             try {
                 var binding = root.AddComponent<LocalizedImage>(); binding.key = new AssetKey<Sprite>(LocalizationAcceptance.SpriteId);
                 var script = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(binding)));
-                PrefabUtility.SaveAsPrefabAsset(root, path);
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, path);
                 File.WriteAllText(path, File.ReadAllText(path).Replace(script, "abcdefabcdefabcdefabcdefabcdefab"));
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
                 var error = Assert.Throws<InvalidOperationException>(() => LocalizationReferences.Find(LocalizationAcceptance.SpriteId).ToArray());
@@ -220,7 +220,7 @@ namespace RiseOn.Localization.Tests {
                 var second = child.AddComponent<LocalizedLegacyText>(); second.target = first.target; second.key = first.key;
                 var raw = child.AddComponent<LocalizeStringEvent>();
                 raw.StringReference.TableReference = new Guid(LocalizationAuthoring.Find().stringCollection);
-                PrefabUtility.SaveAsPrefabAsset(root, Folder + "/Duplicate.prefab");
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, Folder + "/Duplicate.prefab");
                 var errors = LocalizationValidation.BindingErrors().ToArray();
                 Assert.That(errors.Any(error => error.Contains("two RiseOn bindings")), Is.True);
                 Assert.That(errors.Any(error => error.Contains("raw LocalizeStringEvent")), Is.True);
@@ -259,12 +259,18 @@ namespace RiseOn.Localization.Tests {
             } finally { LocalizationAuthoring.SetAsset(settings, key, "vi", sprite); }
         }
         [Test] public void GlobalResolverConflictIsReportedWithoutChangingIt() {
-            var resolver = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance.AssetResolver; var before = resolver.RespectUserGroups;
+            var original = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance;
+            var rules = UnityEngine.Object.Instantiate(original);
+            var resolver = new UnityEditor.Localization.Addressables.GroupResolver();
             try {
-                resolver.RespectUserGroups = false;
+                rules.AssetResolver = resolver;
+                UnityEditor.Localization.Addressables.AddressableGroupRules.Instance = rules;
                 Assert.That(LocalizationValidation.IntegrationErrors(LocalizationAuthoring.Find()).Any(error => error.Contains("Localization Group Rules")), Is.True);
-                Assert.That(resolver.RespectUserGroups, Is.False);
-            } finally { resolver.RespectUserGroups = before; }
+                Assert.That(rules.AssetResolver, Is.SameAs(resolver), "Validation must not replace the user's resolver.");
+            } finally {
+                UnityEditor.Localization.Addressables.AddressableGroupRules.Instance = original;
+                UnityEngine.Object.DestroyImmediate(rules);
+            }
         }
         [Test] public void MissingTableAddressableIsAnIssueWithoutAnExceptionOrAutomaticRepair() {
             var settings = LocalizationAuthoring.Find();

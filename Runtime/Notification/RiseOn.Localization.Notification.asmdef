@@ -1,0 +1,20 @@
+{
+  "name": "RiseOn.Localization.Notification",
+  "rootNamespace": "RiseOn.Localization.Notification",
+  "references": [
+    "RiseOn.Localization",
+    "RiseOn.Notification",
+    "RiseOn.Core"
+  ],
+  "defineConstraints": [
+    "LOCALIZATION_SUPPORT_NOTIFICATIONS",
+    "ODIN_INSPECTOR_4_1"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.riseon.notification",
+      "expression": "0.0.0",
+      "define": "LOCALIZATION_SUPPORT_NOTIFICATIONS"
+    }
+  ]
+}

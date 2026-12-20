@@ -8,10 +8,10 @@ namespace RiseOn.Localization.Editor {
     internal static class LocalizationPresentationBuild {
         internal static string MappingStamp(IEnumerable<FontData.Mapping> mappings) => mappings == null ? "\nmissing-mappings" : string.Concat(mappings.Select(row =>
             "\nfont:" + row.address + ":" + row.localId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + LocalizationAuthoring.GuidOf(row.asset)));
-        internal static string Fingerprint(FontData data) => LocalizationAuthoring.Hash(data.graph + MappingStamp(data.mappings) + "\n" + data.thaiSource + "\n" + data.thaiDictionary + "\n" + string.Join("\n", data.entries.OrderBy(row => AssetDatabase.GetAssetPath(row.asset), StringComparer.Ordinal).Select(row =>
+        internal static string Fingerprint(FontData data) => LocalizationAuthoring.Hash("payload-format:" + data.payloadVersion + "\n" + data.graph + MappingStamp(data.mappings) + "\n" + data.thaiSource + "\n" + data.thaiDictionary + "\n" + string.Join("\n", (data.payloads ?? new List<FontData.Payload>()).Select((row, index) => index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + row.identity + ":" + LocalizationAuthoring.Hash(Convert.ToBase64String(row.bytes ?? Array.Empty<byte>())))) + "\n" + string.Join("\n", data.entries.OrderBy(row => AssetDatabase.GetAssetPath(row.asset), StringComparer.Ordinal).Select(row =>
             AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(row.asset)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.asset)) + ":" +
             AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.source)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.glyphSource)) + ":" +
-            AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.upperGlyphSource)) + ":" + LocalizationAuthoring.Hash(Convert.ToBase64String(row.bytes ?? Array.Empty<byte>())))));
+            AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.upperGlyphSource)) + ":payload=" + row.payloadIndex)));
         internal static IEnumerable<string> DeclarationErrors(LocalizationSettings settings) {
             if (settings.presentationScripts != PresentationScripts.None && settings.presentationFonts.Count == 0) yield return "Declare at least one font root for additional user-content scripts.";
             foreach (var pair in new[] { (PresentationScripts.Arabic, "بَ"), (PresentationScripts.Hebrew, "אְ"), (PresentationScripts.Thai, "ท่") }) {
@@ -53,10 +53,12 @@ namespace RiseOn.Localization.Editor {
             else if (data != null && (data.mappings == null || !data.mappings.Select(row => (row.address, row.localId, row.asset))
                 .SequenceEqual(mappings.Select(row => (row.address, row.localId, row.asset)))))
                 yield return "Localized TMP font mappings changed. " + LocalizationApply.Label + ".";
-            var discovered = LocalizationFontData.Discover(out var graph);
-            if (data != null && (data.graph != graph || !new HashSet<TMP_FontAsset>(discovered).SetEquals(data.entries.Select(row => row.asset))))
+            var discovered = LocalizationFontData.Discover(out var graph, out var reachable);
+            if (data != null && !new HashSet<TMP_FontAsset>(reachable).SetEquals(data.entries.Select(row => row.asset)))
+                yield return "Native presentation graph identities changed; " + LocalizationApply.Label + ".";
+            if (data != null && (data.graph != graph || !new HashSet<TMP_FontAsset>(discovered).SetEquals(data.entries.Where(row => row.payloadIndex >= 0).Select(row => row.asset))))
                 yield return "Presentation preparation roots or fallback/weight graph changed; " + LocalizationApply.Label + ".";
-            if (data == null || data.declaration != PresentationRequirements.Encode(settings) || data.fingerprint != settings.appliedPresentation || data.fingerprint != Fingerprint(data))
+            if (data == null || data.payloadVersion != FontData.PayloadFormatVersion || data.declaration != PresentationRequirements.Encode(settings) || data.fingerprint != settings.appliedPresentation || data.fingerprint != Fingerprint(data))
                 yield return "Presentation font data or its source graph changed; " + LocalizationApply.Label + ".";
             if ((PresentationRequirements.Required(settings) & PresentationScripts.Thai) != 0) {
                 var source = AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>(LocalizationShapingBuild.DictionarySource);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -173,7 +173,7 @@ namespace RiseOn.Localization.Editor {
             var created = entry == null;
             if (created) Addressables.CreateOrMoveEntry(GuidOf(asset), Group(settings), false, true);
             collection.AddAssetToTable(table, key.entry, asset, true);
-            // Localization 1.5.14 writes Data.Localized without clearing the entry's cached GUID/sub-asset.
+            // The table writes Data.Localized directly. The Address setter also clears the cached GUID and sub-asset.
             var mapped = table.GetEntry(key.entry);
             mapped.Address = mapped.Address;
             Remember(settings, asset, created, false);
@@ -184,11 +184,10 @@ namespace RiseOn.Localization.Editor {
             EditorUtility.SetDirty(settings); DeferredSave.Request(settings); LocalizationValidation.Invalidate();
         }
         internal static bool RespectsUserGroups() {
-            var rules = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance;
-            return rules.LocaleResolver.RespectUserGroups && rules.StringTablesResolver.RespectUserGroups && rules.AssetTablesResolver.RespectUserGroups && rules.AssetResolver.RespectUserGroups;
+            return LocalizationUserGroups.Respects(UnityEditor.Localization.Addressables.AddressableGroupRules.Instance);
         }
         private static void RequireUserGroups() {
-            if (!RespectsUserGroups()) throw new InvalidOperationException("Open Localization Group Rules and enable Respect User Groups for each resolver before changing pack content. Global rules remain under Unity/game ownership.");
+            if (!RespectsUserGroups()) throw new InvalidOperationException("Localization Group Rules must preserve existing groups before changing pack content. Run RiseOn/Tools/Preserve Existing Addressables Groups to configure a copy of the active rules.");
         }
         internal static Type AssetType(LocalizedAssetKind kind) { return kind switch { LocalizedAssetKind.Sprite => typeof(Sprite), LocalizedAssetKind.TmpFont => typeof(TMPro.TMP_FontAsset), _ => typeof(Font) }; }
         internal static Object MappedAsset(AssetTable table, long entryId, Type type) {

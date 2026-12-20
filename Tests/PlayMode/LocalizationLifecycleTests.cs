@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 using Backend = UnityEngine.Localization.Settings.LocalizationSettings;
 
 namespace RiseOn.Localization.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class LocalizationLifecycleTests {
         private const string Hello = "11111111111111111111111111111111";
         private const string Vi = "44444444444444444444444444444444";
@@ -57,7 +57,7 @@ namespace RiseOn.Localization.Tests {
         }
         [UnityTest] public IEnumerator LocalizationStepRunsThroughBootstrapperHarness() {
             LocalizationSdk.Reset(false);
-            using var harness = new RiseOn.Bootstrapper.Testing.BootHarness(null, RiseOn.Bootstrapper.AddressablesSdk.Boot, LocalizationSdk.Boot);
+            using var harness = new RiseOn.Bootstrap.Testing.BootHarness(null, RiseOn.Bootstrap.AddressablesSdk.Boot, LocalizationSdk.Boot);
             harness.Start();
             var deadline = Time.realtimeSinceStartupAsDouble + 30;
             while (!harness.Completed.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) { harness.Tick(); yield return null; }

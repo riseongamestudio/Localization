@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Localization.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class LocalizationPresentationLifecycleTests {
         [TearDown] public void TearDown() { LocalizationSdk.ResetStatics(); }
         [UnityTest] public IEnumerator ResourceOnlyPreparationCoalescesAndCallerCancellationDoesNotCancelAnother() {

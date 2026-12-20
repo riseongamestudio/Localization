@@ -12,17 +12,7 @@ namespace RiseOn.Localization.Editor {
         internal static void Write(LocalizationSettings settings, string input) {
             var folder = Path.GetFullPath("Library/RiseOn/LocalizationGenerator"); Directory.CreateDirectory(folder);
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(LocalizationSdk).Assembly).resolvedPath;
-            var contents = EditorApplication.applicationContentsPath;
-            var data = Application.platform switch {
-                RuntimePlatform.WindowsEditor => contents,
-                RuntimePlatform.OSXEditor => Path.Combine(contents, "Resources/Scripting"),
-                RuntimePlatform.LinuxEditor => contents,
-                _ => throw new PlatformNotSupportedException("Localization code generation requires a Unity Editor platform.")
-            };
-            var compiler = Path.Combine(data, "DotNetSdkRoslyn");
-            var runtime = Path.Combine(data, "NetCoreRuntime");
-            var dotnet = Path.Combine(runtime, Application.platform is RuntimePlatform.WindowsEditor ? "dotnet.exe" : "dotnet");
-            var framework = Directory.GetDirectories(Path.Combine(runtime, "shared/Microsoft.NETCore.App")).Single();
+            var (dotnet, compiler, framework) = RiseOn.Core.Editor.UnityScriptingTools.Resolve();
             var generator = Path.Combine(package, "Runtime/Analyzer/RiseOn.Localization.Generator.dll");
             var source = Path.Combine(package, "Editor/CodeGeneration~/Emit.cs");
             var executable = Path.Combine(folder, "LocalizationEmit.dll");

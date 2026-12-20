@@ -4,6 +4,34 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [4.0.6] - 2026-12-20
+
+### Changed
+
+- Declare Unity Localization 2.0.0 shipped with Unity 6000.7. Use EntityId in the adapter tests and target the same Editor in the verification script.
+
+## [4.0.5] - 2026-12-20
+
+### Fixed
+
+- Correct the singular Notification localization adapter and assembly names for the Unity 6.7 package graph.
+
+
+## [4.0.4] - 2026-12-20
+
+### Fixed
+
+- Rename the optional notification localization adapter and assemblies to the canonical singular Notification API.
+
+
+## [4.0.3] - 2026-12-20
+
+### Fixed
+
+- Use Unity Localization 2.0.0 on Unity 6000.7 and declare the matching Addressables 4.2.0 and Scriptable Build Pipeline 4.0.3 closure. This removes the stale 1.5.14 dependency that pulled the incompatible Unity Localization API.
+
+## [4.0.1] - 2026-12-19
+
 ### Changed
 
 - Use Core 7 and Bootstrap 5. Preserve existing Addressables groups during Unity Localization 2 migration.

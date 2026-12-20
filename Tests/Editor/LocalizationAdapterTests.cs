@@ -52,11 +52,14 @@ namespace RiseOn.Localization.Tests {
                 var info = target.textInfo; var result = new System.Text.StringBuilder();
                 result.Append(target.preferredWidth.ToString("R")).Append('|').Append(target.preferredHeight.ToString("R"));
                 result.Append('|').Append(info.characterCount).Append('|').Append(info.lineCount).Append('|').Append(info.wordCount).Append('|').Append(info.linkCount);
-                foreach (var c in info.characterInfo.Take(info.characterCount)) result.Append('|').Append(c.character).Append(':').Append(c.index).Append(':').Append(c.stringLength).Append(':').Append(c.lineNumber).Append(':').Append(c.fontAsset.GetInstanceID()).Append(':').Append(c.textElement.glyphIndex);
+                foreach (var c in info.characterInfo.Take(info.characterCount)) result.Append('|').Append(c.character).Append(':').Append(c.index).Append(':').Append(c.stringLength).Append(':').Append(c.lineNumber).Append(':').Append(ObjectIdentity(c.fontAsset)).Append(':').Append(c.textElement.glyphIndex);
                 foreach (var link in info.linkInfo.Take(info.linkCount)) result.Append('|').Append(link.GetLinkID()).Append(':').Append(link.GetLinkText());
                 foreach (var mesh in info.meshInfo.Take(info.materialCount)) for (var i=0;i<mesh.vertexCount;i++) result.Append('|').Append(mesh.vertices[i].ToString("R")).Append(':').Append(mesh.colors32[i]);
-                foreach (var mat in target.fontSharedMaterials) result.Append('|').Append(mat.GetInstanceID()).Append(':').Append(mat.GetFloat("_OutlineWidth")).Append(':').Append(mat.GetColor("_FaceColor"));
+                foreach (var mat in target.fontSharedMaterials) result.Append('|').Append(ObjectIdentity(mat)).Append(':').Append(mat.GetFloat("_OutlineWidth")).Append(':').Append(mat.GetColor("_FaceColor"));
                 return result.ToString();
+            }
+            static string ObjectIdentity(UnityEngine.Object value) {
+                return value.GetEntityId().ToString();
             }
         }
         [Test] public void UnsupportedShapedMeshesFailAtMessageValidation() {
@@ -77,7 +80,7 @@ namespace RiseOn.Localization.Tests {
                 var target = owner.AddComponent<TextMeshProUGUI>(); target.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/LocalizationReview/notosansarabic.asset"); target.fontStyle = FontStyles.Underline;
                 var binding = owner.AddComponent<LocalizedTmpText>(); binding.target = target; binding.key = new TextKey(LocalizationAcceptance.Hello);
                 _ = Editor.LocalizationValidation.BindingErrors(true).ToArray();
-                PrefabUtility.SaveAsPrefabAsset(canvas, path);
+                UnityEditor.PrefabUtility.SaveAsPrefabAsset(canvas, path);
                 Assert.That(Editor.LocalizationValidation.BindingErrors(true).Any(e => e.Contains(path) && e.Contains("decoration meshes")), Is.True);
                 Assert.That(Assert.Throws<InvalidOperationException>(() => Editor.LocalizationAuthoring.Apply(settings)).Message, Does.Contain("decoration meshes"));
                 target.fontStyle = FontStyles.Normal; target.maxVisibleCharacters = 3;

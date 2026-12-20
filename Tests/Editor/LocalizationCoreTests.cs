@@ -98,9 +98,9 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(translated.Count(c => c is '|'), Is.EqualTo(5));
             } finally { parsed.ReleaseToPool(); }
         }
-        [Test] public void TranslationRejectsLostMarkers() {
+        [Test] public async Task TranslationRejectsLostMarkers() {
             var parsed = MessageValidation.Parse("Buy {price}");
-            try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed,"en","vi",(_,_) => Task.FromResult("Mua"))); }
+            try { await ThrowsExactlyAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed,"en","vi",(_,_) => Task.FromResult("Mua"))); }
             finally { parsed.ReleaseToPool(); }
         }
         [TestCase("zh-Hans", "zh-CN")][TestCase("zh-Hant", "zh-TW")][TestCase("zh-TW", "zh-TW")]
@@ -108,9 +108,9 @@ namespace RiseOn.Localization.Tests {
             Assert.That(Editor.GoogleSheetsTranslation.Language(locale), Is.EqualTo(expected));
         }
         [TestCase("#ERROR!")][TestCase("#VALUE!")][TestCase("#N/A")]
-        public void TranslationRejectsSheetsCellErrors(string error) {
+        public async Task TranslationRejectsSheetsCellErrors(string error) {
             var parsed = MessageValidation.Parse("Buy this");
-            try { Assert.ThrowsAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed, "en", "vi", (_, _) => Task.FromResult(error))); }
+            try { await ThrowsExactlyAsync<FormatException>(async () => await Editor.LocalizationTranslation.TranslateFormat(parsed, "en", "vi", (_, _) => Task.FromResult(error))); }
             finally { parsed.ReleaseToPool(); }
         }
         [Test] public async Task HashPrefixedLabelsRemainValidLocalizationText() {
@@ -129,6 +129,15 @@ namespace RiseOn.Localization.Tests {
                 settings.languages[1].enabled = true;
                 Assert.That(Editor.LocalizationValidation.DataErrors(settings).Any(error => error.Contains("Unsupported CLDR")), Is.True);
             } finally { UnityEngine.Object.DestroyImmediate(settings); }
+        }
+        private static async Task<T> ThrowsExactlyAsync<T>(Func<Task> action) where T : Exception {
+            try { await action(); }
+            catch (Exception error) {
+                Assert.That(error, Is.TypeOf<T>());
+                return (T)error;
+            }
+            Assert.Fail("Expected " + typeof(T).FullName);
+            return null;
         }
         private static LocalizationSettings MakeSettings(params string[] tags) {
             var settings = ScriptableObject.CreateInstance<LocalizationSettings>(); settings.languages.Clear();
