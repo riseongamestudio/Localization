@@ -4,6 +4,13 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+## [4.0.8] - 2026-12-20
+
+### Added
+
+- Add typed headless settings, validation, preview, Apply and content-build actions with stale/no-op/readback guards.
+- Pin RiseOn Core 8.0.21.
+
 ## [4.0.7] - 2026-12-20
 
 ### Added
