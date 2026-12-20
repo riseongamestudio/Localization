@@ -269,14 +269,18 @@ namespace RiseOn.Localization.Editor {
             File.WriteAllText(settings.output, input, new UTF8Encoding(false));
             LocalizationCodeGeneration.Write(settings, input);
             AssetDatabase.ImportAsset(LocalizationCodeGeneration.Output(settings));
-            AssetDatabase.SaveAssets(); AssetDatabase.ImportAsset(settings.output);
+            foreach (var collection in Collections(settings)) {
+                if (collection.SharedData) AssetDatabase.SaveAssetIfDirty(collection.SharedData);
+                foreach (var table in collection.Tables) AssetDatabase.SaveAssetIfDirty(table.asset);
+            }
+            AssetDatabase.ImportAsset(settings.output);
             settings.appliedSchema = input;
             settings.appliedContent = ContentHash(settings);
             settings.appliedIntegration = IntegrationHash(settings);
             settings.appliedCode = Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)));
             LocalOwnerIntegration.PrepareAfterApply(settings);
             WriteSnapshot(settings);
-            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssets();
+            EditorUtility.SetDirty(settings); AssetDatabase.SaveAssetIfDirty(settings);
             UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); LocalizationValidation.Invalidate();
         }
         internal static bool IsPending(LocalizationSettings settings) {

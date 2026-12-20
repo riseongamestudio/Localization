@@ -30,6 +30,17 @@ namespace RiseOn.Localization.Editor {
             if (font == null) return null;
             return font.sourceFontFile != null ? font.sourceFontFile : AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(font.creationSettings.sourceFontFileGUID));
         }
+        internal static byte[] SourceBytes(TMP_FontAsset font) {
+            var source = Source(font);
+            if (source == null) throw new InvalidOperationException("Cannot prepare a shaping fallback without its source font: " + font.name);
+            var sourcePath = AssetDatabase.GetAssetPath(source);
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(sourcePath);
+            var physicalPath = package == null ? sourcePath : Path.Combine(package.resolvedPath, sourcePath.Substring(package.assetPath.Length + 1));
+            if (!File.Exists(physicalPath)) throw new InvalidOperationException("Cannot read shaping font " + sourcePath);
+            return File.ReadAllBytes(physicalPath);
+        }
+        internal static string GlyphPath(byte[] bytes) =>
+            "Assets/RiseOn/Localization/ShapingFonts/" + FontData.ContentFingerprint(bytes).ToLowerInvariant() + ".ttf";
         internal static void Prepare() {
             LocalizationPrefabPaths.Invalidate();
             var settings = LocalizationAuthoring.Find();
@@ -48,17 +59,12 @@ namespace RiseOn.Localization.Editor {
             var payloadBytes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
             foreach (var font in needed) {
                 var source = Source(font);
-                if (source == null) throw new InvalidOperationException("Cannot prepare a shaping fallback without its source font: " + font.name);
-                var sourcePath = AssetDatabase.GetAssetPath(source);
-                var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(sourcePath);
-                var physicalPath = package == null ? sourcePath : Path.Combine(package.resolvedPath, sourcePath.Substring(package.assetPath.Length + 1));
-                if (!File.Exists(physicalPath)) throw new InvalidOperationException("Cannot read shaping font " + sourcePath);
-                var bytes = File.ReadAllBytes(physicalPath);
+                var bytes = SourceBytes(font);
                 var payloadIdentity = "sha256:" + FontData.ContentFingerprint(bytes);
                 payloadBytes[payloadIdentity] = bytes;
                 // Source assets with identical font bytes share both payload and glyph banks.
                 // The content identity is stable across copied importer GUIDs.
-                var glyphPath = "Assets/RiseOn/Localization/ShapingFonts/" + FontData.ContentFingerprint(bytes).ToLowerInvariant() + ".ttf";
+                var glyphPath = GlyphPath(bytes);
                 Directory.CreateDirectory(Path.GetDirectoryName(glyphPath));
                 string upperPath = null;
                 using (var shaper = new HarfBuzz(bytes)) {

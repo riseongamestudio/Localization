@@ -67,7 +67,8 @@ namespace RiseOn.Localization.Editor {
             _ = addressables.RemoteCatalogLoadPath.GetValue(addressables);
             EditorUtility.SetDirty(addressables);
             EditorUtility.SetDirty(builder);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(addressables);
+            AssetDatabase.SaveAssetIfDirty(builder);
         }
         internal static BuildScriptLocalOwners ReadBuilder(string path = BuilderPath) {
             var existing = AssetDatabase.LoadMainAssetAtPath(path);

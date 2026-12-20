@@ -149,7 +149,6 @@ namespace RiseOn.Localization.LocalOwnership.Editor {
                 EditorUtility.SetDirty(index);
                 AssetDatabase.SaveAssetIfDirty(index);
             } finally { AssetDatabase.StopAssetEditing(); }
-            AssetDatabase.SaveAssets();
             return captured.Plan;
         }
         // Fail closed before any builder/stamp mutation. The exact prepared index

@@ -6,7 +6,14 @@ using UnityEditor;
 namespace RiseOn.Localization.Editor {
     [InitializeOnLoad]
     internal static class LocalizationIssueProviderRegistration {
-        static LocalizationIssueProviderRegistration() { ProviderRegistry.Register(new LocalizationIssueProvider()); }
+        static LocalizationIssueProviderRegistration() {
+            ProviderRegistry.Register(new LocalizationIssueProvider());
+            ProviderRegistry.Register<EmptyActionInput>(new LocalizationSetupAction(LocalizationSetupAction.Create));
+            ProviderRegistry.Register<EmptyActionInput>(new LocalizationSetupAction(LocalizationSetupAction.Validate));
+            ProviderRegistry.Register<EmptyActionInput>(new LocalizationSetupAction(LocalizationSetupAction.PreviewCatalog));
+            ProviderRegistry.Register<EmptyActionInput>(new LocalizationSetupAction(LocalizationSetupAction.ApplyCatalog));
+            ProviderRegistry.Register<EmptyActionInput>(new LocalizationSetupAction(LocalizationSetupAction.BuildContent));
+        }
     }
 
     /// <summary>Catalog diagnostics only. Explicit collection bypasses the UI revision cache;
