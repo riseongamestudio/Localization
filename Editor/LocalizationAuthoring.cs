@@ -184,11 +184,10 @@ namespace RiseOn.Localization.Editor {
             EditorUtility.SetDirty(settings); DeferredSave.Request(settings); LocalizationValidation.Invalidate();
         }
         internal static bool RespectsUserGroups() {
-            var rules = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance;
-            return rules.LocaleResolver.RespectUserGroups && rules.StringTablesResolver.RespectUserGroups && rules.AssetTablesResolver.RespectUserGroups && rules.AssetResolver.RespectUserGroups;
+            return LocalizationUserGroups.Respects(UnityEditor.Localization.Addressables.AddressableGroupRules.Instance);
         }
         private static void RequireUserGroups() {
-            if (!RespectsUserGroups()) throw new InvalidOperationException("Open Localization Group Rules and enable Respect User Groups for each resolver before changing pack content. Global rules remain under Unity/game ownership.");
+            if (!RespectsUserGroups()) throw new InvalidOperationException("Localization Group Rules must preserve existing groups before changing pack content. Enable Respect User Groups where supported, or explicitly run RiseOn/Tools/Preserve Existing Addressables Groups to migrate a copy of the active rules.");
         }
         internal static Type AssetType(LocalizedAssetKind kind) { return kind switch { LocalizedAssetKind.Sprite => typeof(Sprite), LocalizedAssetKind.TmpFont => typeof(TMPro.TMP_FontAsset), _ => typeof(Font) }; }
         internal static Object MappedAsset(AssetTable table, long entryId, Type type) {

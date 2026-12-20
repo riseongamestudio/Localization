@@ -21,43 +21,44 @@ namespace RiseOn.Localization.Editor {
     [InitializeOnLoad]
     internal static class LocalizationValidation {
         private static List<SettingsIssue> cached;
+        internal static long Revision { get; private set; }
         static LocalizationValidation() {
             EditorApplication.projectChanged += Invalidate;
             Undo.undoRedoPerformed += Invalidate;
             UnityEditor.AddressableAssets.Settings.AddressableAssetSettings.OnModificationGlobal += (_, _, _) => Invalidate();
         }
-        internal static void Invalidate() { cached = null; }
-        internal static IReadOnlyList<SettingsIssue> Issues(LocalizationSettings settings) {
-            if (cached != null) return cached;
+        internal static void Invalidate() { cached = null; unchecked { ++Revision; } }
+        internal static IReadOnlyList<SettingsIssue> Issues(LocalizationSettings settings, bool fresh = false) {
+            if (!fresh && cached != null) return cached;
             var issues = new List<SettingsIssue>();
             if (settings == null) {
-                issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Create Localization settings. Setup creates only this pack's catalog and local group after explicit actions.", "Create settings", LocalizationAuthoring.CreateSettings));
-                return cached = issues;
+                issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Create Localization settings. Setup creates only this pack's catalog and local group after explicit actions.", "Create settings", LocalizationAuthoring.CreateSettings).WithIdentity("settings-missing", "catalog", "Create Localization catalog settings."));
+                return fresh ? issues : cached = issues;
             }
-            if (LocalizationAuthoring.SettingsAssets().Count() is not 1) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Multiple Localization catalog settings exist. Keep one runtime catalog before building.", "Select catalog", () => Selection.activeObject = settings));
-            if (AssetDatabase.GetAssetPath(settings) is not LocalizationAuthoring.SettingsPath) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "The catalog settings must use the canonical Resources path so Localization Boot loads this asset.", "Move settings", () => LocalizationAuthoring.MoveSettings(settings)));
+            if (LocalizationAuthoring.SettingsAssets().Count() is not 1) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Multiple Localization catalog settings exist. Keep one runtime catalog before building.", "Select catalog", () => Selection.activeObject = settings).WithIdentity("settings-multiple", "catalog", "Keep one Localization runtime catalog."));
+            if (AssetDatabase.GetAssetPath(settings) is not LocalizationAuthoring.SettingsPath) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "The catalog settings must use the canonical Resources path so Localization Boot loads this asset.", "Move settings", () => LocalizationAuthoring.MoveSettings(settings)).WithIdentity("settings-path", "catalog", "Move the catalog to the canonical Resources location."));
             try { LocalizationNativeBuild.Validate(settings); }
-            catch (BuildFailedException cause) { issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, cause.Message, "Configure Native Languages", () => LocalizationNativeBuild.Configure(settings))); }
-            if (LocalizationAuthoring.Addressables == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity Addressables settings are missing. Creating them uses Unity's default local profile; existing game settings are retained.", "Create Addressables Settings", LocalizationAuthoring.CreateAddressables));
-            if (LocalizationEditorSettings.ActiveLocalizationSettings == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity Localization Settings are missing.", "Create Localization Settings", LocalizationAuthoring.CreateBackend));
+            catch (BuildFailedException cause) { issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, cause.Message, "Configure Native Languages", () => LocalizationNativeBuild.Configure(settings)).WithIdentity("native-languages", "catalog", "Review and configure native language declarations.")); }
+            if (LocalizationAuthoring.Addressables == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity Addressables settings are missing. Creating them uses Unity's default local profile; existing game settings are retained.", "Create Addressables Settings", LocalizationAuthoring.CreateAddressables).WithIdentity("addressables-missing", "catalog", "Create Unity Addressables settings."));
+            if (LocalizationEditorSettings.ActiveLocalizationSettings == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity Localization Settings are missing.", "Create Localization Settings", LocalizationAuthoring.CreateBackend).WithIdentity("backend-missing", "catalog", "Create Unity Localization settings."));
             foreach (var error in IntegrationErrors(settings)) {
-                if (error.Contains("Localization Group Rules")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Group Rules", () => Selection.activeObject = UnityEditor.Localization.Addressables.AddressableGroupRules.Instance));
-                else if (error.Contains("Repair Localization Entries")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Repair Localization Entries", () => LocalizationAuthoring.RepairEntries(settings)));
-                else if (error.Contains("Configure Localization")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Configure Localization", () => LocalizationAuthoring.ConfigureBackend(settings)));
-                else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Addressables Settings", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups")));
+                if (error.Contains("Localization Group Rules")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Preserve Existing Groups", LocalizationUserGroups.Migrate).WithPrivateIdentity("integration-groups", "Review existing Localization group ownership."));
+                else if (error.Contains("Repair Localization Entries")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Repair Localization Entries", () => LocalizationAuthoring.RepairEntries(settings)).WithPrivateIdentity("integration-entries", "Review and repair Localization entries."));
+                else if (error.Contains("Configure Localization")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Configure Localization", () => LocalizationAuthoring.ConfigureBackend(settings)).WithPrivateIdentity("integration-backend", "Review Localization backend configuration."));
+                else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Addressables Settings", () => EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups")).WithPrivateIdentity("integration-settings", "Review Addressables integration settings."));
             }
-            if (LocalizationAuthoring.Texts(settings) == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "GameText is missing. Restore deleted tables from source control. Create Tables is for a new catalog.", "Create Tables", () => LocalizationAuthoring.CreateTables(settings)));
+            if (LocalizationAuthoring.Texts(settings) == null) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "GameText is missing. Restore deleted tables from source control. Create Tables is for a new catalog.", "Create Tables", () => LocalizationAuthoring.CreateTables(settings)).WithIdentity("texts-missing", "catalog", "Restore or create the text table collection."));
             foreach (var error in DataErrors(settings)) {
-                if (error.Contains("schema metadata")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Select Shared Table Data", () => Selection.activeObject = LocalizationAuthoring.Collections(settings).Select(collection => collection.SharedData).FirstOrDefault(shared => error.Contains(AssetDatabase.GetAssetPath(shared)))));
-                else if (error.Contains(LocalizationApply.Languages)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, LocalizationApply.Languages, () => LocalizationAuthoring.ApplyLanguages(settings)));
-                else if (error.Contains("missing glyph") && error.Contains("legacy font")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "assets"));
-                else if (error.Contains("missing glyph")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Font Asset Creator", () => EditorApplication.ExecuteMenuItem("Window/TextMeshPro/Font Asset Creator")));
-                else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "keys"));
+                if (error.Contains("schema metadata")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Select Shared Table Data", () => Selection.activeObject = LocalizationAuthoring.Collections(settings).Select(collection => collection.SharedData).FirstOrDefault(shared => error.Contains(AssetDatabase.GetAssetPath(shared)))).WithPrivateIdentity("data-metadata", "Restore shared table schema metadata."));
+                else if (error.Contains(LocalizationApply.Languages)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, LocalizationApply.Languages, () => LocalizationAuthoring.ApplyLanguages(settings)).WithPrivateIdentity("data-languages", "Apply the declared language list."));
+                else if (error.Contains("missing glyph") && error.Contains("legacy font")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "assets").WithPrivateIdentity("data-legacy-glyph", "Review legacy font coverage."));
+                else if (error.Contains("missing glyph")) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, "Open Font Asset Creator", () => EditorApplication.ExecuteMenuItem("Window/TextMeshPro/Font Asset Creator")).WithPrivateIdentity("data-glyph", "Review font glyph coverage."));
+                else issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, error, fieldAsset: settings, fieldPath: "keys").WithPrivateIdentity("data-catalog", "Review catalog declarations, translations and asset mappings."));
             }
-            if (!string.IsNullOrEmpty(settings.appliedContent) && settings.appliedContent != LocalizationAuthoring.ContentHash(settings)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity table/content values changed since " + LocalizationApply.Label + ", including edits or CSV/XLIFF imports. Use table changes reads the current keys by identity, then Preview renames and " + LocalizationApply.Label + ". Values are never restored from a second catalog.", "Use table changes", () => LocalizationAuthoring.UseTableChanges(settings)));
-            if (settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated declarations are stale or edited. Preview renames before " + LocalizationApply.Label + ".", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)));
-            if (!File.Exists(LocalizationCodeGeneration.Output(settings)) || settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)))) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated C# is missing or modified. " + LocalizationApply.Label + " explicitly to regenerate it after reviewing the schema.", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)));
-            return cached = issues;
+            if (!string.IsNullOrEmpty(settings.appliedContent) && settings.appliedContent != LocalizationAuthoring.ContentHash(settings)) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Unity table/content values changed since " + LocalizationApply.Label + ", including edits or CSV/XLIFF imports. Use table changes reads the current keys by identity, then Preview renames and " + LocalizationApply.Label + ". Values are never restored from a second catalog.", "Use table changes", () => LocalizationAuthoring.UseTableChanges(settings)).WithIdentity("content-changed", "catalog", "Review table changes and apply the catalog."));
+            if (settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated declarations are stale or edited. Preview renames before " + LocalizationApply.Label + ".", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)).WithIdentity("schema-stale", "catalog", "Review and regenerate catalog declarations."));
+            if (!File.Exists(LocalizationCodeGeneration.Output(settings)) || settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)))) issues.Add(new SettingsIssue(BuildTarget.NoTarget, true, "Generated C# is missing or modified. " + LocalizationApply.Label + " explicitly to regenerate it after reviewing the schema.", LocalizationApply.Label, () => LocalizationAuthoring.Apply(settings)).WithIdentity("code-stale", "catalog", "Review and regenerate catalog C# declarations."));
+            return fresh ? issues : cached = issues;
         }
         internal static IEnumerable<string> DataErrors(LocalizationSettings settings) {
             var errors = new List<string>();
@@ -150,7 +151,7 @@ namespace RiseOn.Localization.Editor {
             var backend = LocalizationEditorSettings.ActiveLocalizationSettings;
             var addressables = LocalizationAuthoring.Addressables;
             if (backend == null || addressables == null) return errors;
-            if (!LocalizationAuthoring.RespectsUserGroups()) errors.Add("Localization Group Rules must respect user groups for locales, tables and assets. Restore that option in Unity's rules inspector; the pack does not replace global resolvers.");
+            if (!LocalizationAuthoring.RespectsUserGroups()) errors.Add("Localization Group Rules must preserve existing groups for locales, tables, assets and resource tables. Enable Respect User Groups where supported, or explicitly migrate a copy with Preserve Existing Groups; Apply never replaces global resolvers implicitly.");
             if (settings.backendGuid != LocalizationAuthoring.GuidOf(backend) || settings.addressablesGuid != LocalizationAuthoring.GuidOf(addressables)) errors.Add("Unity settings references differ from Setup. Review and Configure Localization to accept the original settings references.");
             if (Backend.InitializeSynchronously || backend.GetStartupLocaleSelectors().Any(s => s is PlayerPrefLocaleSelector or SystemLocaleSelector) || backend.GetStartupLocaleSelectors().FirstOrDefault() is not SpecificLocaleSelector source || !string.Equals(source.LocaleId.Code, settings.source, StringComparison.OrdinalIgnoreCase)) errors.Add("Configure Localization diff: asynchronous initialization; remove PlayerPrefs/System startup selectors; select the source only during backend initialization. LocalizationSdk negotiates the saved selection.");
             var smart = backend.GetStringDatabase().SmartFormatter.Settings;
@@ -212,18 +213,19 @@ namespace RiseOn.Localization.Editor {
                 if (!char.IsWhiteSpace(literal, index) && !char.IsControl(literal, index)) scalars.Add(scalar);
                 index += scalar > 0xFFFF ? 2 : 1;
             }
+            var coverage = new LocalizationGlyphCoverage(scalars);
             foreach (var scalar in scalars) {
                 if (font is TMPro.TMP_FontAsset tmp && Contains(tmp, scalar)) continue;
-                if (font is Font legacy && LocalizationFontData.Contains(legacy, scalar)) continue;
+                if (font is Font legacy && coverage.Contains(legacy, scalar)) continue;
                 errors.Add($"{font.name} / {locale}: missing glyph U+{scalar:X4}. " + (font is Font ? "Choose a legacy font that contains this character." : "Open TMP Font Asset Creator; " + LocalizationApply.Label + " never bakes an atlas."));
             }
-            static bool Contains(TMPro.TMP_FontAsset root, uint scalar) {
+            bool Contains(TMPro.TMP_FontAsset root, uint scalar) {
                 var visited = new HashSet<TMPro.TMP_FontAsset>(); var pending = new Stack<TMPro.TMP_FontAsset>(); pending.Push(root);
                 if (TMPro.TMP_Settings.fallbackFontAssets != null) foreach (var fallback in TMPro.TMP_Settings.fallbackFontAssets) pending.Push(fallback);
                 while (pending.Count > 0) {
                     var current = pending.Pop(); if (current == null || !visited.Add(current)) continue;
                     if (current.HasCharacter((int)scalar)) return true;
-                    if (current.atlasPopulationMode is not TMPro.AtlasPopulationMode.Static && current.sourceFontFile != null && LocalizationFontData.Contains(current.sourceFontFile, scalar)) return true;
+                    if (current.atlasPopulationMode is not TMPro.AtlasPopulationMode.Static && current.sourceFontFile != null && coverage.Contains(current.sourceFontFile, scalar)) return true;
                     if (current.fallbackFontAssetTable != null) foreach (var fallback in current.fallbackFontAssetTable) pending.Push(fallback);
                 }
                 return false;
@@ -363,7 +365,7 @@ namespace RiseOn.Localization.Editor {
             static void CheckSerialized(UnityEngine.Object asset, string path, LocalizationSettings settings, ICollection<string> errors) {
                 using var serialized = new SerializedObject(asset);
                 foreach (var property in LocalizationReferences.Walk(serialized)) {
-                    if (property.propertyType is SerializedPropertyType.ManagedReference && property.managedReferenceFullTypename is "RiseOn.Localization.Notifications RiseOn.Localization.Notifications.LocalizedNotificationContent") {
+                    if (property.propertyType is SerializedPropertyType.ManagedReference && property.managedReferenceFullTypename is "RiseOn.Localization.Notification RiseOn.Localization.Notification.LocalizedNotificationContent") {
                         foreach (var field in new[] { "title", "body" }) {
                             try {
                                 var identity = property.FindPropertyRelative(field).FindPropertyRelative("id").stringValue;
@@ -408,7 +410,7 @@ namespace RiseOn.Localization.Editor {
         }
     }
     internal sealed class LocalizationAssetChanges : AssetPostprocessor {
-        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] oldPaths) { LocalizationValidation.Invalidate(); }
+        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] oldPaths) { LocalizationPrefabPaths.Invalidate(); LocalizationValidation.Invalidate(); }
     }
     internal sealed class LocalizationBuildValidation : IPreprocessBuildWithReport {
         public int callbackOrder => 1000;

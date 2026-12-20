@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 using UnityEngine.Localization.Metadata;
 

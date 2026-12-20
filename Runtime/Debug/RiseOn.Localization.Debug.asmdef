@@ -8,7 +8,7 @@
     "Unity.Localization"
   ],
   "defineConstraints": [
-  "UNITY_EDITOR || DEBUG_TOOLS",
-  "ODIN_INSPECTOR_4_1"
-]
+    "UNITY_EDITOR || DEBUG_TOOLS",
+    "ODIN_INSPECTOR_4_1"
+  ]
 }

@@ -1,13 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using RiseOn.Localization;
-using RiseOn.Notifications;
+using RiseOn.Notification;
 using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
-namespace RiseOn.Localization.Notifications {
+namespace RiseOn.Localization.Notification {
     [Serializable, TypeRegistryItem("Localized")]
     public class LocalizedNotificationContent : NotificationContentSource {
         [SerializeField] private TextKey title;

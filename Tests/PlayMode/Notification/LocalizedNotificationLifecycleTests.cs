@@ -6,12 +6,12 @@ using System.Linq;
 using Backend = UnityEngine.Localization.Settings.LocalizationSettings;
 using System.Threading;
 using NUnit.Framework;
-using RiseOn.Localization.Notifications;
+using RiseOn.Localization.Notification;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Localization.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class LocalizedNotificationLifecycleTests {
         [UnityTest] public IEnumerator AllScalarKindsStayLogicalAndRichArgumentsAreRejected() {
             LocalizationSdk.ResetStatics(); PlayerPrefs.DeleteKey(LocalizationSdk.PreferenceKey); LocalizationSdk.readPreferences = () => new[] { "en" };

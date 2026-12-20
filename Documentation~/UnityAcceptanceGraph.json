@@ -2,7 +2,7 @@
   "unity": "6000.3.19f1",
   "scope": "Isolated acceptance copied project; local RiseOn snapshots are test dependencies, not release registry certification.",
   "dependencies": {
-    "com.riseon.bootstrapper": {
+    "com.riseon.bootstrap": {
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -19,8 +19,8 @@
       "source": "local",
       "dependencies": {
         "com.riseon.core": "4.0.2",
-        "com.riseon.propositions": "file:D:/Unity/Projects/Propositions",
-        "com.riseon.serializables": "2.1.0",
+        "com.riseon.proposition": "file:D:/Unity/Projects/Propositions",
+        "com.riseon.serialization": "2.1.0",
         "com.unity.inputsystem": "1.19.0",
         "com.unity.modules.uielements": "1.0.0",
         "com.unity.modules.jsonserialize": "1.0.0",
@@ -35,20 +35,20 @@
         "com.unity.localization": "1.5.14",
         "com.unity.ugui": "2.0.0",
         "com.riseon.core": "4.0.2",
-        "com.riseon.bootstrapper": "file:D:/Unity/Projects/Bootstrapper",
+        "com.riseon.bootstrap": "file:D:/Unity/Projects/Bootstrapper",
         "com.riseon.debug": "file:D:/Unity/Projects/Debug"
       },
       "version": "local test snapshot"
     },
-    "com.riseon.propositions": {
+    "com.riseon.proposition": {
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.riseon.serializables": "2.1.0"
+        "com.riseon.serialization": "2.1.0"
       },
       "version": "local test snapshot"
     },
-    "com.riseon.serializables": {
+    "com.riseon.serialization": {
       "depth": 0,
       "source": "local",
       "dependencies": {
