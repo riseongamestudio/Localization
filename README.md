@@ -82,14 +82,26 @@ Auto reads app/system preferences; explicit selection stores the full tag. A val
 Configure Native Languages declares build locales. Builds write localeConfig on the Android launcher and CFBundleLocalizations on iOS, preserving other fields. A conflicting launcher localeConfig blocks the build so the developer resolves ownership; game configuration is not overwritten.
 
 ```csharp
-var text = LocalizationSdk.Text(TextKeys.Shop.Buy,
-    new ShopBuyArgs(price: storePrice));
-if (text.IsSuccess) label.text = text.Value;
-else HandleLocalizationError(text.Code, text.Error);
+using RiseOn.Localization;
+using Game.Localization;   // the namespace set on the Localization page
+using UnityEngine;
+using UnityEngine.UI;
 
-var change = await LocalizationSdk.SelectLocaleAsync(
-    LocaleSelection.Explicit(Languages.Vietnamese), destroyCancellationToken);
-if (!change.IsSuccess) Debug.LogWarning(change);
+public sealed class ShopLabel : MonoBehaviour {
+    // TextKeys, ShopBuyArgs and Languages are generated from your rows: the key "Shop/Buy" with a {price}
+    // argument, and a Vietnamese locale.
+    [SerializeField] private Text label;
+
+    public async void Show(string storePrice) {
+        var text = LocalizationSdk.Text(TextKeys.Shop.Buy, new ShopBuyArgs(price: storePrice));
+        if (text.IsSuccess) label.text = text.Value;
+        else Debug.LogWarning($"{text.Code}: {text.Error.Message}");
+
+        var change = await LocalizationSdk.SelectLocaleAsync(
+            LocaleSelection.Explicit(Languages.Vietnamese), destroyCancellationToken);
+        if (!change.IsSuccess) Debug.LogWarning(change);
+    }
+}
 ```
 
 `SelectLocaleAsync` waits for Boot and returns `Result<LocaleSelection, LocaleCode>`; Changed and Unchanged are successes. Canceling the token ends only the wait: a switch that started finishes.
