@@ -17,7 +17,7 @@ namespace RiseOn.Localization.Tests {
             get { var path = Argument("-localizationEvidence", Path.GetFullPath("Library/LocalizationEvidence")); Directory.CreateDirectory(path); return path; }
         }
         internal static string Fonts => Argument("-localizationFonts", Path.GetFullPath("../Fonts"));
-        private static string Argument(string name, string fallback) {
+        internal static string Argument(string name, string fallback) {
             var args = Environment.GetCommandLineArgs(); var index = Array.IndexOf(args, name);
             return index < 0 ? fallback : index + 1 < args.Length ? args[index + 1] : throw new ArgumentException("Missing value for " + name);
         }

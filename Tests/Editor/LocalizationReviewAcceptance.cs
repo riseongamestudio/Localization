@@ -48,7 +48,8 @@ namespace RiseOn.Localization.Tests {
         internal static void UnicodeConformance() {
             try {
                 var count = 0; var failures = 0; var examples = new System.Collections.Generic.List<string>();
-                var path = "D:/Temp/hfix1207/g_l10n/research/ucd17/BidiCharacterTest.txt";
+                // BidiCharacterTest.txt of the Unicode Character Database.
+                var path = LocalizationAcceptance.Argument("-bidiCharacterTest", "BidiCharacterTest.txt");
                 foreach (var line in File.ReadLines(path)) {
                     if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#", StringComparison.Ordinal)) continue;
                     var fields = line.Split(';');
@@ -130,7 +131,7 @@ namespace RiseOn.Localization.Tests {
             try {
                 var client = new GoogleSheetsTranslation.Client {
                     authTimeout = TimeSpan.FromMinutes(30), loadRefresh = () => "", saveRefresh = _ => { },
-                    open = url => File.WriteAllText("D:/Temp/hfix1207/g_l10n/AUTH_URL.txt", url, new System.Text.UTF8Encoding(false))
+                    open = url => File.WriteAllText(Path.Combine(LocalizationAcceptance.Evidence, "auth-url.txt"), url, new System.Text.UTF8Encoding(false))
                 };
                 session = await GoogleSheetsTranslation.Session.Create(CancellationToken.None, client);
                 var sources = new[] { "Hello player", "Buy <b>{price}</b>", "Level {level} is ready" };

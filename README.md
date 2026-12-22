@@ -46,7 +46,7 @@ Configure RiseOn's registry and add Localization 4.0.8 to the manifest:
 ```
 <!-- /riseon:self-install -->
 
-For local development, use `"com.riseon.localization": "file:D:/Unity/Projects/Localization"` to reference the package root.
+For local development, use `"com.riseon.localization": "file:<checkout folder>/Localization"` to reference the package root.
 
 The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.7/CONTRIBUTING.md).
 
