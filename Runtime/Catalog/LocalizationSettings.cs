@@ -65,6 +65,7 @@ namespace RiseOn.Localization {
         [SerializeField] internal bool localFontOwnership;
         [SerializeField, HideInInspector] internal string appliedLocalOwners, previousLocalOwnerBuilder;
         [SerializeField] internal List<OwnedEntry> entries = new();
+        internal static bool Exists => Resources.Load<LocalizationSettings>(ResourceName) != null;
         internal static LocalizationSettings Load() { return Resources.Load<LocalizationSettings>(ResourceName) ?? throw new InvalidOperationException("Create settings and use " + LocalizationApply.Label + " in Project Settings > RiseOn > Localization."); }
 
     }

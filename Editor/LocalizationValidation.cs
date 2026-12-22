@@ -26,6 +26,8 @@ namespace RiseOn.Localization.Editor {
             EditorApplication.projectChanged += Invalidate;
             Undo.undoRedoPerformed += Invalidate;
             UnityEditor.AddressableAssets.Settings.AddressableAssetSettings.OnModificationGlobal += (_, _, _) => Invalidate();
+            // The full validation reads every table and font, too slow for each Play. Boot reports a stale catalog itself.
+            PlayCheck.Register("Localization", "Project/RiseOn/Localization", () => LocalizationAuthoring.Find() == null ? new[] { "Create Localization settings." } : Array.Empty<string>());
         }
         internal static void Invalidate() { cached = null; unchecked { ++Revision; } }
         internal static IReadOnlyList<SettingsIssue> Issues(LocalizationSettings settings, bool fresh = false) {
