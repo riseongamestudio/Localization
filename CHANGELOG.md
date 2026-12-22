@@ -4,6 +4,7 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+- **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - Remove the separate acceptance checklist and its documentation links.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 

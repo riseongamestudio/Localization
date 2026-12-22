@@ -37,6 +37,7 @@ namespace RiseOn.Localization.Tests {
             }
             if (LocalizationAuthoring.Find() == null) LocalizationAuthoring.CreateSettings();
             var settings = LocalizationAuthoring.Find();
+            LocalizationUserGroups.PreserveExistingGroups();
             if (settings.keys.Any(k => k.id is Hello)) {
                 var helloKey = settings.keys.Single(k => k.id is Hello);
                 LocalizationAuthoring.SetText(settings, helloKey, "en", "Hello");
@@ -120,6 +121,7 @@ namespace RiseOn.Localization.Tests {
         }
         internal static void RemoveAssetsForTextOnlyRegression() {
             var settings = LocalizationAuthoring.Find();
+            LocalizationUserGroups.PreserveExistingGroups();
             if (settings == null || settings.assets.Count is 0 || string.IsNullOrEmpty(settings.appliedSchema)) throw new InvalidOperationException("Prepare and Apply the asset fixture before the text-only regression.");
             var collection = settings.assetCollection;
             settings.assets.Clear(); EditorUtility.SetDirty(settings);
