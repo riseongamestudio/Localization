@@ -1,4 +1,5 @@
 ﻿using System;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,7 +11,7 @@ namespace RiseOn.Localization {
         private Sprite original;
         private AssetLease<Sprite> lease;
         private IDisposable subscription;
-        public LocalizationError LastError { get; private set; }
+        public Result<LocaleCode> LastError { get; private set; }
         public virtual void Bind(AssetKey<Sprite> assetKey) { key = assetKey; Refresh(); }
         protected virtual void Reset() { SetupEditor(); }
         [ContextMenu("Setup Target")]
@@ -27,7 +28,7 @@ namespace RiseOn.Localization {
                 var previous = lease;
                 target.sprite = acquired.Value; lease = acquired; previous?.Dispose(); LastError = null;
             } catch (Exception cause) {
-                Clear(); LastError = LocalizationSdk.Error(LocalizationErrorCode.InvalidState, "Image binding", cause, key.ToString()); LocalizationSdk.Report(LastError);
+                Clear(); LastError = LocalizationSdk.Error(LocaleCode.InvalidState, "Image binding", cause, key.ToString()); LocalizationSdk.Report(LastError);
             }
         }
         protected virtual void Clear() { if (target != null) target.sprite = original; lease?.Dispose(); lease = null; }

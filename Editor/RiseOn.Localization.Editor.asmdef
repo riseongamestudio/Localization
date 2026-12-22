@@ -2,6 +2,8 @@
   "name": "RiseOn.Localization.Editor",
   "rootNamespace": "RiseOn.Localization.Editor",
   "references": [
+    "RiseOn.Core",
+    "UniTask",
     "RiseOn.Bootstrap.Editor",
     "RiseOn.Localization",
     "RiseOn.Core.Editor",

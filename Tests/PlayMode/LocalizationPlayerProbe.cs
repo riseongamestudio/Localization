@@ -26,7 +26,7 @@ namespace RiseOn.Localization.Tests {
                     timer.Restart();
                     var locale = (i % 3) switch { 0 => "44444444444444444444444444444444", 1 => "88888888888888888888888888888888", _ => "33333333333333333333333333333333" };
                     var result = await LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(locale)));
-                    if (result.Outcome is not LocaleSelectionOutcome.Changed) throw new InvalidOperationException("Switch failed: " + result.Error);
+                    if (result.Code is not LocaleCode.Changed) throw new InvalidOperationException("Switch failed: " + result);
                     if (string.IsNullOrEmpty(text.text) || text.font == null || text.font.material == null || image.sprite == null || image.sprite.texture == null) throw new InvalidOperationException("A live binding lost its font/sprite bundle dependency.");
                     UnityEngine.Debug.Log("LOCALIZATION_PROBE_SWITCH_MS " + timer.Elapsed.TotalMilliseconds);
                     labelObject.SetActive(false); imageObject.SetActive(false);

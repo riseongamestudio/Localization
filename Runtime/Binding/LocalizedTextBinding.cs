@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using RiseOn.Core;
 using UnityEngine;
 
 namespace RiseOn.Localization {
@@ -23,7 +24,7 @@ namespace RiseOn.Localization {
         [SerializeField] internal List<InspectorArgument> arguments = new();
         private Dictionary<string, object> boundArguments;
         private IDisposable subscription;
-        public LocalizationError LastError { get; private set; }
+        public Result<LocaleCode> LastError { get; private set; }
         // Derived bindings can present preformatted text without first resolving a key.
         protected string ResolvedLocale => LocalizationSdk.Snapshot.Locale;
         public virtual void Bind(TextKey textKey) { key = textKey; boundArguments = new(); Refresh(); }
@@ -46,11 +47,11 @@ namespace RiseOn.Localization {
                 var values = boundArguments != null ? new Dictionary<string, object>(boundArguments, StringComparer.Ordinal) : InspectorArgument.Values(arguments);
                 foreach (var name in values.Keys.ToArray()) if (values[name] is string text) values[name] = MessageValidation.EscapeArgument(text);
                 var result = LocalizationSdk.Resolve(key, values);
-                if (!result.Success) { Fail(result.Error); return; }
+                if (!result.IsSuccess) { Fail(result.Failure); return; }
                 Present(Preview(result.Value)); LastError = null;
-            } catch (Exception error) { Fail(LocalizationSdk.Error(LocalizationErrorCode.InvalidState, "Binding", error, key.ToString())); }
+            } catch (Exception error) { Fail(LocalizationSdk.Error(LocaleCode.InvalidState, "Binding", error, key.ToString())); }
         }
-        private void Fail(LocalizationError error) { Clear(); LastError = error; LocalizationSdk.Report(error); }
+        private void Fail(Result<LocaleCode> error) { Clear(); LastError = error; LocalizationSdk.Report(error); }
         internal static string Preview(string value) {
 #if UNITY_EDITOR || DEBUG_TOOLS
             if (preview != null) return preview(value);

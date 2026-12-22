@@ -77,7 +77,7 @@ namespace RiseOn.Localization.Tests {
             using (LocalizationSdk.Observe(values.Add)) Assert.That(values.Single().Status, Is.EqualTo(LocalizationStatus.Uninitialized));
             Assert.That(LocalizationSdk.SupportedLocales, Is.Empty);
             var result = LocalizationSdk.Text(new TextKey("unknown"));
-            Assert.That(result.Success, Is.False); Assert.That(result.Error.Code, Is.EqualTo(LocalizationErrorCode.NotReady));
+            Assert.That(result.IsSuccess, Is.False); Assert.That(result.Code, Is.EqualTo(LocaleCode.NotReady));
             Assert.Throws<InvalidOperationException>(() => { var value = result.Value; });
         }
         [Test] public void AuthoringInputHasStableBytesAndNoTranslationValues() {

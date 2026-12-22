@@ -2,6 +2,8 @@
   "name": "RiseOn.Localization.Debug",
   "rootNamespace": "RiseOn.Localization.Debug",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Localization",
     "RiseOn.Debug",
     "RiseOn.Debug.Tools",

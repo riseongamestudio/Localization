@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -30,8 +31,8 @@ namespace RiseOn.Localization.Tests {
                 var boot = LocalizationSdk.Initialize(CancellationToken.None); yield return Complete(boot);
                 Assert.That(LocalizationSdk.Snapshot.Status, Is.EqualTo(LocalizationStatus.Ready));
                 Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
-                var change = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))); yield return Complete(change);
-                Assert.That(change.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Changed));
+                var change = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(change);
+                Assert.That(change.Result.Code, Is.EqualTo(LocaleCode.Changed));
                 Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Xin chào"));
             } finally { LocalizationSdk.ResetStatics(); settings.assets = saved; settings.appliedSchema = schema; }
         }
@@ -39,19 +40,19 @@ namespace RiseOn.Localization.Tests {
             var count = 0; using var subscription = LocalizationSdk.Observe(_ => count++);
             Assert.That(count, Is.EqualTo(1)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
             var before = LocalizationSdk.Snapshot.Version;
-            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))); yield return Complete(task);
-            Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Changed)); Assert.That(count, Is.EqualTo(2));
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(task);
+            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.Changed)); Assert.That(count, Is.EqualTo(2));
             Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before + 1)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Xin chào"));
         }
         [UnityTest] public IEnumerator ThaiLocaleCommitsOnlyAfterTextPreparation() {
             var thai = LocalizationSettings.Load().languages.Find(language => language.tag is "th");
             Assert.That(thai, Is.Not.Null, "Prepare the shipping-locale fixture first");
-            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(thai.id)));
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(thai.id))).AsTask();
             while (!task.IsCompleted) {
                 Assert.That(LocalizationSdk.Snapshot.Locale, Is.Not.EqualTo("th"));
                 yield return null;
             }
-            Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Changed));
+            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.Changed));
             Assert.That(TextProcessing.Prepare("th").IsCompleted, Is.True);
             Assert.That(TextProcessing.Present("สวัสดีผู้เล่น", "th", out _, out _), Does.Contain("\u200B"));
         }
@@ -68,37 +69,37 @@ namespace RiseOn.Localization.Tests {
         }
         [UnityTest] public IEnumerator SwitchBusyKeepsCommittedTextAndFailedPersistenceRestoresIt() {
             LocalizationSdk.savePreference = _ => throw new InvalidOperationException("Injected storage failure");
-            var before = LocalizationSdk.Snapshot.Version; var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi)));
+            var before = LocalizationSdk.Snapshot.Version; var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask();
             if (!task.IsCompleted) {
                 Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
-                Assert.That(LocalizationSdk.SelectLocaleAsync(LocaleSelection.Auto).Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.Busy));
+                Assert.That(LocalizationSdk.SelectLocaleAsync(LocaleSelection.Auto).AsTask().Result.Code, Is.EqualTo(LocaleCode.Busy));
             }
             yield return Complete(task);
-            Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.StorageFailed)); Assert.That(task.Result.Error.Cause.InnerException.Message, Does.Contain("Injected"));
+            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.StorageFailed)); Assert.That(task.Result.Error.Exception.InnerException.Message, Does.Contain("Injected"));
             Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
         }
         [UnityTest] public IEnumerator NativeReadErrorDoesNotBecomeSourceDefault() {
             LocalizationSdk.readPreferences = () => throw new InvalidOperationException("Injected native read error");
-            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Auto); yield return Complete(task);
-            Assert.That(task.Result.Outcome, Is.EqualTo(LocaleSelectionOutcome.LoadFailed)); Assert.That(task.Result.Error.Code, Is.EqualTo(LocalizationErrorCode.NativeReadFailed));
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Auto).AsTask(); yield return Complete(task);
+            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.NativeReadFailed)); Assert.That(task.Result.IsSuccess, Is.False);
         }
         [UnityTest] public IEnumerator ExternalLocaleMutationInvalidatesAtBoundary() {
             var locales = Backend.AvailableLocales.Locales; Backend.SelectedLocale = locales.Find(l => l.Identifier.Code is "vi");
             yield return null;
-            var text = LocalizationSdk.Text(new TextKey(Hello)); Assert.That(text.Error.Code, Is.EqualTo(LocalizationErrorCode.InvalidState));
+            var text = LocalizationSdk.Text(new TextKey(Hello)); Assert.That(text.Code, Is.EqualTo(LocaleCode.InvalidState));
             Assert.That(LocalizationSdk.Snapshot.Status, Is.EqualTo(LocalizationStatus.InvalidState));
         }
         [UnityTest] public IEnumerator IndependentAssetLeaseSurvivesOldLocaleRelease() {
             using var lease = LocalizationSdk.Acquire<Sprite>("66666666666666666666666666666666");
-            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))); yield return Complete(task);
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(task);
             Assert.That(lease.Value, Is.Not.Null); Assert.That(lease.Value.texture, Is.Not.Null);
         }
         [UnityTest] public IEnumerator UnknownAndMissingEntriesNeverEchoOrFallback() {
-            Assert.That(LocalizationSdk.Text(new TextKey("unknown")).Error.Code, Is.EqualTo(LocalizationErrorCode.UnknownKey));
+            Assert.That(LocalizationSdk.Text(new TextKey("unknown")).Code, Is.EqualTo(LocaleCode.UnknownKey));
             var settings = LocalizationSettings.Load(); var definition = settings.keys.Find(k => k.id is Hello);
             var operation = Backend.StringDatabase.GetTableAsync(new Guid(settings.stringCollection), Backend.SelectedLocale); yield return operation;
             var entry = operation.Result.GetEntry(definition.entry); var original = entry.Value;
-            try { entry.Value = ""; var result = LocalizationSdk.Text(new TextKey(Hello)); Assert.That(result.Success, Is.False); Assert.That(result.Error.Code, Is.EqualTo(LocalizationErrorCode.MissingTranslation)); }
+            try { entry.Value = ""; var result = LocalizationSdk.Text(new TextKey(Hello)); Assert.That(result.IsSuccess, Is.False); Assert.That(result.Code, Is.EqualTo(LocaleCode.MissingTranslation)); }
             finally { entry.Value = original; }
         }
         [UnityTest] public IEnumerator ThrowingObserverDoesNotStarveFollowingObserver() {
@@ -106,7 +107,7 @@ namespace RiseOn.Localization.Tests {
             using var bad = LocalizationSdk.Observe(_ => throw new InvalidOperationException("Injected observer"));
             var calls = 0; using var good = LocalizationSdk.Observe(_ => calls++);
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Observer"));
-            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))); yield return Complete(task);
+            var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(task);
             Assert.That(calls, Is.EqualTo(2));
         }
         [UnityTest] public IEnumerator SpriteBindingSurvivesRepeatedSwitchDisableAndDestroy() {
@@ -115,7 +116,7 @@ namespace RiseOn.Localization.Tests {
             try {
                 owner.SetActive(true);
                 for (var i=0;i<8;i++) {
-                    var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(i%2 is 0 ? Vi : "33333333333333333333333333333333"))); yield return Complete(task);
+                    var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(i%2 is 0 ? Vi : "33333333333333333333333333333333"))).AsTask(); yield return Complete(task);
                     Assert.That(image.sprite?.texture,Is.Not.Null); Assert.That(binding.LastError,Is.Null);
                     owner.SetActive(false); Assert.That(image.sprite,Is.Null);
                     owner.SetActive(true); Assert.That(image.sprite?.texture,Is.Not.Null);
@@ -158,20 +159,20 @@ namespace RiseOn.Localization.Tests {
             } finally { UnityEngine.Object.DestroyImmediate(canvas); UnityEngine.Object.DestroyImmediate(preset); }
         }
         [UnityTest] public IEnumerator CjkTextAndFontResolveFromExistingBundle() {
-            var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("88888888888888888888888888888888")));yield return Complete(task);
-            Assert.That(task.Result.Outcome,Is.EqualTo(LocaleSelectionOutcome.Changed));
+            var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("88888888888888888888888888888888"))).AsTask();yield return Complete(task);
+            Assert.That(task.Result.Code,Is.EqualTo(LocaleCode.Changed));
             Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value,Is.EqualTo("你好，世界！"));
             using var font=LocalizationSdk.Acquire<TMPro.TMP_FontAsset>("55555555555555555555555555555555");
             Assert.That(font.Value.sourceFontFile,Is.Not.Null);Assert.That(font.Value.material,Is.Not.Null);
         }
         [UnityTest] public IEnumerator UnsupportedExplicitDoesNotChangeCommittedState() {
-            var before=LocalizationSdk.Snapshot.Version;var result=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("unknown")));
-            yield return Complete(result);Assert.That(result.Result.Outcome,Is.EqualTo(LocaleSelectionOutcome.UnsupportedLocale));Assert.That(LocalizationSdk.Snapshot.Version,Is.EqualTo(before));
+            var before=LocalizationSdk.Snapshot.Version;var result=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("unknown"))).AsTask();
+            yield return Complete(result);Assert.That(result.Result.Code,Is.EqualTo(LocaleCode.UnsupportedLocale));Assert.That(LocalizationSdk.Snapshot.Version,Is.EqualTo(before));
         }
         [UnityTest] public IEnumerator CorruptPreferenceFailsBootWithoutOverwrite() {
             LocalizationSdk.ResetStatics();PlayerPrefs.SetString(LocalizationSdk.PreferenceKey,"Corrupt value");
             var task=LocalizationSdk.Initialize(CancellationToken.None);while(!task.IsCompleted)yield return null;
-            Assert.That(task.IsFaulted,Is.True);Assert.That(LocalizationSdk.Snapshot.LastError.Code,Is.EqualTo(LocalizationErrorCode.StorageFailed));
+            Assert.That(task.IsFaulted,Is.True);Assert.That(LocalizationSdk.Snapshot.LastError.Code,Is.EqualTo(LocaleCode.StorageFailed));
             Assert.That(PlayerPrefs.GetString(LocalizationSdk.PreferenceKey),Is.EqualTo("Corrupt value"));
         }
         [UnityTest] public IEnumerator MissingTableFailsBootAndLeavesTextNotReady() {
@@ -184,9 +185,9 @@ namespace RiseOn.Localization.Tests {
                 var task = LocalizationSdk.Initialize(CancellationToken.None);
                 while (!task.IsCompleted) yield return null;
                 Assert.That(task.IsFaulted, Is.True);
-                Assert.That(LocalizationSdk.Snapshot.LastError.Code, Is.EqualTo(LocalizationErrorCode.LoadFailed));
-                Assert.That(LocalizationSdk.Snapshot.LastError.Cause, Is.Not.Null);
-                Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Error.Code, Is.EqualTo(LocalizationErrorCode.NotReady));
+                Assert.That(LocalizationSdk.Snapshot.LastError.Code, Is.EqualTo(LocaleCode.LoadFailed));
+                Assert.That(LocalizationSdk.Snapshot.LastError.Error.Exception, Is.Not.Null);
+                Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Code, Is.EqualTo(LocaleCode.NotReady));
             } finally { settings.stringCollection = collection; settings.appliedSchema = schema; LogAssert.ignoreFailingMessages = ignore; }
         }
         private static IEnumerator Complete(Task task) { while (!task.IsCompleted) yield return null; if (task.IsFaulted) throw task.Exception; if (task.IsCanceled) throw new OperationCanceledException(); }

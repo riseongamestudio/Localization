@@ -20,7 +20,7 @@ namespace RiseOn.Localization.Debug {
         private static async Task<DebugResult> Select([DebugParameter(Choices = nameof(LanguageChoices))] string language) {
             var selection = language is "Auto" ? LocaleSelection.Auto : LocaleSelection.Explicit(new LocaleKey(language));
             var result = await LocalizationSdk.SelectLocaleAsync(selection);
-            return result.Outcome is LocaleSelectionOutcome.Changed or LocaleSelectionOutcome.Unchanged ? DebugResult.Success(result.Outcome.ToString()) : DebugResult.Failed(result.Error?.ToString() ?? result.Outcome.ToString());
+            return result.IsSuccess ? DebugResult.Success(result.ToString()) : DebugResult.Failed(result.ToString());
         }
         private static IReadOnlyList<DebugChoice<string>> LanguageChoices() { return new[] { new DebugChoice<string>("Auto", "Auto") }.Concat(LocalizationSdk.SupportedLocales.Select(l => new DebugChoice<string>(l.NativeName, l.Key.id))).ToArray(); }
         private static PseudoLocale pseudoLocale;
@@ -38,7 +38,7 @@ namespace RiseOn.Localization.Debug {
             var settings = LocalizationSettings.Load();
             var key = settings.keys.Single(k => k.id == identity);
             var result = LocalizationSdk.Resolve(new TextKey(identity), MessageValidation.Samples(key));
-            return result.Success ? DebugResult.Success($"{result.Value}\n{result.Locale}, version {result.Version}") : DebugResult.Failed(result.Error.ToString());
+            return result.IsSuccess ? DebugResult.Success($"{result.Value}\n{result.Locale}, version {result.Version}") : DebugResult.Failed(result.ToString());
         }
         private static IReadOnlyList<DebugChoice<string>> KeyChoices() { return LocalizationSettings.Load().keys.Select(k => new DebugChoice<string>(k.path, k.id)).ToArray(); }
         [DebugAction("Show failures")]

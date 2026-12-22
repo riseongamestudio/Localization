@@ -2,6 +2,7 @@
   "name": "RiseOn.Localization",
   "rootNamespace": "RiseOn.Localization",
   "references": [
+    "RiseOn.Core",
     "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Addressables",

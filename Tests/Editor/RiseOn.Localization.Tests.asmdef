@@ -2,6 +2,8 @@
   "name": "RiseOn.Localization.Tests",
   "rootNamespace": "RiseOn.Localization.Tests",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Localization",
     "RiseOn.Localization.Editor",
     "RiseOn.Bootstrap",

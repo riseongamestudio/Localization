@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Localization;
@@ -19,7 +20,7 @@ namespace RiseOn.Localization {
         private static LocalizationSnapshot snapshot = new(LocalizationStatus.Uninitialized, 0, LocaleSelection.Auto, null, default, false, null);
         private static IReadOnlyList<SupportedLocale> supported = Array.Empty<SupportedLocale>();
         private static readonly List<Subscription> observers = new();
-        private static readonly List<LocalizationError> failures = new();
+        private static readonly List<Result<LocaleCode>> failures = new();
         private static LocalizationSettings settings;
         private static LoadedLocale current;
         private static Backend backend;
@@ -32,7 +33,9 @@ namespace RiseOn.Localization {
         internal const string PreferenceKey = "riseon.localization.selection";
         internal static Func<string[]> readPreferences = LocalePolicy.ReadPreferences;
         internal static Action<string> savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); };
-        public static Task PreparePresentationAsync(CancellationToken token = default) { CheckThread(); return PresentationPreparation.Prepare(token); }
+        /// <summary>Whether Boot loaded a language and the other members can be called.</summary>
+        public static bool IsReady => snapshot.Status is LocalizationStatus.Ready;
+        public static UniTask PreparePresentationAsync(CancellationToken token = default) { CheckThread(); return PresentationPreparation.Prepare(token).AsUniTask(); }
         public static TmpTextPresentation CreateTmpPresentation(TMPro.TMP_Text target) { CheckThread(); return new(target); }
         /// <summary>Bind an enabled raw display to its prepared root after Boot or PreparePresentationAsync. Dispose before releasing the owning asset bundle.</summary>
         public static TmpTextPresentation CreateTmpPresentation(TMPro.TMP_Text target, TmpPresentationRoot root) { CheckThread(); return new(target, root); }
@@ -40,12 +43,12 @@ namespace RiseOn.Localization {
         public static IReadOnlyList<SupportedLocale> SupportedLocales { get { CheckThread(); return supported; } }
         public static string FormatNumber(decimal value, string format = "N0") {
             CheckThread();
-            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Cause);
+            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Error.Exception);
             return value.ToString(format, current.provider);
         }
         public static string FormatDate(DateTime value, string format = "d") {
             CheckThread();
-            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Cause);
+            if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastError?.Error.Exception);
             return value.ToString(format, current.provider);
         }
         public static IDisposable Observe(Action<LocalizationSnapshot> observer) {
@@ -61,34 +64,49 @@ namespace RiseOn.Localization {
             CheckThread();
             var values = new Dictionary<string, object>(StringComparer.Ordinal);
             try { args.Write(values); }
-            catch (Exception error) { return FailedText(key.Key, LocalizationErrorCode.InvalidArguments, error); }
+            catch (Exception error) { return FailedText(key.Key, LocaleCode.InvalidArguments, error); }
             return Resolve(key.Key, values);
         }
-        public static Task<LocaleSelectionResult> SelectLocaleAsync(LocaleSelection selection) {
-            CheckThread();
-            if (!Guard()) return Task.FromResult(new LocaleSelectionResult(snapshot.Status is LocalizationStatus.InvalidState ? LocaleSelectionOutcome.InvalidState : LocaleSelectionOutcome.NotReady, snapshot.LastError));
-            if (changing) return Task.FromResult(new LocaleSelectionResult(LocaleSelectionOutcome.Busy));
-            if (!selection.IsAuto && !settings.languages.Any(l => l.enabled && l.id == selection.identity)) return Task.FromResult(new LocaleSelectionResult(LocaleSelectionOutcome.UnsupportedLocale));
-            return Switch(selection, true);
+        /// <summary>Waits for Boot, then switches the language; Value is the selection now in force.<br/>
+        /// Canceling ends only this wait: a switch that started finishes.</summary>
+        public static async UniTask<Result<LocaleSelection, LocaleCode>> SelectLocaleAsync(LocaleSelection selection, CancellationToken token = default) {
+            CheckThread(); token.ThrowIfCancellationRequested();
+            if (snapshot.Status is not (LocalizationStatus.Ready or LocalizationStatus.InvalidState)) {
+                // Boot throws when it is not part of the running startup; that is reported like any boot that did not succeed.
+                try { await Boot.WhenReady(token); } catch (InvalidOperationException) { }
+            }
+            if (!Guard()) return NotAvailable();
+            if (changing) return Rejected(LocaleCode.Busy, "Another language switch is running. Await it first.");
+            if (!selection.IsAuto && !settings.languages.Any(l => l.enabled && l.id == selection.identity)) return Rejected(LocaleCode.UnsupportedLocale, "Choose a language from SupportedLocales.");
+            return await Switch(selection, true).AsUniTask().AttachExternalCancellation(token);
+
+            static Result<LocaleSelection, LocaleCode> NotAvailable() {
+                if (snapshot.Status is LocalizationStatus.InvalidState) return Failed(snapshot.LastError);
+                if (!LocalizationSettings.Exists) return Rejected(LocaleCode.NotConfigured, "Create settings in Project Settings > RiseOn > Localization.");
+                if (snapshot.Status is LocalizationStatus.Failed) return Failed(snapshot.LastError);
+                return Rejected(LocaleCode.NotReady, "Localization Boot did not succeed.");
+            }
         }
+        private static Result<LocaleSelection, LocaleCode> Failed(Result<LocaleCode> failure) { return Result<LocaleSelection, LocaleCode>.Failure(failure.Code, failure.Error); }
+        private static Result<LocaleSelection, LocaleCode> Rejected(LocaleCode code, string message) { return Result<LocaleSelection, LocaleCode>.Failure(code, new ResultError(nameof(SelectLocaleAsync), message)); }
         internal static LocalizedTextResult Resolve(TextKey key, Dictionary<string, object> values) {
             CheckThread();
-            if (!Guard()) return FailedText(key, snapshot.Status is LocalizationStatus.InvalidState ? LocalizationErrorCode.InvalidState : LocalizationErrorCode.NotReady, snapshot.LastError?.Cause ?? new InvalidOperationException("Localization Boot is not ready."));
+            if (!Guard()) return FailedText(key, snapshot.Status is LocalizationStatus.InvalidState ? LocaleCode.InvalidState : LocaleCode.NotReady, snapshot.LastError?.Error.Exception ?? new InvalidOperationException("Localization Boot is not ready."));
             var definition = settings.keys.FirstOrDefault(k => k.id == key.id);
-            if (definition == null) return FailedText(key, LocalizationErrorCode.UnknownKey, new KeyNotFoundException("Unknown text identity: " + key));
+            if (definition == null) return FailedText(key, LocaleCode.UnknownKey, new KeyNotFoundException("Unknown text identity: " + key));
             try { MessageValidation.ValidateArguments(definition, values); }
-            catch (Exception error) { return FailedText(key, LocalizationErrorCode.InvalidArguments, error); }
+            catch (Exception error) { return FailedText(key, LocaleCode.InvalidArguments, error); }
             var entry = current.texts.Result.GetEntry(definition.entry);
-            if (entry == null || (!definition.allowEmpty && string.IsNullOrEmpty(entry.LocalizedValue))) return FailedText(key, LocalizationErrorCode.MissingTranslation, new KeyNotFoundException(definition.path + " has no translation."));
+            if (entry == null || (!definition.allowEmpty && string.IsNullOrEmpty(entry.LocalizedValue))) return FailedText(key, LocaleCode.MissingTranslation, new KeyNotFoundException(definition.path + " has no translation."));
             try {
                 var value = entry.IsSmart ? entry.GetLocalizedString(current.provider, new object[] { values }, null) : entry.LocalizedValue;
-                if (!definition.allowEmpty && string.IsNullOrEmpty(value)) return FailedText(key, LocalizationErrorCode.MissingTranslation, new InvalidOperationException("Formatting produced an empty translation."));
+                if (!definition.allowEmpty && string.IsNullOrEmpty(value)) return FailedText(key, LocaleCode.MissingTranslation, new InvalidOperationException("Formatting produced an empty translation."));
                 return new(value ?? "", key, current.language.tag, snapshot.Version, null);
-            } catch (Exception error) { return FailedText(key, LocalizationErrorCode.FormatFailed, error); }
+            } catch (Exception error) { return FailedText(key, LocaleCode.FormatFailed, error); }
         }
         internal static AssetLease<T> Acquire<T>(string identity) where T : UnityEngine.Object {
             CheckThread();
-            if (!Guard()) throw new InvalidOperationException("Localization state is unavailable.", snapshot.LastError?.Cause);
+            if (!Guard()) throw new InvalidOperationException("Localization state is unavailable.", snapshot.LastError?.Error.Exception);
             if (!current.assetHandles.TryGetValue(identity ?? "", out var handle)) throw new KeyNotFoundException("Unknown asset identity: " + identity);
             if (!handle.IsValid() || handle.Status is not AsyncOperationStatus.Succeeded || handle.Result is not T value) {
                 Invalidate(new InvalidOperationException("Localized asset handle is invalid: " + identity));
@@ -98,13 +116,16 @@ namespace RiseOn.Localization {
             Addressables.ResourceManager.Acquire(handle);
             return new AssetLease<T>(value, handle, presentation);
         }
-        internal static IReadOnlyList<LocalizationError> Failures => failures.AsReadOnly();
-        internal static void Report(LocalizationError error) {
+        internal static IReadOnlyList<Result<LocaleCode>> Failures => failures.AsReadOnly();
+        internal static void Report(Result<LocaleCode> error) {
             failures.Add(error);
             snapshot = new(snapshot.Status, snapshot.Version, snapshot.Selection, snapshot.Locale, snapshot.Reason, snapshot.IsSwitching, error);
-            UnityEngine.Debug.LogError(error.ToString());
+            UnityEngine.Debug.LogError(error.Error.Exception == null ? error.ToString() : error + "\n" + error.Error.Exception);
         }
-        internal static LocalizationError Error(LocalizationErrorCode code, string operation, Exception cause, string key = null, string locale = null) { return new(code, operation, key, locale ?? current?.language.tag, cause); }
+        internal static Result<LocaleCode> Error(LocaleCode code, string operation, Exception cause, string key = null, string locale = null) {
+            var about = (key == null ? "" : "key=" + key + ", ") + "locale=" + (locale ?? current?.language.tag ?? "none");
+            return Result<LocaleCode>.Failure(code, new ResultError(operation, about + ": " + (cause?.Message ?? code.ToString()), exception: cause));
+        }
         internal static bool Guard() {
             if (snapshot.Status is not LocalizationStatus.Ready || current == null) return false;
             if (Backend.GetInstanceDontCreateDefault() != backend || backend.GetStringDatabase() != strings || backend.GetAssetDatabase() != assets || !current.Valid || (!changing && (!Backend.SelectedLocaleAsync.IsDone || Backend.SelectedLocaleAsync.Result != current.locale))) {
@@ -113,7 +134,7 @@ namespace RiseOn.Localization {
             }
             return true;
         }
-        private static LocalizedTextResult FailedText(TextKey key, LocalizationErrorCode code, Exception cause) {
+        private static LocalizedTextResult FailedText(TextKey key, LocaleCode code, Exception cause) {
             var error = Error(code, "Text", cause, key.ToString());
             failures.Add(error);
             snapshot = new(snapshot.Status, snapshot.Version, snapshot.Selection, snapshot.Locale, snapshot.Reason, snapshot.IsSwitching, error);
@@ -121,7 +142,7 @@ namespace RiseOn.Localization {
         }
         private static void Invalidate(Exception error) {
             if (snapshot.Status is LocalizationStatus.InvalidState) return;
-            Publish(LocalizationStatus.InvalidState, snapshot.Selection, snapshot.Locale, snapshot.Reason, Error(LocalizationErrorCode.InvalidState, "ExternalLocaleChange", error));
+            Publish(LocalizationStatus.InvalidState, snapshot.Selection, snapshot.Locale, snapshot.Reason, Error(LocaleCode.InvalidState, "ExternalLocaleChange", error));
         }
         private static void LocaleChanged(Locale locale) {
             if (current != null && locale != (expectedBackendLocale != null ? expectedBackendLocale : current.locale)) Invalidate(new InvalidOperationException("SelectedLocale changed outside LocalizationSdk.SelectLocaleAsync."));
@@ -135,7 +156,7 @@ namespace RiseOn.Localization {
             try {
                 settings = LocalizationSettings.Load();
                 if (string.IsNullOrEmpty(settings.appliedSchema) || settings.appliedSchema != AuthoringSchema.Encode(settings)) throw new InvalidOperationException("Localization settings need " + LocalizationApply.Label + ".");
-                await PreparePresentationAsync(token);
+                await PresentationPreparation.Prepare(token);
                 backend = Backend.GetInstanceDontCreateDefault() ?? throw new InvalidOperationException("Create Unity Localization Settings.");
                 strings = backend.GetStringDatabase(); assets = backend.GetAssetDatabase();
                 if (backend.GetAvailableLocales() is IPreloadRequired preload) {
@@ -166,7 +187,7 @@ namespace RiseOn.Localization {
             } catch (Exception exception) {
                 if (session != epoch) throw;
                 current?.Dispose(); current = null; changing = false;
-                var code = exception is SelectionStorageException ? LocalizationErrorCode.StorageFailed : exception is NativeLocaleException ? LocalizationErrorCode.NativeReadFailed : LocalizationErrorCode.LoadFailed;
+                var code = exception is SelectionStorageException ? LocaleCode.StorageFailed : exception is NativeLocaleException ? LocaleCode.NativeReadFailed : LocaleCode.LoadFailed;
                 Publish(LocalizationStatus.Failed, snapshot.Selection, null, default, Error(code, "Boot", exception));
                 throw;
             }
@@ -192,7 +213,7 @@ namespace RiseOn.Localization {
                 if (Backend.SelectedLocaleAsync.Result != locale) throw new InvalidOperationException("SelectedLocale changed while the requested locale was initializing.");
             } finally { expectedBackendLocale = null; }
         }
-        private static async Task<LocaleSelectionResult> Switch(LocaleSelection selection, bool persist) {
+        private static async Task<Result<LocaleSelection, LocaleCode>> Switch(LocaleSelection selection, bool persist) {
             var session = epoch;
             changing = true;
             snapshot = new(snapshot.Status, snapshot.Version, snapshot.Selection, snapshot.Locale, snapshot.Reason, true, snapshot.LastError);
@@ -208,13 +229,13 @@ namespace RiseOn.Localization {
                 try { resolved = LocalePolicy.Resolve(settings, selection, preferences); }
                 catch (FormatException cause) when (selection.IsAuto) { throw new NativeLocaleException("The native language authority returned a malformed tag.", cause); }
                 var requested = selection.IsAuto ? LocaleSelection.Auto : new LocaleSelection(false, selection.identity, settings.languages.Single(l => l.id == selection.identity).tag);
-                if (previous.language.id == resolved.Language.id && snapshot.Selection.IsAuto == requested.IsAuto && snapshot.Selection.identity == requested.identity) return new(LocaleSelectionOutcome.Unchanged);
+                if (previous.language.id == resolved.Language.id && snapshot.Selection.IsAuto == requested.IsAuto && snapshot.Selection.identity == requested.identity) return Result<LocaleSelection, LocaleCode>.Success(requested, LocaleCode.Unchanged);
                 if (previous.language.id != resolved.Language.id) candidate = await LoadedLocale.Load(settings, resolved.Language);
                 if (session != epoch) throw new OperationCanceledException("Localization switch was superseded.");
-                if (snapshot.Status is LocalizationStatus.InvalidState) return new(LocaleSelectionOutcome.InvalidState, snapshot.LastError);
+                if (snapshot.Status is LocalizationStatus.InvalidState) return Failed(snapshot.LastError);
                 if (candidate != null) await SetBackend(candidate.locale);
                 if (session != epoch) throw new OperationCanceledException("Localization switch was superseded.");
-                if (snapshot.Status is LocalizationStatus.InvalidState) return new(LocaleSelectionOutcome.InvalidState, snapshot.LastError);
+                if (snapshot.Status is LocalizationStatus.InvalidState) return Failed(snapshot.LastError);
                 if (persist) {
                     persistenceAttempted = true;
                     try { savePreference(requested.IsAuto ? "Auto" : "Explicit:" + requested.tag); }
@@ -226,12 +247,12 @@ namespace RiseOn.Localization {
 #endif
                 Publish(LocalizationStatus.Ready, requested, current.language.tag, resolved.Reason, null);
                 if (candidate != null) { candidate = null; previous.Dispose(); }
-                return new(LocaleSelectionOutcome.Changed);
+                return Result<LocaleSelection, LocaleCode>.Success(requested, LocaleCode.Changed);
             } catch (Exception cause) {
-                if (session != epoch) return new(LocaleSelectionOutcome.InvalidState, Error(LocalizationErrorCode.InvalidState, "Superseded switch", cause));
-                if (snapshot.Status is LocalizationStatus.InvalidState) return new(LocaleSelectionOutcome.InvalidState, snapshot.LastError);
-                var code = cause is SelectionStorageException ? LocalizationErrorCode.StorageFailed : cause is NativeLocaleException ? LocalizationErrorCode.NativeReadFailed : LocalizationErrorCode.LoadFailed;
-                var error = Error(code, "SelectLocale", cause);
+                if (session != epoch) return Failed(Error(LocaleCode.InvalidState, "Superseded switch", cause));
+                if (snapshot.Status is LocalizationStatus.InvalidState) return Failed(snapshot.LastError);
+                var code = cause is SelectionStorageException ? LocaleCode.StorageFailed : cause is NativeLocaleException ? LocaleCode.NativeReadFailed : LocaleCode.LoadFailed;
+                var error = Error(code, nameof(SelectLocaleAsync), cause);
                 try {
                     if (Backend.SelectedLocaleAsync.Result != previous.locale) await SetBackend(previous.locale);
                     if (persistenceAttempted) {
@@ -243,9 +264,9 @@ namespace RiseOn.Localization {
                     failures.Add(error);
                 } catch (Exception restore) {
                     Invalidate(new AggregateException("Language switch and restore failed.", cause, restore));
-                    return new(LocaleSelectionOutcome.InvalidState, snapshot.LastError);
+                    return Failed(snapshot.LastError);
                 }
-                return new(cause is SelectionStorageException ? LocaleSelectionOutcome.StorageFailed : LocaleSelectionOutcome.LoadFailed, error);
+                return Failed(error);
             } finally {
                 candidate?.Dispose();
                 if (session == epoch) {
@@ -260,7 +281,7 @@ namespace RiseOn.Localization {
             if (snapshot.Status is not LocalizationStatus.Ready || !snapshot.Selection.IsAuto || !Guard()) return;
             await Switch(LocaleSelection.Auto, false);
         }
-        private static void Publish(LocalizationStatus status, LocaleSelection selection, string locale, LocaleSelectionReason reason, LocalizationError error) {
+        private static void Publish(LocalizationStatus status, LocaleSelection selection, string locale, LocaleSelectionReason reason, Result<LocaleCode> error) {
             snapshot = new(status, snapshot.Version + 1, selection, locale, reason, false, error);
             if (error != null) failures.Add(error);
             var published = snapshot;
@@ -294,7 +315,7 @@ namespace RiseOn.Localization {
                 if (observer == null || delivered >= value.Version) return;
                 delivered = value.Version;
                 try { observer(value); }
-                catch (Exception error) { Report(Error(LocalizationErrorCode.InvalidState, "Observer", error)); }
+                catch (Exception error) { Report(Error(LocaleCode.InvalidState, "Observer", error)); }
             }
             public void Dispose() { observers.Remove(this); observer = null; }
         }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RiseOn.Core;
 using UnityEngine;
 
 namespace RiseOn.Localization {
@@ -38,34 +39,24 @@ namespace RiseOn.Localization {
         public override string ToString() { return IsAuto ? "Auto" : tag ?? identity ?? "Invalid"; }
     }
     public enum LocalizationStatus { Uninitialized, Initializing, Ready, Failed, InvalidState }
-    public enum LocalizationErrorCode { NotReady, UnknownKey, MissingTranslation, InvalidArguments, FormatFailed, InvalidState, LoadFailed, StorageFailed, NativeReadFailed }
     public enum LocaleSelectionReason { Explicit, Exact, Parent, SourceDefault, SelectionUnavailable }
-    public enum LocaleSelectionOutcome { Changed, Unchanged, NotReady, Busy, UnsupportedLocale, LoadFailed, StorageFailed, InvalidState }
-    public sealed class LocalizationError {
-        internal LocalizationError(LocalizationErrorCode code, string operation, string key, string locale, Exception cause) {
-            Code = code; Operation = operation; Key = key; Locale = locale; Cause = cause;
-        }
-        public LocalizationErrorCode Code { get; }
-        public string Operation { get; }
-        public string Key { get; }
-        public string Locale { get; }
-        public Exception Cause { get; }
-        public override string ToString() { return $"{Code}: {Operation}, key={Key}, locale={Locale}: {Cause}"; }
-    }
+    /// <summary>Changed, Unchanged and Resolved are successes; the rest are failures.</summary>
+    public enum LocaleCode { NotReady, Changed, Unchanged, Resolved, Busy, UnsupportedLocale, UnknownKey, MissingTranslation, InvalidArguments, FormatFailed, LoadFailed, StorageFailed, NativeReadFailed, InvalidState, NotConfigured }
+    // A struct: a lookup that succeeds allocates nothing.
     public readonly struct LocalizedTextResult {
-        internal LocalizedTextResult(string value, TextKey key, string locale, long version, LocalizationError error) { this.value = value; Key = key; Locale = locale; Version = version; Error = error; }
+        internal LocalizedTextResult(string value, TextKey key, string locale, long version, Result<LocaleCode> failure) { this.value = value; this.failure = failure; Key = key; Locale = locale; Version = version; }
         private readonly string value;
-        public bool Success => Error == null && value != null;
-        public string Value => Success ? value : throw new InvalidOperationException("A failed localization result has no value.", Error?.Cause);
+        private readonly Result<LocaleCode> failure;
+        public bool IsSuccess => failure == null && value != null;
+        public LocaleCode Code => failure?.Code ?? (value != null ? LocaleCode.Resolved : LocaleCode.NotReady);
+        public string Value => IsSuccess ? value : throw new InvalidOperationException("A failed localization result has no value. " + failure, failure?.Error.Exception);
         internal TextKey Key { get; }
         public string Locale { get; }
         public long Version { get; }
-        public LocalizationError Error { get; }
-    }
-    public readonly struct LocaleSelectionResult {
-        internal LocaleSelectionResult(LocaleSelectionOutcome outcome, LocalizationError error = null) { Outcome = outcome; Error = error; }
-        public LocaleSelectionOutcome Outcome { get; }
-        public LocalizationError Error { get; }
+        /// <summary>Null on success.</summary>
+        public ResultError Error => failure?.Error;
+        internal Result<LocaleCode> Failure => failure;
+        public override string ToString() { return failure?.ToString() ?? Code.ToString(); }
     }
     public sealed class SupportedLocale {
         internal SupportedLocale(LanguageDefinition language) { Key = new(language.id); Tag = language.tag; NativeName = language.nativeName; IsRightToLeft = LocaleDirection.IsRightToLeft(language.tag); }
@@ -75,7 +66,7 @@ namespace RiseOn.Localization {
         public bool IsRightToLeft { get; }
     }
     public sealed class LocalizationSnapshot {
-        internal LocalizationSnapshot(LocalizationStatus status, long version, LocaleSelection selection, string locale, LocaleSelectionReason reason, bool switching, LocalizationError error) {
+        internal LocalizationSnapshot(LocalizationStatus status, long version, LocaleSelection selection, string locale, LocaleSelectionReason reason, bool switching, Result<LocaleCode> error) {
             Status = status; Version = version; Selection = selection; Locale = locale; Reason = reason; IsSwitching = switching; LastError = error;
         }
         public LocalizationStatus Status { get; }
@@ -84,6 +75,7 @@ namespace RiseOn.Localization {
         public string Locale { get; }
         public LocaleSelectionReason Reason { get; }
         public bool IsSwitching { get; }
-        public LocalizationError LastError { get; }
+        /// <summary>The latest failure, or null.</summary>
+        public Result<LocaleCode> LastError { get; }
     }
 }

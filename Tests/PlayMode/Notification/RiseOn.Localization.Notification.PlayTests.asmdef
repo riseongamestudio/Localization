@@ -2,6 +2,8 @@
   "name": "RiseOn.Localization.Notification.PlayTests",
   "rootNamespace": "RiseOn.Localization.Notification.PlayTests",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Localization",
     "RiseOn.Localization.Notification",
     "RiseOn.Notification",

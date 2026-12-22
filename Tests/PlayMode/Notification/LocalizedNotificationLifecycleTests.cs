@@ -1,4 +1,5 @@
 ﻿#pragma warning disable ROLLOC001 // Tests deliberately mutate Unity data to verify failure boundaries.
+using Cysharp.Threading.Tasks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -51,7 +52,7 @@ namespace RiseOn.Localization.Tests {
                 var before = LocalizationSdk.Snapshot.Version; var content = source.Resolve();
                 Assert.That(content.Title, Is.EqualTo("3 items")); Assert.That(content.Body, Is.EqualTo("7 items")); Assert.That(content.Locale, Is.EqualTo("en"));
                 Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before));
-                var change = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("44444444444444444444444444444444")));
+                var change = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey("44444444444444444444444444444444"))).AsTask();
                 while (!change.IsCompleted) yield return null;
                 content = source.Resolve(); Assert.That(content.Title, Is.EqualTo("3 vật phẩm")); Assert.That(content.Body, Is.EqualTo("7 vật phẩm")); Assert.That(content.Locale, Is.EqualTo("vi"));
                 Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before + 1));

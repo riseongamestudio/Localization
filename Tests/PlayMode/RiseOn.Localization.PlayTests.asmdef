@@ -2,6 +2,8 @@
   "name": "RiseOn.Localization.PlayTests",
   "rootNamespace": "RiseOn.Localization.PlayTests",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Localization",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Addressables",

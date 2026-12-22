@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Linq;
 using System.Threading;
@@ -14,22 +15,22 @@ namespace RiseOn.Localization.Tests {
         [UnityTest] public IEnumerator ResourceOnlyPreparationCoalescesAndCallerCancellationDoesNotCancelAnother() {
             LocalizationSdk.ResetStatics();
             using var canceled = new CancellationTokenSource();
-            var first = LocalizationSdk.PreparePresentationAsync(canceled.Token);
-            var second = LocalizationSdk.PreparePresentationAsync();
+            var first = LocalizationSdk.PreparePresentationAsync(canceled.Token).AsTask();
+            var second = LocalizationSdk.PreparePresentationAsync().AsTask();
             Assert.That(first.IsCompleted, Is.False, "A cold shared preparation yields before loading resources");
             canceled.Cancel();
-            var third = LocalizationSdk.PreparePresentationAsync();
+            var third = LocalizationSdk.PreparePresentationAsync().AsTask();
             while (!second.IsCompleted || !third.IsCompleted) yield return null;
-            Assert.That(first.IsCanceled, Is.True);
+            Assert.That(first.Exception?.GetBaseException() is OperationCanceledException, Is.True);
             Assert.That(second.IsCompletedSuccessfully && third.IsCompletedSuccessfully, Is.True);
             Assert.That(LocalizationSdk.Snapshot.Status, Is.EqualTo(LocalizationStatus.Uninitialized));
             Assert.That(TextProcessing.Prepare("th").IsCompletedSuccessfully, Is.True);
             PresentationPreparation.Reset();
             Assert.Throws<InvalidOperationException>(() => PresentationPreparation.Require(PresentationScripts.Thai));
-            var stale = LocalizationSdk.PreparePresentationAsync();
+            var stale = LocalizationSdk.PreparePresentationAsync().AsTask();
             PresentationPreparation.Reset();
-            var renewed = LocalizationSdk.PreparePresentationAsync(); while (!renewed.IsCompleted || !stale.IsCompleted) yield return null;
-            Assert.That(stale.IsCanceled, Is.True, "A reset cannot publish a stale loading generation");
+            var renewed = LocalizationSdk.PreparePresentationAsync().AsTask(); while (!renewed.IsCompleted || !stale.IsCompleted) yield return null;
+            Assert.That(stale.Exception?.GetBaseException() is OperationCanceledException, Is.True, "A reset cannot publish a stale loading generation");
             Assert.That(renewed.IsCompletedSuccessfully, Is.True);
         }
         [UnityTest] public IEnumerator DirectLiteralBeforeAnyKeyAndAfterCatalogReuseUsesCommittedLocale() {
@@ -67,7 +68,7 @@ namespace RiseOn.Localization.Tests {
         }
         [UnityTest] public IEnumerator RawPrefabCopyNeedsItsOwnPreparedRootAndReleasesTheWriter() {
             LocalizationSdk.ResetStatics();
-            var prepare = LocalizationSdk.PreparePresentationAsync();
+            var prepare = LocalizationSdk.PreparePresentationAsync().AsTask();
             while (!prepare.IsCompleted) yield return null;
             Assert.That(prepare.IsCompletedSuccessfully, Is.True, prepare.Exception?.ToString());
             var data = Resources.Load<FontData>("LocalizationFontData");
@@ -148,7 +149,7 @@ namespace RiseOn.Localization.Tests {
                 using (var stale = LocalizationSdk.CreateTmpPresentation(target, key)) {
                     stale.SetText(word, user); shaped = target.fontSharedMaterial;
                     PresentationPreparation.Reset();
-                    prepare = LocalizationSdk.PreparePresentationAsync();
+                    prepare = LocalizationSdk.PreparePresentationAsync().AsTask();
                     while (!prepare.IsCompleted) yield return null;
                     Assert.That(prepare.IsCompletedSuccessfully, Is.True, prepare.Exception?.ToString());
                     Assert.Throws<InvalidOperationException>(() => stale.SetText("ABC", user));

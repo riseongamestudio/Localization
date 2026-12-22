@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
@@ -18,7 +19,7 @@ namespace RiseOn.Localization.Tests {
         public IEnumerator SetUp() {
             TmpTextPresentation.Reset();
             PresentationPreparation.Reset();
-            var prepare = LocalizationSdk.PreparePresentationAsync();
+            var prepare = LocalizationSdk.PreparePresentationAsync().AsTask();
             while (!prepare.IsCompleted)
                 yield return null;
             Assert.That(prepare.IsCompletedSuccessfully, Is.True, prepare.Exception?.ToString());

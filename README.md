@@ -80,12 +80,15 @@ Configure Native Languages declares build locales. Builds write localeConfig on 
 ```csharp
 var text = LocalizationSdk.Text(TextKeys.Shop.Buy,
     new ShopBuyArgs(price: storePrice));
-if (text.Success) label.text = text.Value;
-else HandleLocalizationError(text.Error);
+if (text.IsSuccess) label.text = text.Value;
+else HandleLocalizationError(text.Code, text.Error);
 
 var change = await LocalizationSdk.SelectLocaleAsync(
-    LocaleSelection.Explicit(Languages.Vietnamese));
+    LocaleSelection.Explicit(Languages.Vietnamese), destroyCancellationToken);
+if (!change.IsSuccess) Debug.LogWarning(change);
 ```
+
+`SelectLocaleAsync` waits for Boot and returns `Result<LocaleSelection, LocaleCode>`; Changed and Unchanged are successes. Canceling the token ends only the wait: a switch that started finishes.
 
 Build a language picker with SupportedLocales and Snapshot. For raw native names or player names, see the [presentation API](Documentation~/Shaping.md#raw-tmp-presentation), which operates independently of the selected UI language. `SupportedLocale.IsRightToLeft` supplies direction for game alignment and mirrored layout; the pack handles text presentation on TMP. Observe immediately delivers current state on the main thread and each Version once; dispose when the consumer stops. The pack does not create its own canvas/sorting order.
 
