@@ -41,7 +41,7 @@ namespace RiseOn.Localization.Editor {
                 }
                 if(EditorGUI.EndChangeCheck())EditorUtility.SetDirty(binding);
             }
-            if(binding.LastError != null)EditorGUILayout.HelpBox(binding.LastError.ToString(),MessageType.Error);
+            if(binding.LastFailure != null)EditorGUILayout.HelpBox(binding.LastFailure.ToString(),MessageType.Error);
         }
     }
 }

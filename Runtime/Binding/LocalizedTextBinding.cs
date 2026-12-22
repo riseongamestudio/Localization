@@ -24,7 +24,7 @@ namespace RiseOn.Localization {
         [SerializeField] internal List<InspectorArgument> arguments = new();
         private Dictionary<string, object> boundArguments;
         private IDisposable subscription;
-        public Result<LocaleCode> LastError { get; private set; }
+        public Result<LocaleCode> LastFailure { get; private set; }
         // Derived bindings can present preformatted text without first resolving a key.
         protected string ResolvedLocale => LocalizationSdk.Snapshot.Locale;
         public virtual void Bind(TextKey textKey) { key = textKey; boundArguments = new(); Refresh(); }
@@ -48,10 +48,10 @@ namespace RiseOn.Localization {
                 foreach (var name in values.Keys.ToArray()) if (values[name] is string text) values[name] = MessageValidation.EscapeArgument(text);
                 var result = LocalizationSdk.Resolve(key, values);
                 if (!result.IsSuccess) { Fail(result.Failure); return; }
-                Present(Preview(result.Value)); LastError = null;
+                Present(Preview(result.Value)); LastFailure = null;
             } catch (Exception error) { Fail(LocalizationSdk.Error(LocaleCode.InvalidState, "Binding", error, key.ToString())); }
         }
-        private void Fail(Result<LocaleCode> error) { Clear(); LastError = error; LocalizationSdk.Report(error); }
+        private void Fail(Result<LocaleCode> error) { Clear(); LastFailure = error; LocalizationSdk.Report(error); }
         internal static string Preview(string value) {
 #if UNITY_EDITOR || DEBUG_TOOLS
             if (preview != null) return preview(value);

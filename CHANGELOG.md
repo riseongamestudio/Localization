@@ -7,7 +7,7 @@ Notable changes follow Keep a Changelog.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `Task<LocaleSelectionResult> SelectLocaleAsync(selection)` -> `UniTask<Result<LocaleSelection, LocaleCode>> SelectLocaleAsync(selection, token)`, which waits for Boot instead of returning NotReady.
 - **Breaking:** `LocaleSelectionOutcome` and `LocalizationErrorCode` -> `LocaleCode`; `LocalizedTextResult.Success` -> `IsSuccess`, its `Error` is a `ResultError` and `Code` says why.
-- **Breaking:** `LocalizationError` (`LastError` on the snapshot and the bindings) -> `Result<LocaleCode>`; `Cause` -> `Error.Exception`; key and locale are in `Error.Message`.
+- **Breaking:** `LocalizationError` -> `Result<LocaleCode>` and `LastError` -> `LastFailure` (snapshot and bindings); `Cause` -> `Error.Exception`; key and locale are in `Error.Message`.
 - **Breaking:** `PreparePresentationAsync` returns `UniTask`.
 - `LocalizationSdk.IsReady` says whether a language is loaded.
 - A Player build no longer blocks the next one: TextMesh Pro empties dynamic fonts while building and fills them in Play mode, and the pack took that for a changed table. Run Apply catalog declarations once after updating.

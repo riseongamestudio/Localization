@@ -55,12 +55,12 @@ namespace RiseOn.Localization.Tests {
                 owner.SetActive(true); Check("1,000");
                 owner.SetActive(false);
                 Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(version));
-                Assert.That(LocalizationSdk.Snapshot.LastError, Is.Null);
+                Assert.That(LocalizationSdk.Snapshot.LastFailure, Is.Null);
 
                 void Check(string expected) {
                     target.ForceMeshUpdate(true, true);
                     Assert.That(binding.PresentedLocale, Is.EqualTo("en"));
-                    Assert.That(binding.LastError, Is.Null);
+                    Assert.That(binding.LastFailure, Is.Null);
                     Assert.That(target.text, Is.EqualTo(expected));
                     Assert.That(target.textInfo.characterCount, Is.GreaterThan(0));
                 }
@@ -244,9 +244,9 @@ namespace RiseOn.Localization.Tests {
                 owner.SetActive(false);
                 var binding = owner.AddComponent<LocalizedTmpText>(); binding.target = target; binding.Bind(new TextKey("9b0d3076849b4b8fada18cefdd560175"));
                 owner.SetActive(true); target.ForceMeshUpdate(true, true);
-                Assert.That(binding.LastError, Is.Null); Assert.That(target.text, Is.EqualTo("Shop سلام 123"));
+                Assert.That(binding.LastFailure, Is.Null); Assert.That(target.text, Is.EqualTo("Shop سلام 123"));
                 owner.SetActive(false); Assert.That(target.font, Is.SameAs(original));
-                owner.SetActive(true); target.ForceMeshUpdate(true, true); Assert.That(binding.LastError, Is.Null);
+                owner.SetActive(true); target.ForceMeshUpdate(true, true); Assert.That(binding.LastFailure, Is.Null);
                 owner.SetActive(false);
                 var temporary = new GameObject("Destroyed raw target", typeof(RectTransform)); temporary.transform.SetParent(canvas.transform, false);
                 var destroyed = temporary.AddComponent<TextMeshProUGUI>(); destroyed.font = original;

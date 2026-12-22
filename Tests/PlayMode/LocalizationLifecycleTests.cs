@@ -117,7 +117,7 @@ namespace RiseOn.Localization.Tests {
                 owner.SetActive(true);
                 for (var i=0;i<8;i++) {
                     var task=LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(i%2 is 0 ? Vi : "33333333333333333333333333333333"))).AsTask(); yield return Complete(task);
-                    Assert.That(image.sprite?.texture,Is.Not.Null); Assert.That(binding.LastError,Is.Null);
+                    Assert.That(image.sprite?.texture,Is.Not.Null); Assert.That(binding.LastFailure,Is.Null);
                     owner.SetActive(false); Assert.That(image.sprite,Is.Null);
                     owner.SetActive(true); Assert.That(image.sprite?.texture,Is.Not.Null);
                 }
@@ -139,7 +139,7 @@ namespace RiseOn.Localization.Tests {
             try {
                 for (var index = 0; index < 2; index++) {
                     owner.SetActive(true); text.ForceMeshUpdate(true, true);
-                    Assert.That(binding.LastError, Is.Null);
+                    Assert.That(binding.LastFailure, Is.Null);
                     Assert.That(text.fontSharedMaterial.GetFloat("_OutlineWidth"), Is.EqualTo(.25f));
                     Assert.That(text.fontSharedMaterial.GetColor("_FaceColor"), Is.EqualTo(Color.red));
                     Assert.That(text.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"), Is.True);
@@ -172,7 +172,7 @@ namespace RiseOn.Localization.Tests {
         [UnityTest] public IEnumerator CorruptPreferenceFailsBootWithoutOverwrite() {
             LocalizationSdk.ResetStatics();PlayerPrefs.SetString(LocalizationSdk.PreferenceKey,"Corrupt value");
             var task=LocalizationSdk.Initialize(CancellationToken.None);while(!task.IsCompleted)yield return null;
-            Assert.That(task.IsFaulted,Is.True);Assert.That(LocalizationSdk.Snapshot.LastError.Code,Is.EqualTo(LocaleCode.StorageFailed));
+            Assert.That(task.IsFaulted,Is.True);Assert.That(LocalizationSdk.Snapshot.LastFailure.Code,Is.EqualTo(LocaleCode.StorageFailed));
             Assert.That(PlayerPrefs.GetString(LocalizationSdk.PreferenceKey),Is.EqualTo("Corrupt value"));
         }
         [UnityTest] public IEnumerator MissingTableFailsBootAndLeavesTextNotReady() {
@@ -185,8 +185,8 @@ namespace RiseOn.Localization.Tests {
                 var task = LocalizationSdk.Initialize(CancellationToken.None);
                 while (!task.IsCompleted) yield return null;
                 Assert.That(task.IsFaulted, Is.True);
-                Assert.That(LocalizationSdk.Snapshot.LastError.Code, Is.EqualTo(LocaleCode.LoadFailed));
-                Assert.That(LocalizationSdk.Snapshot.LastError.Error.Exception, Is.Not.Null);
+                Assert.That(LocalizationSdk.Snapshot.LastFailure.Code, Is.EqualTo(LocaleCode.LoadFailed));
+                Assert.That(LocalizationSdk.Snapshot.LastFailure.Error.Exception, Is.Not.Null);
                 Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Code, Is.EqualTo(LocaleCode.NotReady));
             } finally { settings.stringCollection = collection; settings.appliedSchema = schema; LogAssert.ignoreFailingMessages = ignore; }
         }

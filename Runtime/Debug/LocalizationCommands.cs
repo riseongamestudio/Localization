@@ -12,7 +12,7 @@ namespace RiseOn.Localization.Debug {
         [DebugElement("Show state")]
         private static VisualElement State() {
             var label = new Label(); IDisposable subscription = null;
-            label.RegisterCallback<AttachToPanelEvent>(_ => subscription = LocalizationSdk.Observe(state => label.text = $"{state.Status}, version {state.Version}\nRequested: {state.Selection}\nResolved: {state.Locale} ({state.Reason})\nSwitching: {state.IsSwitching}\n{state.LastError}"));
+            label.RegisterCallback<AttachToPanelEvent>(_ => subscription = LocalizationSdk.Observe(state => label.text = $"{state.Status}, version {state.Version}\nRequested: {state.Selection}\nResolved: {state.Locale} ({state.Reason})\nSwitching: {state.IsSwitching}\n{state.LastFailure}"));
             label.RegisterCallback<DetachFromPanelEvent>(_ => { subscription?.Dispose(); subscription = null; });
             return label;
         }

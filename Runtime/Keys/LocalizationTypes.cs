@@ -67,7 +67,7 @@ namespace RiseOn.Localization {
     }
     public sealed class LocalizationSnapshot {
         internal LocalizationSnapshot(LocalizationStatus status, long version, LocaleSelection selection, string locale, LocaleSelectionReason reason, bool switching, Result<LocaleCode> error) {
-            Status = status; Version = version; Selection = selection; Locale = locale; Reason = reason; IsSwitching = switching; LastError = error;
+            Status = status; Version = version; Selection = selection; Locale = locale; Reason = reason; IsSwitching = switching; LastFailure = error;
         }
         public LocalizationStatus Status { get; }
         public long Version { get; }
@@ -76,6 +76,6 @@ namespace RiseOn.Localization {
         public LocaleSelectionReason Reason { get; }
         public bool IsSwitching { get; }
         /// <summary>The latest failure, or null.</summary>
-        public Result<LocaleCode> LastError { get; }
+        public Result<LocaleCode> LastFailure { get; }
     }
 }
