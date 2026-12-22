@@ -26,7 +26,7 @@ namespace RiseOn.Localization.Editor {
                 return LocalizationAuthoring.Hash(string.Join("\n", EditorJsonUtility.ToJson(settings),
                     Stamp(AssetDatabase.GetAssetPath(settings)), EditorUserBuildSettings.activeBuildTarget.ToString(),
                     addressables ? addressables.activeProfileId : "", addressables ? EditorJsonUtility.ToJson(addressables) : "",
-                    LocalizationAuthoring.ContentHash(settings), LocalizationAuthoring.IntegrationHash(settings),
+                    LocalizationAuthoring.ContentHash(settings), LocalizationAuthoring.AssetHash(settings), LocalizationAuthoring.IntegrationHash(settings),
                     Stamp(settings.output), Stamp(LocalizationCodeGeneration.Output(settings)), Stamp(Snapshot), Stamp(ContentReceipt),
                     Stamp(LocalOwnerIntegration.ProofPath), Stamp(LocalOwnerIntegration.IndexPath), Stamp(FontDataPath)));
             }

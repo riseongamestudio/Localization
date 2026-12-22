@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using RiseOn.Core.Editor;
+using TMPro;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
@@ -376,13 +377,31 @@ namespace RiseOn.Localization.Editor {
                 values.Add(EditorJsonUtility.ToJson(collection.SharedData));
                 foreach (var table in collection.Tables.OrderBy(t => t.asset.LocaleIdentifier.Code, StringComparer.Ordinal)) values.Add(EditorJsonUtility.ToJson(table.asset));
             }
-            if (Assets(settings) is { } assetCollection) foreach (var table in assetCollection.AssetTables) foreach (var entry in table.Values) {
+            return Hash(string.Join("\n", values));
+        }
+        /// <summary>State of the assets the tables point to. Editing one needs new content, not a new Apply.</summary>
+        internal static string AssetHash(LocalizationSettings settings) {
+            var values = new List<string>();
+            if (Assets(settings) is { } assetCollection) foreach (var table in assetCollection.AssetTables.OrderBy(t => t.LocaleIdentifier.Code, StringComparer.Ordinal)) foreach (var entry in table.Values.OrderBy(e => e.KeyId)) {
                 var value = entry.Guid;
                 if (string.IsNullOrEmpty(value)) continue;
                 var separator = value.IndexOf('['); var guid = separator < 0 ? value : value.Substring(0, separator);
-                values.Add(guid + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GUIDToAssetPath(guid)));
+                values.Add(guid + AssetStamp(AssetDatabase.GUIDToAssetPath(guid)));
             }
             return Hash(string.Join("\n", values));
+        }
+        /// <summary>State of one asset, as its author left it. TextMesh Pro fills a dynamic font in Play mode and empties it on every Player build,
+        /// so the glyphs and atlas of such a font say nothing about an edit.</summary>
+        internal static string AssetStamp(string path) {
+            var font = AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(TMP_FontAsset) ? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path) : null;
+            if (!font || font.atlasPopulationMode is AtlasPopulationMode.Static) return AssetDatabase.GetAssetDependencyHash(path).ToString();
+            var source = AssetDatabase.GetAssetPath(font.sourceFontFile);
+            return string.Join("|", font.atlasPopulationMode, font.atlasRenderMode, font.atlasWidth, font.atlasHeight, font.atlasPadding, font.isMultiAtlasTexturesEnabled,
+                source, AssetDatabase.GetAssetDependencyHash(source), JsonUtility.ToJson(font.faceInfo), JsonUtility.ToJson(font.creationSettings),
+                font.boldStyle, font.boldSpacing, font.normalStyle, font.normalSpacingOffset, font.italicStyle, font.tabSize,
+                font.material ? EditorJsonUtility.ToJson(font.material) : "",
+                string.Join(",", font.fallbackFontAssetTable?.Select(GuidOf) ?? Array.Empty<string>()),
+                string.Join(",", font.fontWeightTable?.Select(pair => GuidOf(pair.regularTypeface) + ":" + GuidOf(pair.italicTypeface)) ?? Array.Empty<string>()));
         }
         internal static string IntegrationHash(LocalizationSettings settings) {
             return Hash(string.Join("\n", settings.entries.OrderBy(e => e.guid, StringComparer.Ordinal).Select(e => {

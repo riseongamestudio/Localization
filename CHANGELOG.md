@@ -5,6 +5,8 @@ Notable changes follow Keep a Changelog.
 ## [Unreleased]
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
+- A Player build no longer blocks the next one: TextMesh Pro empties dynamic fonts while building and fills them in Play mode, and the pack took that for a changed table. Run Apply catalog declarations once after updating.
+- Editing a localized sprite, sound or font needs new content only, not Apply catalog declarations.
 - Remove the separate acceptance checklist and its documentation links.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 

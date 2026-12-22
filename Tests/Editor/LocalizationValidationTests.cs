@@ -72,6 +72,23 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(LocalizationValidation.MetadataErrors(settings), Has.Some.Contains("differs from the applied snapshot"));
             } finally { metadata.schema = schema; key.path = path; key.args[0].sample = sample; }
         }
+        [Test] public void GlyphsAddedToADynamicFontAreNotAnEdit() {
+            var settings = LocalizationAuthoring.Find(); const string path = "Assets/LocalizationAcceptance/Body.asset";
+            var font = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(path); var bytes = File.ReadAllBytes(path);
+            Assert.That(font.atlasPopulationMode, Is.EqualTo(TMPro.AtlasPopulationMode.Dynamic));
+            var (content, assets, stamp, imported) = (LocalizationAuthoring.ContentHash(settings), LocalizationAuthoring.AssetHash(settings), LocalizationAuthoring.AssetStamp(path), AssetDatabase.GetAssetDependencyHash(path));
+            var tab = font.tabSize;
+            try {
+                font.ClearFontAssetData(); Assert.That(font.TryAddCharacters("QZ"), Is.True); Save();
+                Assert.That(AssetDatabase.GetAssetDependencyHash(path), Is.Not.EqualTo(imported), "The file did change.");
+                Assert.That((LocalizationAuthoring.ContentHash(settings), LocalizationAuthoring.AssetHash(settings), LocalizationAuthoring.AssetStamp(path)), Is.EqualTo((content, assets, stamp)));
+                font.tabSize++; Save();
+                Assert.That(LocalizationAuthoring.AssetHash(settings), Is.Not.EqualTo(assets), "An author's edit needs new content.");
+                Assert.That(LocalizationAuthoring.ContentHash(settings), Is.EqualTo(content));
+            } finally { font.tabSize = tab; File.WriteAllBytes(path, bytes); AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate); }
+
+            void Save() { EditorUtility.SetDirty(font); AssetDatabase.SaveAssetIfDirty(font); }
+        }
         [Test] public void EditorPreviewResolvesLocaleSamplesAndPseudoWithoutChangingState() {
             var settings = LocalizationAuthoring.Find(); var key = settings.keys.First(key => key.smart);
             var selected = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;

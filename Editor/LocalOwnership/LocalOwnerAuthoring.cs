@@ -96,7 +96,7 @@ namespace RiseOn.Localization.LocalOwnership.Editor {
                     lines.Add(EditorJsonUtility.ToJson(schema));
             }
             foreach (var entry in entries.OrderBy(e => e.guid, StringComparer.Ordinal)) {
-                lines.Add(entry.guid + "|" + entry.address + "|" + string.Join(",", entry.labels.OrderBy(x => x, StringComparer.Ordinal)) + "|" + AssetDatabase.GetAssetDependencyHash(entry.AssetPath));
+                lines.Add(entry.guid + "|" + entry.address + "|" + string.Join(",", entry.labels.OrderBy(x => x, StringComparer.Ordinal)) + "|" + RiseOn.Localization.Editor.LocalizationAuthoring.AssetStamp(entry.AssetPath));
                 foreach (var item in PlayerOrder(entry))
                     lines.Add(item.Identity + "|" + item.RuntimeType.AssemblyQualifiedName);
             }

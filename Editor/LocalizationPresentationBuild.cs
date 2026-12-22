@@ -9,7 +9,7 @@ namespace RiseOn.Localization.Editor {
         internal static string MappingStamp(IEnumerable<FontData.Mapping> mappings) => mappings == null ? "\nmissing-mappings" : string.Concat(mappings.Select(row =>
             "\nfont:" + row.address + ":" + row.localId.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + LocalizationAuthoring.GuidOf(row.asset)));
         internal static string Fingerprint(FontData data) => LocalizationAuthoring.Hash("payload-format:" + data.payloadVersion + "\n" + data.graph + MappingStamp(data.mappings) + "\n" + data.thaiSource + "\n" + data.thaiDictionary + "\n" + string.Join("\n", (data.payloads ?? new List<FontData.Payload>()).Select((row, index) => index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + row.identity + ":" + LocalizationAuthoring.Hash(Convert.ToBase64String(row.bytes ?? Array.Empty<byte>())))) + "\n" + string.Join("\n", data.entries.OrderBy(row => AssetDatabase.GetAssetPath(row.asset), StringComparer.Ordinal).Select(row =>
-            AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(row.asset)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.asset)) + ":" +
+            AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(row.asset)) + ":" + LocalizationAuthoring.AssetStamp(AssetDatabase.GetAssetPath(row.asset)) + ":" +
             AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.source)) + ":" + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.glyphSource)) + ":" +
             AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(row.upperGlyphSource)) + ":payload=" + row.payloadIndex)));
         internal static IEnumerable<string> DeclarationErrors(LocalizationSettings settings) {
