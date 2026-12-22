@@ -2,7 +2,7 @@
 
 Notable changes follow Keep a Changelog.
 
-## [Unreleased]
+## [5.0.0] - 2026-12-23
 
 - Latin text with a line break in a right-to-left language stays on the native TextMesh Pro path, so reveal limits work.
 - **Breaking:** `LocalizationSdk.Observe(observer)` -> the `LocalizationSdk.Changed` event. It does not replay the current state: read `Snapshot` first.
