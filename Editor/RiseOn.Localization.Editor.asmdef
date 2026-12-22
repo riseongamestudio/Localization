@@ -2,6 +2,7 @@
   "name": "RiseOn.Localization.Editor",
   "rootNamespace": "RiseOn.Localization.Editor",
   "references": [
+    "RiseOn.Bootstrap.Editor",
     "RiseOn.Localization",
     "RiseOn.Core.Editor",
     "RiseOn.Bootstrap",
