@@ -36,7 +36,8 @@ namespace RiseOn.Localization.Editor {
             if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
             LocalizationValidation.Invalidate();
         }
-        internal static AddressableAssetSettings Addressables => AddressableAssetSettingsDefaultObject.GetSettings(false);
+        // Reading missing settings makes Addressables log an error.
+        internal static AddressableAssetSettings Addressables => AddressableAssetSettingsDefaultObject.SettingsExists ? AddressableAssetSettingsDefaultObject.GetSettings(false) : null;
         internal static StringTableCollection Texts(LocalizationSettings settings) { return Guid.TryParse(settings.stringCollection, out var guid) ? LocalizationEditorSettings.GetStringTableCollection(guid) : null; }
         internal static AssetTableCollection Assets(LocalizationSettings settings) { return Guid.TryParse(settings.assetCollection, out var guid) ? LocalizationEditorSettings.GetAssetTableCollection(guid) : null; }
         internal static void CreateSettings() {
