@@ -1,6 +1,6 @@
 # Contributing
 
-Authors and reviewers read the [RiseOn rules](https://github.com/riseongamestudio/upm/blob/f1e29294282e631523e2fdf76ae2eb377dcba9ce/CONTRIBUTING.md), verify the sandbox, and record changes in CHANGELOG before release.
+Authors and reviewers read the [RiseOn rules](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/CONTRIBUTING.md), verify the sandbox, and record changes in CHANGELOG before release.
 
 Maintainers use Runtime's `LocalizationApply` as the single source for action labels. Generator checks use Roslyn to read literals, including inactive branches; Markdig 0.37.0 (test dependency only) reads CommonMark in every README and CHANGELOG [Unreleased]. Run `dotnet restore Generator~/Tests/GeneratorChecks.csproj --locked-mode`, then `dotnet run --project Generator~/Tests/GeneratorChecks.csproj -c Release --no-restore` using SDK 8.0.408 through the tooling's dotnet_env helper.
 
