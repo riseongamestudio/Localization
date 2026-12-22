@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
@@ -312,7 +313,7 @@ namespace RiseOn.Localization {
             declaration.Stages<LocalizationStage>();
             declaration.Requires(AddressablesSdk.Boot);
         }
-        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             context.Begin(LocalizationStage.Initialize);
             if (!LocalizationSettings.Exists) {
                 const string problem = "Localization is not configured. Create settings in Project Settings > RiseOn > Localization.";
@@ -323,7 +324,7 @@ namespace RiseOn.Localization {
             catch (OperationCanceledException) { return BootResult.Canceled("Localization startup was canceled."); }
             catch (Exception cause) { return BootResult.Failed(new BootFailure("Localization", LocalizationSdk.Snapshot.LastError.Code.ToString(), "Initialize", "Language unavailable", cause.Message, new[] { BootAction.Retry }, exception: cause)); }
         }
-        public override Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return ExecuteAsync(context, token); }
+        public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return ExecuteAsync(context, token); }
     }
     internal sealed class LocalizationHost : MonoBehaviour {
         private void OnApplicationPause(bool paused) { if (!paused) LocalizationSdk.Resume(); }
