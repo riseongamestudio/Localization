@@ -12,7 +12,7 @@ Developers supply appropriate fonts and fallback chains for every script and emo
 
 The game mirrors containers, button order, directional icons, swipe direction, and touch regions using `SupportedLocale.IsRightToLeft`, and formats numbers/dates with LocalizationSdk.FormatNumber/FormatDate. TMP's whole-text RTL switch remains disabled to avoid reversing layout twice.
 
-Maintainers run the independent HarfBuzz fixture in LocalizationMarkTests and the complete text/lifecycle classes, then the corpus Player checks in [Acceptance](Acceptance.md). Native shaping libraries cover Windows x64, macOS, Linux x64, Android ARMv7/ARM64/x64, and iOS; iOS device behavior remains unverified. WebGL is unsupported for Arabic/Thai shaping, and locale preparation reports an explicit unsupported-platform error before native code is called. Text without supported shaped scripts continues to use native TMP.
+Maintainers run the independent HarfBuzz fixture in LocalizationMarkTests and the complete text/lifecycle classes, then check the corpus in a Player build. Native shaping libraries cover Windows x64, macOS, Linux x64, Android ARMv7/ARM64/x64, and iOS; iOS device behavior remains unverified. WebGL is unsupported for Arabic/Thai shaping, and locale preparation reports an explicit unsupported-platform error before native code is called. Text without supported shaped scripts continues to use native TMP.
 
 References: [HarfBuzz shaping](https://harfbuzz.github.io/shaping-concepts.html), [HarfBuzz clusters](https://harfbuzz.github.io/working-with-harfbuzz-clusters.html), [Unicode bidi](https://www.unicode.org/reports/tr9/), and [TMP font settings](https://docs.unity.cn/Packages/com.unity.ugui@2.0/manual/TextMeshPro/Settings.html).
 

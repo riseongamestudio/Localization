@@ -4,4 +4,4 @@ Developers using `LocalizedTmpText` keep table values in logical Unicode order. 
 
 Directionality, paired brackets and mirroring data are generated from Unicode UCD 17.0.0. The internal RichTextKit algorithm resolves embeddings and isolates without runtime reflection. The game uses `SupportedLocale.IsRightToLeft` to mirror semantic layout, alignment, button order and hit regions.
 
-Maintainers run the corpus and Unicode checks described in [Acceptance](Acceptance.md). Unicode tables and vendor algorithms are code assets: preserve identifiers and notices when changing whitespace. C# uses UTF-8 BOM, CRLF and no final newline; Unity YAML assets retain their final newline.
+Maintainers run the corpus and Unicode checks. Unicode tables and vendor algorithms are code assets: preserve identifiers and notices when changing whitespace. C# uses UTF-8 BOM, CRLF and no final newline; Unity YAML assets retain their final newline.

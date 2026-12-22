@@ -4,6 +4,8 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+- Remove the separate acceptance checklist and its documentation links.
+
 ## [4.0.8] - 2026-12-20
 
 ### Added

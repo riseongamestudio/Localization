@@ -140,7 +140,7 @@ This option keeps the selected locales and source groups. It moves the exact pre
 
 ## Acceptance limits
 
-Release maintainers read [acceptance](Documentation~/Acceptance.md) and verify native preference/resume, bundle lifecycle, native-language QA, and baseline/incremental costs on physical Android/iOS before release. The 15 FishSort locales, including `ar` and `th`, target TMP uGUI; see [shaping](Documentation~/Shaping.md). Glyph coverage alone does not certify every font or username. Native shaping supports Windows x64, macOS, Linux x64, Android ARMv7/ARM64/x64, and iOS. WebGL Arabic/Thai preparation reports an unsupported-platform error. iOS device behavior has not yet been verified.
+Release maintainers verify native preference/resume, bundle lifecycle, native-language QA, and baseline/incremental costs on physical Android/iOS before release. The 15 FishSort locales, including `ar` and `th`, target TMP uGUI; see [shaping](Documentation~/Shaping.md). Glyph coverage alone does not certify every font or username. Native shaping supports Windows x64, macOS, Linux x64, Android ARMv7/ARM64/x64, and iOS. WebGL Arabic/Thai preparation reports an unsupported-platform error. iOS device behavior has not yet been verified.
 
 ## Change log
 
