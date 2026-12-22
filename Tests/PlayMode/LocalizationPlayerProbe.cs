@@ -21,7 +21,7 @@ namespace RiseOn.Localization.Tests {
                 imageObject.SetActive(false);
                 var image = imageObject.AddComponent<Image>();
                 var sprite = imageObject.AddComponent<LocalizedImage>(); sprite.target = image; sprite.Bind(new AssetKey<Sprite>("66666666666666666666666666666666")); imageObject.SetActive(true);
-                var late = 0; using var subscription = LocalizationSdk.Observe(_ => late++);
+                var late = 0; LocalizationSdk.Changed += _ => late++;
                 for (var i = 0; i < 12; i++) {
                     timer.Restart();
                     var locale = (i % 3) switch { 0 => "44444444444444444444444444444444", 1 => "88888888888888888888888888888888", _ => "33333333333333333333333333333333" };
@@ -33,7 +33,7 @@ namespace RiseOn.Localization.Tests {
                     labelObject.SetActive(true); imageObject.SetActive(true);
                     if (text.font == null || image.sprite?.texture == null) throw new InvalidOperationException("Re-enable lost localized assets.");
                 }
-                if (late is not 13) throw new InvalidOperationException("Sticky state delivered the wrong number of versions: " + late);
+                if (late is not 12) throw new InvalidOperationException("Changed delivered the wrong number of versions: " + late);
                 UnityEngine.Debug.Log("LOCALIZATION_PROBE_MEMORY_DELTA " + (GC.GetTotalMemory(true) - before));
                 UnityEngine.Debug.Log("LOCALIZATION_PROBE_PASS " + LocalizationSdk.Snapshot.Locale);
                 if (!Application.isEditor) Application.Quit(0);

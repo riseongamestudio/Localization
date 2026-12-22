@@ -71,10 +71,9 @@ namespace RiseOn.Localization.Tests {
             MessageValidation.Validate(key, "Buy {price}", "en", true);
             Assert.That(formatter.Format(new CldrProvider("en"), "Buy {price}", new object[] { MessageValidation.Samples(key) }), Is.EqualTo("Buy ₫25,000"));
         }
-        [Test] public void StickyInitialStateDoesNotInitializeBackendAndDisposes() {
+        [Test] public void InitialStateDoesNotInitializeBackend() {
             LocalizationSdk.ResetStatics();
-            var values = new List<LocalizationSnapshot>();
-            using (LocalizationSdk.Observe(values.Add)) Assert.That(values.Single().Status, Is.EqualTo(LocalizationStatus.Uninitialized));
+            Assert.That(LocalizationSdk.Snapshot.Status, Is.EqualTo(LocalizationStatus.Uninitialized));
             Assert.That(LocalizationSdk.SupportedLocales, Is.Empty);
             var result = LocalizationSdk.Text(new TextKey("unknown"));
             Assert.That(result.IsSuccess, Is.False); Assert.That(result.Code, Is.EqualTo(LocaleCode.NotReady));

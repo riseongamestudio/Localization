@@ -4,6 +4,7 @@ Notable changes follow Keep a Changelog.
 
 ## [Unreleased]
 
+- **Breaking:** `LocalizationSdk.Observe(observer)` -> the `LocalizationSdk.Changed` event. It does not replay the current state: read `Snapshot` first.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `Task<LocaleSelectionResult> SelectLocaleAsync(selection)` -> `UniTask<Result<LocaleSelection, LocaleCode>> SelectLocaleAsync(selection, token)`, which waits for Boot instead of returning NotReady.
 - **Breaking:** `LocaleSelectionOutcome` and `LocalizationErrorCode` -> `LocaleCode`; `LocalizedTextResult.Success` -> `IsSuccess`, its `Error` is a `ResultError` and `Code` says why.

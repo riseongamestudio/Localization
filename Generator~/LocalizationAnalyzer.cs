@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace RiseOn.Localization.Generator {
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class LocalizationAnalyzer : DiagnosticAnalyzer {
-        private static readonly DiagnosticDescriptor bypass = new("ROLLOC001", "Use the RiseOn localization boundary", "Use LocalizationSdk.Text / SelectLocaleAsync / Observe or a RiseOn localized component; direct Unity localization bypasses the pack contract ({0})", "RiseOn.Localization", DiagnosticSeverity.Warning, true);
+        private static readonly DiagnosticDescriptor bypass = new("ROLLOC001", "Use the RiseOn localization boundary", "Use LocalizationSdk.Text / SelectLocaleAsync / Changed or a RiseOn localized component; direct Unity localization bypasses the pack contract ({0})", "RiseOn.Localization", DiagnosticSeverity.Warning, true);
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(bypass);
         public override void Initialize(AnalysisContext context) {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

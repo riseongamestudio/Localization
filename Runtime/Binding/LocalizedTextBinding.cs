@@ -23,7 +23,6 @@ namespace RiseOn.Localization {
         [SerializeField] protected internal TextKey key;
         [SerializeField] internal List<InspectorArgument> arguments = new();
         private Dictionary<string, object> boundArguments;
-        private IDisposable subscription;
         public Result<LocaleCode> LastFailure { get; private set; }
         // Derived bindings can present preformatted text without first resolving a key.
         protected string ResolvedLocale => LocalizationSdk.Snapshot.Locale;
@@ -33,9 +32,10 @@ namespace RiseOn.Localization {
             args.Write(values);
             key = textKey.Key; boundArguments = values; Refresh();
         }
-        protected virtual void OnEnable() { subscription = LocalizationSdk.Observe(_ => Refresh()); }
-        protected virtual void OnDisable() { subscription?.Dispose(); subscription = null; Clear(); }
-        protected virtual void OnDestroy() { subscription?.Dispose(); Clear(); }
+        protected virtual void OnEnable() { Refresh(); LocalizationSdk.Changed += OnLocalizationChanged; }
+        protected virtual void OnDisable() { LocalizationSdk.Changed -= OnLocalizationChanged; Clear(); }
+        protected virtual void OnDestroy() { LocalizationSdk.Changed -= OnLocalizationChanged; Clear(); }
+        private void OnLocalizationChanged(LocalizationSnapshot state) => Refresh();
         protected abstract void Present(string value);
         protected abstract void Clear();
         internal void SetupTarget() { SetupEditor(); }

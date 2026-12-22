@@ -11,10 +11,12 @@ namespace RiseOn.Localization.Debug {
     internal static partial class LocalizationCommands {
         [DebugElement("Show state")]
         private static VisualElement State() {
-            var label = new Label(); IDisposable subscription = null;
-            label.RegisterCallback<AttachToPanelEvent>(_ => subscription = LocalizationSdk.Observe(state => label.text = $"{state.Status}, version {state.Version}\nRequested: {state.Selection}\nResolved: {state.Locale} ({state.Reason})\nSwitching: {state.IsSwitching}\n{state.LastFailure}"));
-            label.RegisterCallback<DetachFromPanelEvent>(_ => { subscription?.Dispose(); subscription = null; });
+            var label = new Label();
+            label.RegisterCallback<AttachToPanelEvent>(_ => { Show(LocalizationSdk.Snapshot); LocalizationSdk.Changed += Show; });
+            label.RegisterCallback<DetachFromPanelEvent>(_ => LocalizationSdk.Changed -= Show);
             return label;
+
+            void Show(LocalizationSnapshot state) => label.text = $"{state.Status}, version {state.Version}\nRequested: {state.Selection}\nResolved: {state.Locale} ({state.Reason})\nSwitching: {state.IsSwitching}\n{state.LastFailure}";
         }
         [DebugAction("Select language")]
         private static async Task<DebugResult> Select([DebugParameter(Choices = nameof(LanguageChoices))] string language) {

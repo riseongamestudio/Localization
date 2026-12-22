@@ -36,12 +36,12 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Xin chào"));
             } finally { LocalizationSdk.ResetStatics(); settings.assets = saved; settings.appliedSchema = schema; }
         }
-        [UnityTest] public IEnumerator ReadyLookupAndLateSubscriberAreSynchronous() {
-            var count = 0; using var subscription = LocalizationSdk.Observe(_ => count++);
-            Assert.That(count, Is.EqualTo(1)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
+        [UnityTest] public IEnumerator ReadyLookupIsSynchronousAndSubscribingDoesNotReplay() {
+            var count = 0; LocalizationSdk.Changed += _ => count++;
+            Assert.That(count, Is.Zero); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Hello"));
             var before = LocalizationSdk.Snapshot.Version;
             var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(task);
-            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.Changed)); Assert.That(count, Is.EqualTo(2));
+            Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.Changed)); Assert.That(count, Is.EqualTo(1));
             Assert.That(LocalizationSdk.Snapshot.Version, Is.EqualTo(before + 1)); Assert.That(LocalizationSdk.Text(new TextKey(Hello)).Value, Is.EqualTo("Xin chào"));
         }
         [UnityTest] public IEnumerator ThaiLocaleCommitsOnlyAfterTextPreparation() {
@@ -103,12 +103,11 @@ namespace RiseOn.Localization.Tests {
             finally { entry.Value = original; }
         }
         [UnityTest] public IEnumerator ThrowingObserverDoesNotStarveFollowingObserver() {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Observer"));
-            using var bad = LocalizationSdk.Observe(_ => throw new InvalidOperationException("Injected observer"));
-            var calls = 0; using var good = LocalizationSdk.Observe(_ => calls++);
+            LocalizationSdk.Changed += _ => throw new InvalidOperationException("Injected observer");
+            var calls = 0; LocalizationSdk.Changed += _ => calls++;
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Observer"));
             var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(Vi))).AsTask(); yield return Complete(task);
-            Assert.That(calls, Is.EqualTo(2));
+            Assert.That(calls, Is.EqualTo(1));
         }
         [UnityTest] public IEnumerator SpriteBindingSurvivesRepeatedSwitchDisableAndDestroy() {
             var owner = new GameObject("Image binding", typeof(RectTransform)); owner.SetActive(false);

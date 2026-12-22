@@ -90,7 +90,7 @@ if (!change.IsSuccess) Debug.LogWarning(change);
 
 `SelectLocaleAsync` waits for Boot and returns `Result<LocaleSelection, LocaleCode>`; Changed and Unchanged are successes. Canceling the token ends only the wait: a switch that started finishes.
 
-Build a language picker with SupportedLocales and Snapshot. For raw native names or player names, see the [presentation API](Documentation~/Shaping.md#raw-tmp-presentation), which operates independently of the selected UI language. `SupportedLocale.IsRightToLeft` supplies direction for game alignment and mirrored layout; the pack handles text presentation on TMP. Observe immediately delivers current state on the main thread and each Version once; dispose when the consumer stops. The pack does not create its own canvas/sorting order.
+Build a language picker with SupportedLocales and Snapshot. For raw native names or player names, see the [presentation API](Documentation~/Shaping.md#raw-tmp-presentation), which operates independently of the selected UI language. `SupportedLocale.IsRightToLeft` supplies direction for game alignment and mirrored layout; the pack handles text presentation on TMP. `LocalizationSdk.Changed` reports each later Version on the main thread; read Snapshot first, subscribing does not replay it. The pack does not create its own canvas/sorting order.
 
 Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is a nonnegative integer; decimals format numbers only. The provider pins CLDR 49 and covers all 225 CLDR cardinal locales with shared integer rules. Use `LocalizationSdk.FormatNumber` and `LocalizationSdk.FormatDate` for locale display, for example `FormatDate(day, "dd/MM/yyyy")`. See [formatting](Runtime/Formatting/README.md).
 
@@ -98,7 +98,7 @@ Authors use Unity Smart, for example `{count:plural:{} item|{} items}`. Count is
 
 | Component | Use |
 |---|---|
-| [SDK](Runtime/Sdk/README.md) | Boot, synchronous Text, staged switches, sticky Observe |
+| [SDK](Runtime/Sdk/README.md) | Boot, synchronous Text, staged switches, the Changed event |
 | [Typed keys](Runtime/Keys/README.md) | Generated keys or prefab/SO pickers |
 | [Bindings](Runtime/Binding/README.md) | LocalizedTmpText, LocalizedLegacyText, LocalizedImage; Bind(key, args) for changing data |
 | [Catalog](Runtime/Catalog/README.md) | Tables, mappings, ownership |

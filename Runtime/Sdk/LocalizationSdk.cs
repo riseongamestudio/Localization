@@ -19,7 +19,6 @@ namespace RiseOn.Localization {
         public static LocalizationStep Boot { get; } = new();
         private static LocalizationSnapshot snapshot = new(LocalizationStatus.Uninitialized, 0, LocaleSelection.Auto, null, default, false, null);
         private static IReadOnlyList<SupportedLocale> supported = Array.Empty<SupportedLocale>();
-        private static readonly List<Subscription> observers = new();
         private static readonly List<Result<LocaleCode>> failures = new();
         private static LocalizationSettings settings;
         private static LoadedLocale current;
@@ -51,14 +50,8 @@ namespace RiseOn.Localization {
             if (!Guard()) throw new InvalidOperationException("Localization Boot is not ready.", snapshot.LastFailure?.Error.Exception);
             return value.ToString(format, current.provider);
         }
-        public static IDisposable Observe(Action<LocalizationSnapshot> observer) {
-            CheckThread();
-            if (observer == null) throw new ArgumentNullException(nameof(observer));
-            var subscription = new Subscription(observer);
-            observers.Add(subscription);
-            subscription.Deliver(snapshot);
-            return subscription;
-        }
+        /// <summary>Raised on the main thread when the language or the status changes. Read <see cref="Snapshot"/> for the current state.</summary>
+        public static event Action<LocalizationSnapshot> Changed;
         public static LocalizedTextResult Text(TextKey key) { return Resolve(key, new Dictionary<string, object>()); }
         public static LocalizedTextResult Text<TArgs>(TextKey<TArgs> key, TArgs args) where TArgs : struct, ILocalizationArgs {
             CheckThread();
@@ -284,8 +277,17 @@ namespace RiseOn.Localization {
         private static void Publish(LocalizationStatus status, LocaleSelection selection, string locale, LocaleSelectionReason reason, Result<LocaleCode> error) {
             snapshot = new(status, snapshot.Version + 1, selection, locale, reason, false, error);
             if (error != null) failures.Add(error);
-            var published = snapshot;
-            foreach (var subscription in observers.ToArray()) subscription.Deliver(published);
+            Raise(snapshot);
+
+            static void Raise(LocalizationSnapshot published) {
+                if (Changed is not { } handlers) return;
+                foreach (Action<LocalizationSnapshot> handler in handlers.GetInvocationList()) {
+                    // A handler may change the state again; everyone has then been given the newer one.
+                    if (snapshot.Version != published.Version) return;
+                    try { handler(published); }
+                    catch (Exception error) { Report(Error(LocaleCode.InvalidState, "Observer", error)); }
+                }
+            }
         }
         internal static void CheckThread() { if (Environment.CurrentManagedThreadId != mainThread) throw new InvalidOperationException("LocalizationSdk requires the Unity main thread."); }
         internal static void Require(AsyncOperationHandle handle) {
@@ -300,24 +302,12 @@ namespace RiseOn.Localization {
             if (backend != null) Backend.SelectedLocaleChanged -= LocaleChanged;
             current?.Dispose(); current = null; supported = Array.Empty<SupportedLocale>(); changing = false; resumePending = false;
             foreach (var host in UnityEngine.Object.FindObjectsByType<LocalizationHost>(FindObjectsInactive.Include, FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(host.gameObject);
-            if (clearObservers) { observers.Clear(); failures.Clear(); readPreferences = LocalePolicy.ReadPreferences; savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); }; }
+            if (clearObservers) { Changed = null; failures.Clear(); readPreferences = LocalePolicy.ReadPreferences; savePreference = value => { PlayerPrefs.SetString(PreferenceKey, value); PlayerPrefs.Save(); }; }
 #if UNITY_EDITOR || DEBUG_TOOLS
             LocalizedTextBinding.preview = null;
 #endif
             settings = null; backend = null; strings = null; assets = null; expectedBackendLocale = null;
             snapshot = new(LocalizationStatus.Uninitialized, clearObservers ? 0 : snapshot.Version, LocaleSelection.Auto, null, default, false, null);
-        }
-        private sealed class Subscription : IDisposable {
-            private Action<LocalizationSnapshot> observer;
-            private long delivered = -1;
-            internal Subscription(Action<LocalizationSnapshot> observer) { this.observer = observer; }
-            internal void Deliver(LocalizationSnapshot value) {
-                if (observer == null || delivered >= value.Version) return;
-                delivered = value.Version;
-                try { observer(value); }
-                catch (Exception error) { Report(Error(LocaleCode.InvalidState, "Observer", error)); }
-            }
-            public void Dispose() { observers.Remove(this); observer = null; }
         }
         private sealed class SelectionStorageException : Exception { internal SelectionStorageException(string message, Exception cause) : base(message, cause) { } }
         private sealed class NativeLocaleException : Exception { internal NativeLocaleException(string message, Exception cause) : base(message, cause) { } }
