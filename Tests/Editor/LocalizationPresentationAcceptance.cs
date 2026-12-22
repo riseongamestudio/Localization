@@ -24,7 +24,7 @@ namespace RiseOn.Localization.Tests {
             fonts[0].fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { fonts[1], fonts[2] };
             EditorUtility.SetDirty(fonts[0]); AssetDatabase.SaveAssets();
             settings.presentationFonts.Add(new PresentationFont { asset = fonts[0], identity = Editor.LocalizationAuthoring.GuidOf(fonts[0]) });
-            Editor.LocalizationAuthoring.CreateAddressables(); Editor.LocalizationAuthoring.CreateBackend();
+            Editor.LocalizationAuthoring.CreateAddressables(); Editor.LocalizationAuthoring.CreateBackend(); Editor.LocalizationUserGroups.PreserveExistingGroups();
             Editor.LocalizationAuthoring.ApplyLanguages(settings); Editor.LocalizationAuthoring.CreateTables(settings); Editor.LocalizationAuthoring.ConfigureBackend(settings);
             var key = new KeyDefinition { id = Hello, path = "Presentation/Hello" };
             settings.keys.Add(key); Editor.LocalizationAuthoring.CreateEntry(settings, key);
