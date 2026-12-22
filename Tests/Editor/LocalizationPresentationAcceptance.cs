@@ -8,7 +8,7 @@ using UnityEngine;
 namespace RiseOn.Localization.Tests {
     internal static class LocalizationPresentationAcceptance {
         internal const string Hello = "9b0d3076849b4b8fada18cefdd560175";
-        internal static bool Prepare(string resultPath) {
+        internal static void Prepare() {
             var existing = Editor.LocalizationAuthoring.Find();
             if (existing != null && string.IsNullOrEmpty(existing.appliedSchema)) {
                 AssetDatabase.DeleteAsset(Editor.LocalizationAuthoring.Root);
@@ -33,7 +33,6 @@ namespace RiseOn.Localization.Tests {
             PlayerSettings.companyName = "RiseOn"; PlayerSettings.productName = "Localization Presentation Acceptance";
             AssetDatabase.SaveAssets();
             UnityEngine.Debug.Log("LOCALIZATION_PRESENTATION_FIXTURE_PREPARED");
-            File.WriteAllText(resultPath, "{\"ok\":true}"); return true;
 
             static TMP_FontAsset CreateFont(string family) {
                 var sourcePath = "Assets/PresentationProof/" + family + ".ttf";
@@ -48,13 +47,12 @@ namespace RiseOn.Localization.Tests {
                 return font;
             }
         }
-        internal static bool RefreshPreparation(string resultPath) {
+        internal static void RefreshPreparation() {
             var settings = Editor.LocalizationAuthoring.Find();
             var font = settings.presentationFonts[0].asset;
             TMP_Settings.fallbackFontAssets.Clear(); TMP_Settings.fallbackFontAssets.AddRange(font.fallbackFontAssetTable);
             EditorUtility.SetDirty(TMP_Settings.instance); AssetDatabase.SaveAssets();
             Editor.LocalizationAuthoring.Apply(settings);
-            File.WriteAllText(resultPath, "{\"ok\":true}"); return true;
         }
         internal static bool PrepareRuntime(string resultPath) { LocalizationAcceptance.PrepareDebug(); File.WriteAllText(resultPath, "{\"ok\":true}"); return true; }
         internal static bool BuildContent(string resultPath) { var settings = Editor.LocalizationAuthoring.Find(); Editor.LocalizationAuthoring.Apply(settings); Editor.LocalizationNativeBuild.Configure(settings); Editor.LocalizationContentBuild.Build(); UnityEngine.Debug.Log("LOCALIZATION_PRESENTATION_CONTENT_BUILT"); File.WriteAllText(resultPath, "{\"ok\":true}"); return true; }

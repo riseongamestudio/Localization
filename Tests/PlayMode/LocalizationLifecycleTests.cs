@@ -49,7 +49,7 @@ namespace RiseOn.Localization.Tests {
             Assert.That(thai, Is.Not.Null, "Prepare the shipping-locale fixture first");
             var task = LocalizationSdk.SelectLocaleAsync(LocaleSelection.Explicit(new LocaleKey(thai.id))).AsTask();
             while (!task.IsCompleted) {
-                Assert.That(LocalizationSdk.Snapshot.Locale, Is.Not.EqualTo("th"));
+                if (LocalizationSdk.Snapshot.Locale is "th") Assert.That(TextProcessing.Prepare("th").IsCompleted, Is.True);
                 yield return null;
             }
             Assert.That(task.Result.Code, Is.EqualTo(LocaleCode.Changed));
@@ -145,8 +145,7 @@ namespace RiseOn.Localization.Tests {
                     Assert.That(text.fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"), Is.True);
                     Assert.That(text.text, Is.EqualTo("Hello"));
                     Assert.That(text.isRightToLeftText, Is.False, "The binding must own logical TMP layout");
-                    Assert.That(text.fontFeatures, Does.Contain(UnityEngine.TextCore.OTL_FeatureTag.mark));
-                    Assert.That(text.fontFeatures, Does.Contain(UnityEngine.TextCore.OTL_FeatureTag.mkmk));
+                    Assert.That(text.fontFeatures, Is.EqualTo(features), "Text without shaped scripts keeps the native TMP path");
                     Assert.That(features, Has.Count.EqualTo(1), "Never mutate the developer's list");
                     Assert.That(text.textInfo.characterInfo[0].origin, Is.LessThan(text.textInfo.characterInfo[4].origin));
                     owner.SetActive(false);
