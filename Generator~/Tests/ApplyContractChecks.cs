@@ -65,19 +65,19 @@ internal static class ApplyContractChecks {
         Require(failures.Count is 0, string.Join("\n", failures));
         Console.WriteLine("Apply contract checks passed: " + sources.Length + " sources, " + documents.Length + " documents; 21 scanner controls.");
 
-        static string Prose(string source, bool unreleased) {
+        // A changelog is read up to its second section: published sections cannot change.
+        static string Prose(string source, bool changelog) {
             var document = Markdown.Parse(source, new MarkdownPipelineBuilder().UsePipeTables().Build());
-            var text = new StringBuilder(); var active = !unreleased; var found = false;
+            var text = new StringBuilder(); var active = !changelog; var found = false;
             foreach (var block in document) {
-                if (unreleased && block is HeadingBlock heading && heading.Level is 2) {
-                    var name = Markdown.ToPlainText(source.Substring(heading.Span.Start, heading.Span.Length)).Trim();
-                    if (name is "[Unreleased]" or "Unreleased") { active = true; found = true; }
-                    else if (found) break;
+                if (changelog && block is HeadingBlock { Level: 2 }) {
+                    if (found) break;
+                    active = found = true;
                 }
                 if (!active) continue;
                 foreach (var leaf in block.Descendants<LeafBlock>().Prepend(block as LeafBlock).Where(b => b?.Inline != null)) text.AppendLine(Markdown.ToPlainText(source.Substring(leaf.Span.Start, leaf.Span.Length)));
             }
-            if (unreleased) Require(found, "CHANGELOG needs an Unreleased heading.");
+            if (changelog) Require(found, "CHANGELOG needs a version section.");
             return text.ToString();
         }
     }
