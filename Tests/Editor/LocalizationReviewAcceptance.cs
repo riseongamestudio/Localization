@@ -33,6 +33,7 @@ namespace RiseOn.Localization.Tests {
             var symbols = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/symbols.asset");
             foreach (var family in families.Distinct()) {
                 var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(folder + "/" + family + ".asset");
+                font.fallbackFontAssetTable ??= new System.Collections.Generic.List<TMP_FontAsset>();
                 if (!font.fallbackFontAssetTable.Contains(symbols)) { font.fallbackFontAssetTable.Add(symbols); EditorUtility.SetDirty(font); }
             }
             AssetDatabase.SaveAssets();
