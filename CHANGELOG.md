@@ -5,6 +5,7 @@ Notable changes follow Keep a Changelog.
 ## [Unreleased]
 
 - Remove the separate acceptance checklist and its documentation links.
+- The link to Bootstrap is the shared one, in the same place on every settings page.
 
 ## [4.0.8] - 2026-12-20
 

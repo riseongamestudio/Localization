@@ -66,7 +66,7 @@ namespace RiseOn.Localization.Editor {
                 if (report != null) EditorGUILayout.HelpBox(report, reportIsError ? MessageType.Error : MessageType.Info);
                 if (!string.IsNullOrEmpty(LocalizationTranslation.Report)) EditorGUILayout.HelpBox(LocalizationTranslation.Report, LocalizationTranslation.HasFailures ? MessageType.Error : MessageType.Info);
                 if (settings == null) return;
-                DrawButton("Open Bootstrap", () => { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); });
+                RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(LocalizationSdk.Boot);
                 using (var section = new Section("Catalog", "Changes take effect only after " + LocalizationApply.Label + ". Refactor writes reviewed scripts; Revert only restores the declaration schema, never scripts or translation values.")) {
                     DrawButton(LocalizationApply.Label, () => { if (EditorUtility.DisplayDialog(LocalizationApply.Label, "Update table names/schema metadata, delete removed entries from all translations, and generate typed keys? This does not refactor scripts or restore translation values.", LocalizationApply.Label, "Cancel")) LocalizationAuthoring.Apply(settings); });
                     DrawButton("Preview renames", () => { preview = LocalizationRename.Create(settings); report = "Reviewed files:\n" + string.Join("\n", preview.Paths); });
