@@ -42,6 +42,17 @@ namespace RiseOn.Localization {
             }
             return levels;
         }
+        /// <summary>Whether a character is mirrored or moved. White space that ends a paragraph takes the paragraph's level but nothing visible moves.</summary>
+        internal static bool Reorders(int[] scalars, sbyte[] levels) {
+            var trailing = true;
+            for (var index = scalars.Length - 1; index >= 0; index--) {
+                var type = BidiCharacters.Class(scalars[index]);
+                if (type is Directionality.B) trailing = true;
+                else if (type is not (Directionality.WS or Directionality.S or Directionality.BN)) trailing = false;
+                if (!trailing && (levels[index] & 1) != 0) return true;
+            }
+            return false;
+        }
         private static int Canon(int scalar) { return scalar is 0x3008 ? 0x2329 : scalar is 0x3009 ? 0x232A : scalar; }
         internal static int[] Order(int[] scalars, sbyte[] paragraphLevels, int start, int count, sbyte paragraphLevel = 1) {
             var levels = new sbyte[count];

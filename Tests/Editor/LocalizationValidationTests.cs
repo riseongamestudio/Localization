@@ -110,7 +110,9 @@ namespace RiseOn.Localization.Tests {
             Assert.That(LocalizationReferences.Find("unknown-fixture"), Does.Contain(Folder + "/Reference.asset"));
         }
         [Test] public void SerializedUsagesIgnoreTextureHexButKeepActualKeyFields() {
-            const string texture = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+            var texture = Folder + "/HexPayload.asset"; var pixels = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            pixels.LoadRawTextureData(Enumerable.Range(0, 16).Select(index => Convert.ToByte(LocalizationAcceptance.SpriteId.Substring(index * 2, 2), 16)).ToArray());
+            AssetDatabase.CreateAsset(pixels, texture);
             Assert.That(File.ReadAllText(texture).Contains(LocalizationAcceptance.SpriteId), Is.True, "The sprite fixture GUID must occur inside the texture hex payload.");
             var fixture = ScriptableObject.CreateInstance<LocalizationReferenceFixture>();
             fixture.sprite = new AssetKey<Sprite>(LocalizationAcceptance.SpriteId);

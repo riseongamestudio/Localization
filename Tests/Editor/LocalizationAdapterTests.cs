@@ -14,12 +14,12 @@ namespace RiseOn.Localization.Tests {
         [TestCase("<uppercase>Shop</uppercase> 123")]
         [TestCase("<lowercase>SHOP</lowercase> <smallcaps>Shop</smallcaps>")]
         [TestCase("<b>Shop</b> <i>Buy</i> <u>123</u> <s>456</s>")]
-        [TestCase("<color=red>Shop</color> <alpha=#80>123</alpha>")]
+        [TestCase("<color=red>Shop</color> <alpha=#80>123<alpha=#FF>")]
         [TestCase("<size=140%>Shop</size> <sub>123</sub> <sup>456</sup>")]
         [TestCase("<link=shop>Shop 123</link> <mark=#FFFF0080>Buy</mark>")]
         [TestCase("<align=right>Shop 123</align><br><indent=10>Buy 456</indent>")]
         [TestCase("<cspace=4>Shop</cspace> <mspace=20>123</mspace>")]
-        [TestCase("<nobr>Shop 123</nobr><br><noparse><b>Buy</b></noparse>")]
+        [TestCase("<nobr>Shop 123</nobr><br><noparse>Buy <b>now</noparse>")]
         [TestCase("<voffset=4>Shop</voffset><space=10>123")]
         [TestCase("<margin=8><line-height=120%>Shop<br>123</line-height></margin>")]
         [TestCase("<width=100><pos=8>Shop<br><line-indent=5>123</line-indent></width>")]
@@ -66,8 +66,9 @@ namespace RiseOn.Localization.Tests {
             var key = new KeyDefinition { path = "UI/Rich" };
             foreach (var tag in new[] { "font", "material", "style", "gradient", "sprite", "link", "u", "s", "strikethrough", "mark", "unknown" }) {
                 var value = tag is "sprite" ? "<sprite=0>بسم" : "<" + tag + ">بسم</" + tag + ">";
-                Assert.DoesNotThrow(() => MessageValidation.Validate(key, value, "en", false));
-                foreach (var locale in new[] { "ar", "he", "fa", "ur", "th" })
+                Assert.DoesNotThrow(() => MessageValidation.Validate(key, value.Replace("بسم", "Shop"), "en", false));
+                // The content decides, not only the locale: an English row may quote Arabic.
+                foreach (var locale in new[] { "en", "ar", "he", "fa", "ur", "th" })
                     Assert.That(Assert.Throws<FormatException>(() => MessageValidation.Validate(key, value, locale, false)).Message, Does.Contain("<" + tag + ">"));
             }
         }
@@ -110,7 +111,9 @@ namespace RiseOn.Localization.Tests {
                 Assert.That(FontData.registered.ContainsKey(arabic), Is.True, "Reachable Arabic fallback remains required");
                 Assert.That(FontData.registered.ContainsKey(unused), Is.False, "Unrelated static assets are not preparation roots");
                 target.font = unused;
-                Assert.That(Assert.Throws<InvalidOperationException>(() => Editor.LocalizationFontData.Prepare()).Message, Does.Contain(unused.name), "A required static root must still fail explicitly");
+                Editor.LocalizationFontData.Prepare();
+                Assert.That(FontData.registered[unused].payloadIndex, Is.EqualTo(-1), "A static root without shaped glyphs needs no source font");
+                Assert.That(Assert.Throws<InvalidOperationException>(() => Editor.LocalizationFontData.SourceBytes(unused)).Message, Does.Contain(unused.name));
                 target.font = primary; Editor.LocalizationFontData.Prepare();
                 using (var adapter=new ShapedTmp(target)) {
                     foreach (var word in new[] { "سلام", "سِلام" }) {
