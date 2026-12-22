@@ -1,6 +1,6 @@
 # RiseOn Localization
 
-Developers use typed keys to resolve text, select languages, and bind fonts/sprites on Unity Localization 2.0.0. Content authors declare keys and edit tables in **Project Settings > RiseOn > Localization**.
+Developers use typed keys to resolve text, select languages, and bind fonts/sprites on Unity Localization. Content authors declare keys and edit tables in **Project Settings > RiseOn > Localization**.
 
 ## Contents
 
@@ -18,37 +18,41 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 
 ## Requirements
 
-| Dependency | Version | Installation | Purpose |
-|---|---|---|---|
-| Unity | 6000.7.0f1 | Unity Hub, including Android/iOS modules | Baseline Editor/Player |
-| Odin Inspector | Licensed version | Asset Store | Enables RiseOn functional assemblies through ODIN_INSPECTOR_4_1 |
-| com.unity.localization | 2.0.0 | Automatic, Unity Registry | String/Asset Tables, Smart, CSV/XLIFF |
-| com.unity.addressables | 2.9.1 in the acceptance graph | Unity Localization dependency | Local bundled content |
-| com.unity.ugui | 2.7.0 | Automatic, package.json | Text/TMP and Image bindings |
-| com.riseon.core | 8.0.21 | Automatic, RiseOn registry | Settings, pickers, CodeRename |
-| com.riseon.bootstrap | 6.0.11 | Automatic, RiseOn registry | BootStep lifecycle |
-| com.riseon.debug | 5.0.8 | Automatic, RiseOn registry | Developer commands |
-| com.riseon.notification | 4.0.0 | Optional, installed by the game from RiseOn | Notification adapter |
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.unity.localization` | Automatic, Unity registry | String and Asset Tables, Smart Strings, CSV and XLIFF |
+| `com.unity.ugui` | Automatic, Unity registry | Text, TMP and Image bindings |
+| `com.unity.addressables` | Automatic, Unity registry | Local bundled content |
+| `com.unity.scriptablebuildpipeline` | Automatic, Unity registry | Content builds |
+| `com.riseon.core` | Automatic, RiseOn registry | Settings, pickers, CodeRename |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot step |
+| `com.riseon.debug` | Automatic, RiseOn registry | Developer commands |
+| `com.riseon.notification` | Optional, add it yourself | Localized notifications |
 
 ## Installation
 
-Configure RiseOn's registry and add Localization 4.0.8 to the manifest:
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.google.firebase", "appsflyer-unity-plugin"] },
-    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames", "com.google"] }
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.localization": "4.0.8" }
+  "dependencies": {
+    "com.riseon.localization": "4.0.8"
+  }
 }
 ```
 <!-- /riseon:self-install -->
 
-For local development, use `"com.riseon.localization": "file:<checkout folder>/Localization"` to reference the package root.
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Localization.git`. Keep the registries above: the dependencies come from them.
 
-The Git URL is `https://github.com/riseongamestudio/Localization.git`. Git/local installations still need registries for dependencies. Maintainers read [CONTRIBUTING](https://github.com/riseongamestudio/Localization/blob/v4.0.7/CONTRIBUTING.md).
+Local: set the dependency to a `file:` path, `"com.riseon.localization": "file:D:/path/to/Localization"`. Keep the registries above: the dependencies come from them.
 
 ## Headless Core actions
 
