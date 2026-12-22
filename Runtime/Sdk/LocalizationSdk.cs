@@ -314,6 +314,11 @@ namespace RiseOn.Localization {
         }
         public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             context.Begin(LocalizationStage.Initialize);
+            if (!LocalizationSettings.Exists) {
+                const string problem = "Localization is not configured. Create settings in Project Settings > RiseOn > Localization.";
+                if (!Application.isEditor) UnityEngine.Debug.LogError(problem);
+                return BootResult.NotApplicable(problem, postcondition: true);
+            }
             try { await LocalizationSdk.Initialize(token); return BootResult.Succeeded(); }
             catch (OperationCanceledException) { return BootResult.Canceled("Localization startup was canceled."); }
             catch (Exception cause) { return BootResult.Failed(new BootFailure("Localization", LocalizationSdk.Snapshot.LastError.Code.ToString(), "Initialize", "Language unavailable", cause.Message, new[] { BootAction.Retry }, exception: cause)); }
