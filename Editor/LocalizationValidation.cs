@@ -424,7 +424,7 @@ namespace RiseOn.Localization.Editor {
         public void OnPreprocessBuild(BuildReport report) {
             var settings = LocalizationAuthoring.Find();
             var errors = LocalizationValidation.Issues(settings).Where(i => i.Blocking).Select(i => i.Message).Concat(LocalizationValidation.BindingErrors()).ToList();
-            if (errors.Count > 0) throw new BuildFailedException(string.Join("\n", errors));
+            if (errors.Count > 0) throw new BuildFailedException("Localization: fix Project Settings > RiseOn > Localization before building:\n- " + string.Join("\n- ", errors));
             if (report.summary.platform is BuildTarget.Android or BuildTarget.iOS) LocalizationNativeBuild.Validate(settings);
         }
     }

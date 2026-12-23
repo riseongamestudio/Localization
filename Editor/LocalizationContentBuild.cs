@@ -40,7 +40,7 @@ namespace RiseOn.Localization.Editor {
             LocalizationPrefabPaths.Invalidate();
             LocalOwnerIntegration.Validate(settings, false);
             var errors = LocalizationValidation.Issues(settings).Where(i => i.Blocking).ToArray();
-            if (errors.Length > 0) throw new BuildFailedException(string.Join("\n", errors.Select(e => e.Message)));
+            if (errors.Length > 0) throw new BuildFailedException("Localization: fix Project Settings > RiseOn > Localization before building content:\n- " + string.Join("\n- ", errors.Select(e => e.Message)));
             Attach();
             var result = LocalOwnerIntegration.BuildContent(settings);
             if (!string.IsNullOrEmpty(result.Error)) throw new BuildFailedException(result.Error);
@@ -49,11 +49,11 @@ namespace RiseOn.Localization.Editor {
             Validate(LocalizationAuthoring.Find(), EditorUserBuildSettings.activeBuildTarget);
         }
         internal static void Validate(LocalizationSettings settings, BuildTarget target) {
-            if (settings == null || LocalizationAuthoring.Addressables == null) throw new BuildFailedException("Create Localization and Addressables settings before building content.");
+            if (settings == null || LocalizationAuthoring.Addressables == null) throw new BuildFailedException("Localization: press Configure Localization in Project Settings > RiseOn > Localization first; its settings or the Addressables settings are missing.");
             LocalOwnerIntegration.Validate(settings, true);
-            if (!File.Exists(ReceiptPath)) throw new BuildFailedException("Build Localization Content: no successful Unity content build receipt exists for the own tables/assets.");
+            if (!File.Exists(ReceiptPath)) throw new BuildFailedException("Localization: the texts were never built. Press Build Localization Content in Project Settings > RiseOn > Localization, then build.");
             var receipt = JsonUtility.FromJson<Receipt>(File.ReadAllText(ReceiptPath));
-            if (receipt == null || receipt.target != target.ToString() || receipt.profile != LocalizationAuthoring.Addressables.activeProfileId || receipt.fingerprint != Fingerprint(settings) || !File.Exists(receipt.output) || receipt.files == null || receipt.files.Length is 0 || receipt.files.Any(f => !File.Exists(f))) throw new BuildFailedException("Build Localization Content: content is stale, missing, or built for another target/profile. The pack does not build or repair it during validation.");
+            if (receipt == null || receipt.target != target.ToString() || receipt.profile != LocalizationAuthoring.Addressables.activeProfileId || receipt.fingerprint != Fingerprint(settings) || !File.Exists(receipt.output) || receipt.files == null || receipt.files.Length is 0 || receipt.files.Any(f => !File.Exists(f))) throw new BuildFailedException("Localization: the built texts are out of date, missing, or made for another platform or Addressables profile. Press Build Localization Content in Project Settings > RiseOn > Localization, then build.");
         }
         private static string Fingerprint(LocalizationSettings settings) { return LocalizationAuthoring.Hash(AuthoringSchema.Encode(settings) + LocalizationAuthoring.ContentHash(settings) + LocalizationAuthoring.AssetHash(settings) + LocalizationAuthoring.IntegrationHash(settings) + LocalOwnerIntegration.ContentStamp(settings)); }
         internal static string[] ValidationInputs() { if (!File.Exists(ReceiptPath)) return new[] { ReceiptPath }; var receipt = JsonUtility.FromJson<Receipt>(File.ReadAllText(ReceiptPath)); return new[] { ReceiptPath, receipt?.output }.Concat(receipt?.files ?? Array.Empty<string>()).Where(path => !string.IsNullOrEmpty(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(); }
