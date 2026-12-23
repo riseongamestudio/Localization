@@ -315,7 +315,10 @@ namespace RiseOn.Localization {
     internal enum LocalizationStage { Initialize }
     public class LocalizationStep : BootStep {
         public override BootStepSettings CreateDefaults() {
-            var result = new BootStepSettings();
+            var result = new BootStepSettings {
+                // Without a language the game has no text.
+                Options = new BootFailureOptions { OnFailure = BootFailureAction.AskPlayer, Title = "Can't load the language", ContinueFromAttempt = 3 }
+            };
             result.Stages.Add(new("Initialize", "Preparing language"));
             return result;
         }
@@ -333,9 +336,8 @@ namespace RiseOn.Localization {
             }
             try { await LocalizationSdk.Initialize(token); return BootResult.Succeeded(); }
             catch (OperationCanceledException) { return BootResult.Canceled("Localization startup was canceled."); }
-            catch (Exception cause) { return BootResult.Failed(new BootFailure("Localization", LocalizationSdk.Snapshot.LastFailure.Code.ToString(), "Initialize", "Language unavailable", cause.Message, new[] { BootAction.Retry }, exception: cause)); }
+            catch (Exception cause) { return BootResult.Failed(new BootFailure("Localization", LocalizationSdk.Snapshot.LastFailure.Code.ToString(), "Initialize", "Language unavailable", cause.Message, exception: cause)); }
         }
-        public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return ExecuteAsync(context, token); }
     }
     internal sealed class LocalizationHost : MonoBehaviour {
         private void OnApplicationPause(bool paused) { if (!paused) LocalizationSdk.Resume(); }

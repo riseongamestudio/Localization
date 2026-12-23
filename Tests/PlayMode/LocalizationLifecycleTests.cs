@@ -58,7 +58,7 @@ namespace RiseOn.Localization.Tests {
         }
         [UnityTest] public IEnumerator LocalizationStepRunsThroughBootstrapperHarness() {
             LocalizationSdk.Reset(false);
-            using var harness = new RiseOn.Bootstrap.Testing.BootHarness(null, RiseOn.Bootstrap.AddressablesSdk.Boot, LocalizationSdk.Boot);
+            using var harness = new RiseOn.Bootstrap.Testing.BootHarness(RiseOn.Bootstrap.AddressablesSdk.Boot, LocalizationSdk.Boot);
             harness.Start();
             var deadline = Time.realtimeSinceStartupAsDouble + 30;
             while (!harness.Completed.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) { harness.Tick(); yield return null; }

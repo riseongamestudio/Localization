@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.localization",
-  "version": "5.0.1",
+  "version": "6.0.0",
   "displayName": "RiseOn Localization",
   "description": "Typed local text and assets backed by Unity Localization",
   "unity": "6000.7",
-  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v5.0.1/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Localization/blob/v6.0.0/README.md",
   "author": {
     "name": "RiseOn"
   },
@@ -19,7 +19,7 @@
     "com.unity.addressables": "4.2.0",
     "com.unity.scriptablebuildpipeline": "4.0.3",
     "com.riseon.core": "8.1.0",
-    "com.riseon.bootstrap": "7.0.0",
+    "com.riseon.bootstrap": "9.0.0",
     "com.riseon.debug": "5.2.0"
   },
   "repository": {

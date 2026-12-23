@@ -2,6 +2,10 @@
 
 Notable changes follow Keep a Changelog.
 
+## [6.0.0] - 2026-12-23
+
+- **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player is asked to try again, and may go on from the third failure.
+
 ## [5.0.1] - 2026-12-23
 
 - Declare the dependency on `com.unity.nuget.newtonsoft-json`.
