@@ -27,6 +27,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | `com.unity.ugui` | Automatic, Unity registry | Text, TMP and Image bindings |
 | `com.unity.addressables` | Automatic, Unity registry | Local bundled content |
 | `com.unity.scriptablebuildpipeline` | Automatic, Unity registry | Content builds |
+| `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | Editor translation tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Settings, pickers, CodeRename |
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot step |
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer commands |
@@ -44,7 +45,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.localization": "5.0.0"
+    "com.riseon.localization": "5.0.1"
   }
 }
 ```

@@ -2,6 +2,10 @@
 
 Notable changes follow Keep a Changelog.
 
+## [5.0.1] - 2026-12-23
+
+- Declare the dependency on `com.unity.nuget.newtonsoft-json`.
+
 ## [5.0.0] - 2026-12-23
 
 - Latin text with a line break in a right-to-left language stays on the native TextMesh Pro path, so reveal limits work.
