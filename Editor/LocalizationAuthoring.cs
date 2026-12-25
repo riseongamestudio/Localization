@@ -279,14 +279,14 @@ namespace RiseOn.Localization.Editor {
             settings.appliedSchema = input;
             settings.appliedContent = ContentHash(settings);
             settings.appliedIntegration = IntegrationHash(settings);
-            settings.appliedCode = Hash(File.ReadAllText(LocalizationCodeGeneration.Output(settings)));
+            settings.appliedCode = CodeHash(settings);
             LocalOwnerIntegration.PrepareAfterApply(settings);
             WriteSnapshot(settings);
             EditorUtility.SetDirty(settings); AssetDatabase.SaveAssetIfDirty(settings);
             UnityEditor.Compilation.CompilationPipeline.RequestScriptCompilation(); LocalizationValidation.Invalidate();
         }
         internal static bool IsPending(LocalizationSettings settings) {
-            return LocalOwnerIntegration.IsPending(settings) || settings.presentationFonts.Any(root => root.asset == null || root.identity != GuidOf(root.asset)) || settings.appliedSchema != AuthoringSchema.Encode(settings) || !File.Exists(settings.output) || File.ReadAllText(settings.output) != settings.appliedSchema;
+            return LocalOwnerIntegration.IsPending(settings) || settings.presentationFonts.Any(root => root.asset == null || root.identity != GuidOf(root.asset)) || settings.appliedSchema != AuthoringSchema.Encode(settings) || !GeneratedText.Matches(settings.output, settings.appliedSchema);
         }
         internal static bool Changed(LocalizationSettings settings, string entrySnapshot) {
             if (entrySnapshot == null) return true;
@@ -412,6 +412,8 @@ namespace RiseOn.Localization.Editor {
             })));
         }
         internal static string GuidOf(Object value) { return value == null ? null : AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(value)); }
+        // Hashes the CRLF text Emit.cs writes, whatever line endings Git gave the file.
+        internal static string CodeHash(LocalizationSettings settings) => Hash(GeneratedText.Read(LocalizationCodeGeneration.Output(settings)).Replace("\n", "\r\n"));
         internal static string Hash(string text) { using var hash = SHA256.Create(); return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", ""); }
         private static string Unique(string stem, IEnumerable<string> names) {
             var set = new HashSet<string>(names); var index = 1;

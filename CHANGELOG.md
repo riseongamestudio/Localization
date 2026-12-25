@@ -2,6 +2,10 @@
 
 Notable changes follow Keep a Changelog.
 
+## [6.1.1] - 2026-12-25
+
+- A checkout that changes line endings, which Git does on Windows, no longer makes the generated files look edited or out of date. It stopped Android and iOS builds and **Apply**.
+
 ## [6.1.0] - 2026-12-25
 
 - Needs RiseOn.Bootstrap 10. Addressables now starts in the step of `com.riseon.addressable`, which comes with this pack.

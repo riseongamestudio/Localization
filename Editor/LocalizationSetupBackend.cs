@@ -64,7 +64,7 @@ namespace RiseOn.Localization.Editor {
             ValidateApply(settings);
             var code = LocalizationCodeGeneration.Output(settings);
             if (!LocalizationAuthoring.IsPending(settings) && File.Exists(code) &&
-                settings.appliedCode == LocalizationAuthoring.Hash(File.ReadAllText(code)) &&
+                settings.appliedCode == LocalizationAuthoring.CodeHash(settings) &&
                 settings.appliedContent == LocalizationAuthoring.ContentHash(settings) &&
                 settings.appliedIntegration == LocalizationAuthoring.IntegrationHash(settings) &&
                 !LocalizationPresentationBuild.Errors(settings).Any() && !LocalOwnerIntegration.Errors(settings).Any())
@@ -177,9 +177,9 @@ namespace RiseOn.Localization.Editor {
                 LocalizationValidation.BindingErrors(true).Any())
                 throw new InvalidOperationException("Resolve the authoring, binding or Addressables issues before applying.");
             var code = LocalizationCodeGeneration.Output(settings);
-            if (File.Exists(code) && settings.appliedCode != LocalizationAuthoring.Hash(File.ReadAllText(code)))
+            if (File.Exists(code) && settings.appliedCode != LocalizationAuthoring.CodeHash(settings))
                 throw new InvalidOperationException("Review the modified generated source before overwriting it.");
-            if (File.Exists(path) && File.ReadAllText(path) != settings.appliedSchema)
+            if (File.Exists(path) && !GeneratedText.Matches(path, settings.appliedSchema ?? ""))
                 throw new InvalidOperationException("Review changes to the generated input before overwriting it.");
             foreach (var row in (settings.appliedSchema ?? "").Split('\n').Select(line => line.Split('|'))) {
                 if (row[0] is not ("A" or "T"))

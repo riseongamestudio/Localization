@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.Build;
@@ -29,9 +30,9 @@ namespace RiseOn.Localization.Editor {
             AssetDatabase.Refresh();
         }
         internal static void Validate(LocalizationSettings settings) {
-            if (!File.Exists(Declaration) || File.ReadAllText(Declaration) != Expected(settings)) throw new BuildFailedException("Localization: the native language list does not match the enabled languages. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
+            if (!GeneratedText.Matches(Declaration, Expected(settings))) throw new BuildFailedException("Localization: the native language list does not match the enabled languages. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
             if (!File.Exists(LocaleConfig) || !File.Exists(AndroidManifest)) throw new BuildFailedException("Localization: the Android language list is missing. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
-            if (!File.Exists(AndroidRoot + "/build.gradle") || File.ReadAllText(AndroidRoot + "/build.gradle").Replace("\r\n", "\n") is not Gradle || !File.Exists(AndroidRoot + "/project.properties") || File.ReadAllText(AndroidRoot + "/project.properties").Trim() is not "android.library=true") throw new BuildFailedException("Localization: the generated Android library was changed. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
+            if (!GeneratedText.Matches(AndroidRoot + "/build.gradle", Gradle) || !File.Exists(AndroidRoot + "/project.properties") || File.ReadAllText(AndroidRoot + "/project.properties").Trim() is not "android.library=true") throw new BuildFailedException("Localization: the generated Android library was changed. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
             XNamespace android = "http://schemas.android.com/apk/res/android";
             var tags = XDocument.Load(LocaleConfig).Root?.Elements("locale").Select(e => (string)e.Attribute(android + "name")).OrderBy(t => t, StringComparer.Ordinal).ToArray();
             if (tags == null || !tags.SequenceEqual(settings.languages.Where(l => l.enabled).Select(l => l.tag).OrderBy(t => t, StringComparer.Ordinal))) throw new BuildFailedException("Localization: the generated Android language list was changed. Press Configure Native Languages in Project Settings > RiseOn > Localization.");
