@@ -5,7 +5,7 @@
     "RiseOn.Core",
     "UniTask",
     "RiseOn.Bootstrap",
-    "RiseOn.Bootstrap.Addressables",
+    "RiseOn.Addressable",
     "Unity.Localization",
     "Unity.Addressables",
     "Unity.ResourceManager",

@@ -2,6 +2,10 @@
 
 Notable changes follow Keep a Changelog.
 
+## [6.1.0] - 2026-12-25
+
+- Needs RiseOn.Bootstrap 10. Addressables now starts in the step of `com.riseon.addressable`, which comes with this pack.
+
 ## [6.0.1] - 2026-12-23
 
 - Every message that stops a build names the settings page and the button that fixes it.

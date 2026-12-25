@@ -25,8 +25,7 @@ Developers use typed keys to resolve text, select languages, and bind fonts/spri
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
 | `com.unity.localization` | Automatic, Unity registry | String and Asset Tables, Smart Strings, CSV and XLIFF |
 | `com.unity.ugui` | Automatic, Unity registry | Text, TMP and Image bindings |
-| `com.unity.addressables` | Automatic, Unity registry | Local bundled content |
-| `com.unity.scriptablebuildpipeline` | Automatic, Unity registry | Content builds |
+| `com.riseon.addressable` | Automatic, RiseOn registry | Starts Unity Addressables, which it brings along: local bundled content and its builds |
 | `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | Editor translation tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Settings, pickers, CodeRename |
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot step |
@@ -45,7 +44,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.localization": "6.0.1"
+    "com.riseon.localization": "6.1.0"
   }
 }
 ```

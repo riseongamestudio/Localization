@@ -325,7 +325,7 @@ namespace RiseOn.Localization {
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
             declaration.Stages<LocalizationStage>();
-            declaration.Requires(AddressablesSdk.Boot);
+            declaration.Requires(RiseOn.Addressable.AddressableSdk.Boot);
         }
         public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             context.Begin(LocalizationStage.Initialize);

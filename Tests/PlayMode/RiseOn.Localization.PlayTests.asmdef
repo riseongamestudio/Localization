@@ -6,7 +6,7 @@
     "RiseOn.Core",
     "RiseOn.Localization",
     "RiseOn.Bootstrap",
-    "RiseOn.Bootstrap.Addressables",
+    "RiseOn.Addressable",
     "RiseOn.Bootstrap.Testing",
     "Unity.Localization",
     "Unity.Addressables",
